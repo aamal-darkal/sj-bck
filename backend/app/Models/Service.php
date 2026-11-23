@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ServiceFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+#[Fillable([
+    'provider_id', 'template_id', 'name', 'price', 'pricing_unit', 'latitude', 'longitude',
+    'estimated_duration_minutes', 'avg_rating', 'is_visible',
+])]
+class Service extends Model
+{
+    /** @use HasFactory<ServiceFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'avg_rating' => 'decimal:2',
+            'is_visible' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<ProviderProfile, $this>
+     */
+    public function provider(): BelongsTo
+    {
+        return $this->belongsTo(ProviderProfile::class, 'provider_id');
+    }
+
+    /**
+     * @return BelongsTo<ServiceTemplate, $this>
+     */
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(ServiceTemplate::class, 'template_id');
+    }
+
+    /**
+     * @return HasMany<ServiceFieldValue, $this>
+     */
+    public function fieldValues(): HasMany
+    {
+        return $this->hasMany(ServiceFieldValue::class);
+    }
+
+    /**
+     * @return BelongsToMany<Interest, $this>
+     */
+    public function interests(): BelongsToMany
+    {
+        return $this->belongsToMany(Interest::class, 'service_interests');
+    }
+
+    /**
+     * @return HasOne<ServiceBookingConfig, $this>
+     */
+    public function bookingConfig(): HasOne
+    {
+        return $this->hasOne(ServiceBookingConfig::class);
+    }
+
+    /**
+     * @return HasMany<ServicePeriod, $this>
+     */
+    public function periods(): HasMany
+    {
+        return $this->hasMany(ServicePeriod::class);
+    }
+
+    /**
+     * @return HasMany<Rating, $this>
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(Rating::class);
+    }
+}
