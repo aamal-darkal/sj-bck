@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the reference data.
+     * Seed the reference data everywhere and the demo data only in local and testing environments.
      */
     public function run(): void
     {
@@ -22,6 +22,23 @@ class DatabaseSeeder extends Seeder
             TransportModeSeeder::class,
             ComplaintReasonSeeder::class,
             PublicPlaceSeeder::class,
+        ]);
+
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
+        $this->call([
+            AdminSeeder::class,
+            ProviderSeeder::class,
+            ServiceSeeder::class,
+            ServicePeriodSeeder::class,
+            ProviderIntegrationSeeder::class,
+            TouristSeeder::class,
+            GroupTripSeeder::class,
+            BookingSeeder::class,
+            RatingSeeder::class,
+            ComplaintSeeder::class,
         ]);
     }
 }
