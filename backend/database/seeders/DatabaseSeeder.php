@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             TransportModeSeeder::class,
             ComplaintReasonSeeder::class,
             PublicPlaceSeeder::class,
+            ImageSeeder::class,
         ]);
 
         if (! app()->environment(['local', 'testing'])) {
