@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\ServiceTemplateFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,6 +56,20 @@ class ServiceTemplate extends Model
     public function services(): HasMany
     {
         return $this->hasMany(Service::class, 'template_id');
+    }
+
+    /**
+     * Templates a provider may use: in the provider's main category, and either general (no sub-category)
+     * or for one of the provider's own sub-categories.
+     *
+     * @param  Builder<ServiceTemplate>  $query
+     */
+    public function scopeAvailableTo(Builder $query, ProviderProfile $provider): void
+    {
+        $query->where('category_id', $provider->main_category_id)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('sub_category_id')
+                ->orWhereIn('sub_category_id', $provider->subCategories()->select('sub_categories.id')));
     }
 
     /**
