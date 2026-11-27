@@ -27,6 +27,8 @@ export function ProviderStatusPage() {
             <Alert tone="warning">حسابك قيد المراجعة. ستصلك رسالة عند قبوله أو رفضه.</Alert>
           )}
 
+          <Link to="/provider/profile">{profile.account_status === 'rejected' ? 'عرض ملفي' : 'إكمال بيانات ملفي'}</Link>
+
           {profile.account_status === 'rejected' && (
             <Alert tone="danger">
               <Stack gap={2}>
