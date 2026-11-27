@@ -149,6 +149,6 @@ describe('place details', () => {
     mockApi([{ url: '/places/99', status: 404, body: { message: 'Not Found' } }])
     renderRoutes(routes, { path: '/places/99' })
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('العنصر المطلوب غير موجود.')
   })
 })

@@ -63,6 +63,17 @@ describe('api client', () => {
     expect(error.data).toMatchObject({ account_status: 'pending' })
   })
 
+  it('uses Arabic messages instead of the framework English ones', async () => {
+    api.defaults.adapter = respondWith(404, { message: 'Not Found' })
+    const notFound = (await api.get('/places/99').catch((caught: unknown) => caught)) as ApiError
+
+    api.defaults.adapter = respondWith(500, { message: 'Server Error' })
+    const serverError = (await api.get('/places').catch((caught: unknown) => caught)) as ApiError
+
+    expect(notFound.message).toBe('العنصر المطلوب غير موجود.')
+    expect(serverError.message).toBe('حدث خطأ في الخادم. يرجى المحاولة لاحقاً.')
+  })
+
   it('clears the token and notifies on 401', async () => {
     tokenStorage.set('expired')
     const handler = vi.fn()

@@ -16,6 +16,9 @@ const statusMessages: Record<number, string> = {
   429: 'طلبات كثيرة. يرجى المحاولة بعد قليل.',
 }
 
+/** Only these statuses carry the backend's own Arabic explanation; the others come from the framework in English. */
+const serverExplainedStatuses = [403, 409]
+
 let unauthorizedHandler: () => void = () => {}
 
 /** Registers what happens when the API answers 401 (the auth state logs the user out). */
@@ -68,7 +71,8 @@ export function toApiError(error: unknown): ApiError {
     return new ApiError(statusMessages[422], status, fieldErrors, data)
   }
 
-  const message = data?.message || statusMessages[status] || 'حدث خطأ في الخادم. يرجى المحاولة لاحقاً.'
+  const serverMessage = serverExplainedStatuses.includes(status) ? data?.message : undefined
+  const message = serverMessage || statusMessages[status] || 'حدث خطأ في الخادم. يرجى المحاولة لاحقاً.'
 
   return new ApiError(message, status, {}, data)
 }
