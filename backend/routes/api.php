@@ -57,6 +57,8 @@ Route::prefix('provider')->name('provider.')
     ->group(function () {
         Route::get('profile', [Provider\ProfileController::class, 'show'])->name('profile.show');
         Route::put('profile', [Provider\ProfileController::class, 'update'])->name('profile.update');
+        Route::put('contacts', [Provider\ContactController::class, 'update'])->name('contacts.update');
+        Route::put('working-hours', [Provider\WorkingHoursController::class, 'update'])->name('working-hours.update');
     });
 
 Route::prefix('provider')->name('provider.')
