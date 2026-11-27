@@ -39,4 +39,13 @@ return [
         ],
     ],
 
+    /*
+    | Road routing for trip plans. The public demo server is for development and demos only;
+    | self-host OSRM with a Syria extract for production (see README).
+    */
+    'osrm' => [
+        'url' => env('OSRM_URL', 'https://router.project-osrm.org'),
+        'timeout' => (int) env('OSRM_TIMEOUT', 3),
+    ],
+
 ];
