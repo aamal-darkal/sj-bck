@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\ProviderController;
+use App\Http\Controllers\Admin\ProviderReviewController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserStatusController;
 use App\Http\Controllers\Auth\CurrentUserController;
@@ -36,4 +38,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'r
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::patch('users/{user}/status', [UserStatusController::class, 'update'])->name('users.status.update');
+    Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
+    Route::patch('providers/{providerProfile}/review', [ProviderReviewController::class, 'update'])->name('providers.review.update');
 });
