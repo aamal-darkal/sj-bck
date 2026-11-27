@@ -16,7 +16,7 @@ use Tests\Support\FakeHostResolver;
 use Tests\TestCase;
 
 /**
- * Calls to booking systems are checked at request time and pinned to the checked address.
+ * Calls to booking systems are checked at request time, pinned to the checked address, and never follow redirects.
  */
 class OutboundCallSafetyTest extends TestCase
 {
@@ -151,6 +151,25 @@ class OutboundCallSafetyTest extends TestCase
         } catch (ProviderCallFailed $exception) {
             $this->assertTrue($exception->retryable);
         }
+    }
+
+    public function test_redirects_are_not_followed_even_from_a_public_address(): void
+    {
+        $this->provider(Http::response('', 302, ['Location' => 'http://169.254.169.254/latest/meta-data/']));
+        $booking = $this->booking('sending', ['attempt_count' => 0]);
+
+        SendBookingToProvider::dispatch($booking);
+
+        $this->assertCount(1, $this->calls, 'the redirect was not followed');
+        $this->assertStringStartsWith('https://vbp.test/', $this->calls[0]['url']);
+        $this->assertSame('failed', $booking->fresh()->status);
+        $this->assertStringContainsString('redirects are not followed', $booking->fresh()->last_error);
+
+        $check = $this->client()->checkConnection($booking->service->provider->integration);
+        $this->assertFalse($check->ok);
+        $this->assertSame(302, $check->httpStatus);
+        $this->assertCount(2, $this->calls);
+        $this->assertNotContains('http://169.254.169.254/latest/meta-data/', array_column($this->calls, 'url'));
     }
 
     public function test_saving_a_name_that_does_not_resolve_is_refused_with_its_own_message(): void
