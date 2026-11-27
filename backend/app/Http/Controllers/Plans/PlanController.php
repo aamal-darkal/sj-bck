@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Plans;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Plans\PlanRequest;
 use App\Http\Resources\PlanResource;
+use App\Models\Booking;
 use App\Models\Plan;
 use App\Services\CostCalculator;
 use App\Services\PlanCommitments;
@@ -65,6 +66,11 @@ class PlanController extends Controller
     public function destroy(Plan $plan): Response
     {
         Gate::authorize('manage', $plan);
+        abort_if(
+            $plan->bookings()->whereIn('bookings.status', Booking::ACTIVE)->exists(),
+            409,
+            'لهذه الخطة حجوزات قائمة؛ ألغِ الحجوزات أولاً لحذف الخطة.',
+        );
 
         $plan->delete();
 
