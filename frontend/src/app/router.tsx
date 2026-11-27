@@ -9,6 +9,7 @@ import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { ProviderDashboardPage } from '../features/provider/pages/ProviderDashboardPage'
 import { EditServicePage, NewServicePage } from '../features/provider-services/pages/ServiceEditorPages'
 import { ProviderServicesPage } from '../features/provider-services/pages/ProviderServicesPage'
+import { ProviderProfilePage } from '../features/provider-profile/pages/ProviderProfilePage'
 import { ProviderRegisterPage } from '../features/provider/pages/ProviderRegisterPage'
 import { ProviderStatusPage } from '../features/provider/pages/ProviderStatusPage'
 import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEditorPage'
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
         element: <RequireAuth roles={['provider']} />,
         children: [
           { path: 'provider/status', element: <ProviderStatusPage /> },
+          { path: 'provider/profile', element: <ProviderProfilePage /> },
           {
             element: <RequireApprovedProvider />,
             children: [
