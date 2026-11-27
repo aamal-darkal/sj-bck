@@ -163,6 +163,13 @@ docker run -d -p 5000:5000 -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend o
 
 Then set `OSRM_URL=http://localhost:5000`. Re-run the first three commands after downloading a newer extract to update the roads.
 
+### Public services
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/services | Visible services of approved providers; filters `category_id`, `sub_category_id`, `search`, and `near=lat,lng` with `radius_km` |
+| GET | /api/services/{service} | A service with its template values |
+
 ### Public places
 
 Public endpoints (no login), active places only:
