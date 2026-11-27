@@ -57,28 +57,28 @@ class BookingDeliveryTest extends TestCase
         }
     }
 
-    public function test_sending_is_tried_three_times_with_increasing_waits(): void
+    public function test_calls_to_the_provider_get_a_first_attempt_and_three_retries_after_30_seconds_2_and_10_minutes(): void
     {
-        $job = new SendBookingToProvider($this->booking('sending'));
+        $booking = $this->booking('sending');
 
-        $this->assertSame(3, $job->tries);
-        $this->assertSame([30, 120], $job->backoff());
-        $this->assertSame([30, 120], (new PollBookingStatus($job->booking))->backoff());
-        $this->assertSame(3, (new CancelBookingAtProvider($job->booking))->tries);
+        foreach ([new SendBookingToProvider($booking), new PollBookingStatus($booking), new CancelBookingAtProvider($booking)] as $job) {
+            $this->assertSame(4, $job->tries, $job::class);
+            $this->assertSame([30, 120, 600], $job->backoff(), $job::class);
+        }
     }
 
-    public function test_an_attempt_that_cannot_reach_the_provider_is_retried_and_the_last_failure_marks_it_failed(): void
+    public function test_an_attempt_that_cannot_reach_the_provider_is_retried_and_the_fourth_failure_marks_it_failed(): void
     {
         Http::fake(fn () => throw new ConnectionException('Connection refused'));
         $booking = $this->booking('sending', ['attempt_count' => 0]);
 
-        $this->sendAndExpectRetry($booking);
-        $this->sendAndExpectRetry($booking);
-        $this->sendAndExpectRetry($booking);
+        foreach (range(1, 4) as $attempt) {
+            $this->sendAndExpectRetry($booking);
+        }
 
         $booking->refresh();
         $this->assertSame('sending', $booking->status);
-        $this->assertSame(3, $booking->attempt_count);
+        $this->assertSame(4, $booking->attempt_count);
         $this->assertStringContainsString('Connection refused', $booking->last_error);
 
         (new SendBookingToProvider($booking))->failed(new ProviderCallFailed('Could not reach the provider: Connection refused'));

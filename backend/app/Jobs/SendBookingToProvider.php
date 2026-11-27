@@ -11,23 +11,23 @@ use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
 /**
- * Sends a new booking to the provider: 3 attempts with increasing waits, then "failed".
+ * Sends a new booking to the provider: a first attempt and 3 retries (after 30 s, 2 min and 10 min), then "failed".
  * Every attempt carries the booking's Idempotency-Key, so a retry after a lost answer is safe.
  */
 class SendBookingToProvider implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = 4;
 
     public function __construct(public Booking $booking) {}
 
     /**
-     * @return array<int, int> seconds to wait before the 2nd and 3rd attempts
+     * @return array<int, int> seconds to wait before each of the 3 retries
      */
     public function backoff(): array
     {
-        return [30, 120];
+        return [30, 120, 600];
     }
 
     public function handle(ProviderBookingClient $client, BookingService $bookings): void
