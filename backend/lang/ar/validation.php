@@ -190,6 +190,9 @@ return [
         'main_category_id' => 'التصنيف الرئيسي',
         'sub_category_ids' => 'التصنيفات الفرعية',
         'sub_category_ids.*' => 'التصنيف الفرعي',
+        'trip_types' => 'أنواع الرحلات',
+        'trip_types.*.trip_type' => 'نوع الرحلة',
+        'trip_types.*.is_anchor' => 'التصنيف المحوري',
     ],
 
 ];
