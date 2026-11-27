@@ -3,6 +3,15 @@ import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { api } from '../shared/api/client'
 
+// jsdom has no modal dialogs yet.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+  this.open = false
+  this.dispatchEvent(new Event('close'))
+}
+
 const defaultAdapter = api.defaults.adapter
 
 afterEach(() => {

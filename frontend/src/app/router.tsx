@@ -1,4 +1,6 @@
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { CatalogLayout } from '../features/admin-catalog/pages/CatalogLayout'
+import { CategoriesPage, ComplaintReasonsPage, InterestsPage, TransportModesPage } from '../features/admin-catalog/pages/CatalogPages'
 import { EmailVerifiedPage } from '../features/auth/pages/EmailVerifiedPage'
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
@@ -44,6 +46,17 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'users', element: <AdminUsersPage /> },
           { path: 'providers', element: <AdminProvidersPage /> },
+          {
+            path: 'catalog',
+            element: <CatalogLayout />,
+            children: [
+              { index: true, element: <Navigate to="categories" replace /> },
+              { path: 'categories', element: <CategoriesPage /> },
+              { path: 'interests', element: <InterestsPage /> },
+              { path: 'transport-modes', element: <TransportModesPage /> },
+              { path: 'complaint-reasons', element: <ComplaintReasonsPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

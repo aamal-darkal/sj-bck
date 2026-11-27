@@ -14,6 +14,7 @@ const navByRole: Record<Role, NavItem[]> = {
   admin: [
     { to: '/admin/users', label: 'المستخدمون' },
     { to: '/admin/providers', label: 'المزودون' },
+    { to: '/admin/catalog', label: 'الكتالوج' },
   ],
 }
 

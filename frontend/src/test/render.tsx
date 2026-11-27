@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { AxiosError } from 'axios'
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
@@ -48,6 +49,11 @@ export function renderRoutes(routes: RouteObject[], { path = '/', auth = makeAut
   )
 
   return { ...result, router, queryClient }
+}
+
+/** Accepts the open confirmation dialog. */
+export async function acceptConfirm() {
+  await userEvent.click(screen.getByRole('button', { name: 'تأكيد' }))
 }
 
 type MockRoute = {
