@@ -36,6 +36,11 @@ class PlanItemResource extends JsonResource
                 'provider_name' => $this->service->provider?->business_name,
                 'pricing_unit' => $this->service->pricing_unit,
                 'price' => $this->service->price,
+                'bookable' => $this->service->relationLoaded('bookingConfig') ? $this->service->isBookable() : null,
+            ] : null),
+            'booking' => $this->whenLoaded('activeBooking', fn () => $this->activeBooking ? [
+                'id' => $this->activeBooking->id,
+                'status' => $this->activeBooking->status,
             ] : null),
             'distance_km_from_prev' => $this->distance_km_from_prev,
             'transport_cost' => $this->transport_cost,

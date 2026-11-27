@@ -91,6 +91,9 @@ class PlanController extends Controller
             $cost = $calculator->current($plan);
         }
 
-        return PlanResource::make($plan->fresh(['transportMode', 'anchorService.provider', 'commitments', 'items.place', 'items.service.provider']))->withCost($cost);
+        return PlanResource::make($plan->fresh([
+            'transportMode', 'anchorService.provider.integration', 'anchorService.bookingConfig', 'commitments',
+            'items.place', 'items.service.provider.integration', 'items.service.bookingConfig', 'items.activeBooking',
+        ]))->withCost($cost);
     }
 }

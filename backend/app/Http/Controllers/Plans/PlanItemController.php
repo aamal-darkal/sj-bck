@@ -23,6 +23,7 @@ class PlanItemController extends Controller
 
     public function update(PlanItemRequest $request, PlanItem $planItem): PlanResource
     {
+        $this->ensureNotBooked($planItem);
         $planItem->update($this->attributes($request));
 
         return $this->planResponse($planItem->plan);
@@ -31,6 +32,7 @@ class PlanItemController extends Controller
     public function destroy(PlanItem $planItem): PlanResource
     {
         Gate::authorize('manage', $planItem->plan);
+        $this->ensureNotBooked($planItem);
 
         $planItem->delete();
 
@@ -51,6 +53,14 @@ class PlanItemController extends Controller
             'start_time' => $request->validated('start_time'),
             'end_time' => $request->validated('end_time'),
         ];
+    }
+
+    /**
+     * An item whose service is booked cannot change until the booking is cancelled.
+     */
+    private function ensureNotBooked(PlanItem $planItem): void
+    {
+        abort_if($planItem->activeBooking()->exists(), 409, 'لهذا العنصر حجز قائم؛ ألغِ الحجز أولاً لتعديله أو حذفه.');
     }
 
     private function planResponse(Plan $plan): PlanResource

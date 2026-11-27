@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\RegisteredProviderController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\TokenController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Catalog;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaceController;
@@ -65,6 +66,10 @@ Route::middleware(['auth:sanctum', 'active', 'role:tourist'])->group(function ()
     Route::post('plans/{plan}/commitments', [Plans\PlanCommitmentController::class, 'store'])->name('plans.commitments.store');
     Route::put('plan-commitments/{plan_commitment}', [Plans\PlanCommitmentController::class, 'update'])->name('plan-commitments.update');
     Route::delete('plan-commitments/{plan_commitment}', [Plans\PlanCommitmentController::class, 'destroy'])->name('plan-commitments.destroy');
+    Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::post('bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::get('bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
 });
 
 Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {
@@ -91,6 +96,8 @@ Route::prefix('provider')->name('provider.')
     ->middleware(['auth:sanctum', 'active', 'role:provider', 'provider.approved'])
     ->group(function () {
         Route::get('service-templates', [Provider\ServiceTemplateController::class, 'index'])->name('service-templates.index');
+        Route::get('bookings', [Provider\BookingController::class, 'index'])->name('bookings.index');
+        Route::get('bookings/{booking}', [Provider\BookingController::class, 'show'])->name('bookings.show');
         Route::apiResource('services', Provider\ServiceController::class);
         Route::patch('services/{service}/visibility', [Provider\ServiceVisibilityController::class, 'update'])
             ->name('services.visibility.update');
