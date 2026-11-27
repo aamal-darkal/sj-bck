@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\TokenController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Catalog;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\Provider;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +46,9 @@ Route::name('catalog.')->group(function () {
     Route::get('governorates', [Catalog\GovernorateController::class, 'index'])->name('governorates.index');
     Route::get('complaint-reasons', [Catalog\ComplaintReasonController::class, 'index'])->name('complaint-reasons.index');
 });
+
+Route::get('places', [PlaceController::class, 'index'])->name('places.index');
+Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
 
 Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/', [NotificationController::class, 'index'])->name('index');
