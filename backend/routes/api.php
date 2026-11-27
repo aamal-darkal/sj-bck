@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\RegisteredProviderController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\TokenController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Catalog;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,14 @@ Route::prefix('auth')->name('auth.')->group(function () {
 Route::get('auth/email/verify/{id}/{hash}', VerifyEmailController::class)
     ->middleware(['signed', 'throttle:6,1'])
     ->name('verification.verify');
+
+Route::name('catalog.')->group(function () {
+    Route::get('categories', [Catalog\CategoryController::class, 'index'])->name('categories.index');
+    Route::get('interests', [Catalog\InterestController::class, 'index'])->name('interests.index');
+    Route::get('transport-modes', [Catalog\TransportModeController::class, 'index'])->name('transport-modes.index');
+    Route::get('governorates', [Catalog\GovernorateController::class, 'index'])->name('governorates.index');
+    Route::get('complaint-reasons', [Catalog\ComplaintReasonController::class, 'index'])->name('complaint-reasons.index');
+});
 
 Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/', [NotificationController::class, 'index'])->name('index');

@@ -45,4 +45,12 @@ class Category extends Model
     {
         return $this->hasMany(ProviderProfile::class, 'main_category_id');
     }
+
+    /**
+     * Whether providers or service templates depend on this category, so it must not be deleted.
+     */
+    public function isInUse(): bool
+    {
+        return $this->providers()->exists() || $this->serviceTemplates()->exists();
+    }
 }
