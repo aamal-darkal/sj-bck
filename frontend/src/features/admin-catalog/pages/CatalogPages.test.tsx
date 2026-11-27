@@ -1,0 +1,190 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { RouteObject } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { Category } from '../../catalog/types'
+import { CategoriesPage, ComplaintReasonsPage, InterestsPage, TransportModesPage } from './CatalogPages'
+
+const routes: RouteObject[] = [
+  { path: '/categories', element: <CategoriesPage /> },
+  { path: '/interests', element: <InterestsPage /> },
+  { path: '/transport-modes', element: <TransportModesPage /> },
+  { path: '/complaint-reasons', element: <ComplaintReasonsPage /> },
+]
+
+const admin = makeAuth({ user: makeUser({ role: 'admin' }) })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const hospital: Category = {
+  id: 3,
+  name: 'مشفى',
+  trip_types: [{ trip_type: 'medical', is_anchor: true }],
+  sub_categories: [{ id: 31, category_id: 3, name: 'مشفى عيون' }],
+}
+
+describe('categories page', () => {
+  it('creates a category with its trip types and anchor flag', async () => {
+    const requests = mockApi([
+      { url: '/categories', body: { data: [] } },
+      { method: 'POST', url: '/admin/categories', body: { data: hospital } },
+    ])
+    renderRoutes(routes, { path: '/categories', auth: admin })
+
+    await userEvent.type(screen.getByLabelText('اسم التصنيف'), 'مشفى')
+    await userEvent.click(screen.getByLabelText('علاجية'))
+    await userEvent.click(screen.getByLabelText('تصنيف محوري في الرحلات العلاجية'))
+    await userEvent.click(screen.getByLabelText('سياحية'))
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.method === 'POST')?.data).toEqual({
+        name: 'مشفى',
+        trip_types: [
+          { trip_type: 'tourism', is_anchor: false },
+          { trip_type: 'medical', is_anchor: true },
+        ],
+      }),
+    )
+  })
+
+  it('offers no anchor option for tourism and requires a trip type', async () => {
+    const requests = mockApi([{ url: '/categories', body: { data: [] } }])
+    renderRoutes(routes, { path: '/categories', auth: admin })
+
+    expect(screen.queryByLabelText(/محوري في الرحلات السياحية/)).not.toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('اسم التصنيف'), 'متحف')
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
+
+    expect(await screen.findByText('اختر نوع رحلة واحداً على الأقل.')).toBeInTheDocument()
+    expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0)
+  })
+
+  it('edits a category with its current values filled in', async () => {
+    const requests = mockApi([
+      { url: '/categories', body: { data: [hospital] } },
+      { method: 'PUT', url: '/admin/categories/3', body: { data: hospital } },
+    ])
+    renderRoutes(routes, { path: '/categories', auth: admin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'تعديل التصنيف' }))
+    const name = screen.getByLabelText('اسم التصنيف')
+    expect(name).toHaveValue('مشفى')
+    expect(screen.getByLabelText('تصنيف محوري في الرحلات العلاجية')).toBeChecked()
+
+    await userEvent.clear(name)
+    await userEvent.type(name, 'مشفى تخصصي')
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ التعديل' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toMatchObject({ name: 'مشفى تخصصي' }))
+  })
+
+  it('explains why a category in use cannot be deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    mockApi([
+      { url: '/categories', body: { data: [hospital] } },
+      {
+        method: 'DELETE',
+        url: '/admin/categories/3',
+        status: 409,
+        body: { message: 'لا يمكن حذف التصنيف لأنه مستخدم من قبل مزودين أو قوالب خدمات.' },
+      },
+    ])
+    renderRoutes(routes, { path: '/categories', auth: admin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'حذف التصنيف' }))
+
+    expect(await screen.findByText('لا يمكن حذف التصنيف لأنه مستخدم من قبل مزودين أو قوالب خدمات.')).toBeInTheDocument()
+  })
+
+  it('adds a sub-category to its category', async () => {
+    const requests = mockApi([
+      { url: '/categories', body: { data: [hospital] } },
+      { method: 'POST', url: '/admin/categories/3/sub-categories', body: { data: { id: 32, category_id: 3, name: 'مشفى قلبية' } } },
+    ])
+    renderRoutes(routes, { path: '/categories', auth: admin })
+
+    const list = await screen.findByRole('list', { name: 'التصنيفات الفرعية لـ مشفى' })
+    expect(within(list).getByText('مشفى عيون')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('تصنيف فرعي جديد'), 'مشفى قلبية')
+    await userEvent.click(screen.getAllByRole('button', { name: 'إضافة' }).at(-1)!)
+
+    await waitFor(() => expect(requests.find((request) => request.url.endsWith('/sub-categories'))?.data).toEqual({ name: 'مشفى قلبية' }))
+  })
+})
+
+describe('reference data pages', () => {
+  it('lists interests including inactive ones and edits one', async () => {
+    const requests = mockApi([
+      {
+        url: '/admin/interests',
+        body: { data: [{ id: 1, short_name: 'غوص', question_text: 'هل تحب الغوص؟', is_active: false }] },
+      },
+      { method: 'PUT', url: '/admin/interests/1', body: { data: {} } },
+    ])
+    renderRoutes(routes, { path: '/interests', auth: admin })
+
+    expect(await screen.findByText('موقوف')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'تعديل' }))
+    await userEvent.click(screen.getByLabelText('مفعّل'))
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ التعديل' }))
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({
+        short_name: 'غوص',
+        question_text: 'هل تحب الغوص؟',
+        is_active: true,
+      }),
+    )
+  })
+
+  it('validates the price per km and sends it as a number', async () => {
+    const requests = mockApi([
+      { url: '/transport-modes', body: { data: [] } },
+      { method: 'POST', url: '/admin/transport-modes', body: { data: {} } },
+    ])
+    renderRoutes(routes, { path: '/transport-modes', auth: admin })
+
+    await userEvent.type(screen.getByLabelText('الاسم'), 'سيارة أجرة')
+    await userEvent.type(screen.getByLabelText('سعر الكيلومتر (دولار)'), '-1')
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
+    expect(await screen.findByText('أدخل سعراً موجباً بمنزلتين عشريتين على الأكثر.')).toBeInTheDocument()
+
+    await userEvent.clear(screen.getByLabelText('سعر الكيلومتر (دولار)'))
+    await userEvent.type(screen.getByLabelText('سعر الكيلومتر (دولار)'), '0.45')
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'POST')?.data).toEqual({ name: 'سيارة أجرة', price_per_km: 0.45 }))
+  })
+
+  it('shows a taken complaint reason from the server on the field', async () => {
+    mockApi([
+      { url: '/complaint-reasons', body: { data: [] } },
+      { method: 'POST', url: '/admin/complaint-reasons', status: 422, body: { errors: { label: ['قيمة السبب مستخدمة مسبقاً.'] } } },
+    ])
+    renderRoutes(routes, { path: '/complaint-reasons', auth: admin })
+
+    await userEvent.type(screen.getByLabelText('السبب'), 'خدمة سيئة')
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
+
+    expect(await screen.findByText('قيمة السبب مستخدمة مسبقاً.')).toBeInTheDocument()
+  })
+
+  it('deletes a complaint reason after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockApi([
+      { url: '/complaint-reasons', body: { data: [{ id: 4, label: 'تأخر في الخدمة' }] } },
+      { method: 'DELETE', url: '/admin/complaint-reasons/4', status: 204 },
+    ])
+    renderRoutes(routes, { path: '/complaint-reasons', auth: admin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'حذف' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'DELETE')).toBe(true))
+  })
+})
