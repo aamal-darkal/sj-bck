@@ -10,6 +10,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ServiceBookingConfig extends Model
 {
     /**
+     * The request fields the platform can fill, with their types. customer_phone is optional:
+     * it is sent only when the tourist has a primary phone contact.
+     */
+    public const REQUEST_FIELDS = [
+        'customer_name' => 'string',
+        'customer_email' => 'string',
+        'customer_phone' => 'string',
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'persons' => 'integer',
+    ];
+
+    public const OPTIONAL_REQUEST_FIELDS = ['customer_phone'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

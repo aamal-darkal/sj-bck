@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Http;
  * Talks to a provider's booking system using the integration settings the provider entered:
  * base URL, per-service create path and method, status and cancel paths ({reference} placeholder), and token.
  *
- * The request body follows the service's request schema; answers must match its response schema
+ * The request body follows the service's request schema (fields from ServiceBookingConfig::REQUEST_FIELDS; the
+ * optional phone is left out when the tourist has none); answers must match its response schema
  * (at least a "status" the platform understands, and a "reference" when creating).
  */
 class ProviderBookingClient
@@ -95,17 +96,28 @@ class ProviderBookingClient
      */
     private function body(Booking $booking, ServiceBookingConfig $config): array
     {
-        $booking->loadMissing('user');
-        $values = [
+        $booking->loadMissing('user.contacts');
+        $values = array_filter([
             'customer_name' => $booking->user->name,
             'customer_email' => $booking->user->email,
+            'customer_phone' => $this->primaryPhone($booking),
             'start_date' => $booking->start_date->toDateString(),
             'end_date' => $booking->end_date->toDateString(),
             'persons' => $booking->persons,
-        ];
-        $schema = $config->request_schema ?: array_fill_keys(['customer_name', 'customer_email', 'start_date', 'end_date', 'persons'], 'string');
+        ], fn (mixed $value): bool => $value !== null);
+        $schema = $config->request_schema ?: array_diff_key(ServiceBookingConfig::REQUEST_FIELDS, array_flip(ServiceBookingConfig::OPTIONAL_REQUEST_FIELDS));
 
         return array_intersect_key($values, $schema);
+    }
+
+    /**
+     * The tourist's primary phone contact, or their first phone when none is marked primary.
+     */
+    private function primaryPhone(Booking $booking): ?string
+    {
+        $phones = $booking->user->contacts->where('type', 'phone');
+
+        return ($phones->firstWhere('is_primary', true) ?? $phones->first())?->value;
     }
 
     /**
