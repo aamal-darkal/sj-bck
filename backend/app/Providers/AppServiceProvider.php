@@ -32,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
             Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip())
         ));
 
+        RateLimiter::for('booking-connection-test', fn (Request $request): Limit => Limit::perMinute(10)->by(
+            'provider:'.$request->user()->providerProfile->id
+        ));
+
         ResetPassword::createUrlUsing(fn (User $user, string $token): string => config('app.frontend_url')
             .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()]));
     }

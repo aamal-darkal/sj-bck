@@ -101,7 +101,7 @@ Route::prefix('provider')->name('provider.')
         Route::get('integration', [Provider\IntegrationController::class, 'show'])->name('integration.show');
         Route::put('integration', [Provider\IntegrationController::class, 'update'])->name('integration.update');
         Route::delete('integration', [Provider\IntegrationController::class, 'destroy'])->name('integration.destroy');
-        Route::post('integration/test', [Provider\IntegrationController::class, 'test'])->middleware('throttle:10,1')->name('integration.test');
+        Route::post('integration/test', [Provider\IntegrationController::class, 'test'])->middleware('throttle:booking-connection-test')->name('integration.test');
         Route::get('services/{service}/booking-config', [Provider\BookingConfigController::class, 'show'])->name('services.booking-config.show');
         Route::put('services/{service}/booking-config', [Provider\BookingConfigController::class, 'update'])->name('services.booking-config.update');
         Route::delete('services/{service}/booking-config', [Provider\BookingConfigController::class, 'destroy'])->name('services.booking-config.destroy');
