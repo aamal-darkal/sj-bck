@@ -1,0 +1,88 @@
+import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
+import { AxiosError } from 'axios'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from './ApiError'
+import { api, onUnauthorized } from './client'
+import { tokenStorage } from './tokenStorage'
+
+const defaultAdapter = api.defaults.adapter
+
+function respondWith(status: number, data: unknown): AxiosAdapter {
+  return async (config: InternalAxiosRequestConfig) => {
+    const response = { status, data, statusText: '', headers: {}, config } as AxiosResponse
+
+    if (status >= 400) {
+      throw new AxiosError('failed', String(status), config, null, response)
+    }
+
+    return response
+  }
+}
+
+afterEach(() => {
+  api.defaults.adapter = defaultAdapter
+  onUnauthorized(() => {})
+})
+
+describe('api client', () => {
+  it('sends the stored bearer token', async () => {
+    tokenStorage.set('abc123')
+    let sentAuthorization: unknown
+    api.defaults.adapter = async (config) => {
+      sentAuthorization = config.headers.Authorization
+      return respondWith(200, {})(config)
+    }
+
+    await api.get('/auth/me')
+
+    expect(sentAuthorization).toBe('Bearer abc123')
+  })
+
+  it('turns validation errors into one message per field', async () => {
+    api.defaults.adapter = respondWith(422, {
+      message: 'The email field is required.',
+      errors: { email: ['حقل البريد الإلكتروني مطلوب.', 'second'], 'trip_types.0.trip_type': ['قيمة غير صالحة.'] },
+    })
+
+    const error = await api.post('/auth/register').catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(422)
+    expect((error as ApiError).fieldErrors).toEqual({
+      email: 'حقل البريد الإلكتروني مطلوب.',
+      'trip_types.0.trip_type': 'قيمة غير صالحة.',
+    })
+  })
+
+  it('keeps the server message and body for other errors', async () => {
+    api.defaults.adapter = respondWith(403, { message: 'حساب المزود قيد المراجعة.', account_status: 'pending' })
+
+    const error = (await api.get('/provider').catch((caught: unknown) => caught)) as ApiError
+
+    expect(error.message).toBe('حساب المزود قيد المراجعة.')
+    expect(error.data).toMatchObject({ account_status: 'pending' })
+  })
+
+  it('clears the token and notifies on 401', async () => {
+    tokenStorage.set('expired')
+    const handler = vi.fn()
+    onUnauthorized(handler)
+    api.defaults.adapter = respondWith(401, { message: 'Unauthenticated.' })
+
+    await api.get('/auth/me').catch(() => {})
+
+    expect(tokenStorage.get()).toBeNull()
+    expect(handler).toHaveBeenCalledOnce()
+  })
+
+  it('gives an Arabic message when the server cannot be reached', async () => {
+    api.defaults.adapter = async (config) => {
+      throw new AxiosError('Network Error', 'ERR_NETWORK', config)
+    }
+
+    const error = (await api.get('/categories').catch((caught: unknown) => caught)) as ApiError
+
+    expect(error.status).toBeNull()
+    expect(error.message).toContain('تعذّر الاتصال بالخادم')
+  })
+})
