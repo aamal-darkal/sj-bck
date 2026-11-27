@@ -10,7 +10,10 @@ import styles from './AppLayout.module.css'
 type NavItem = { to: string; label: string }
 
 const navByRole: Record<Role, NavItem[]> = {
-  tourist: [{ to: '/', label: 'الرئيسية' }],
+  tourist: [
+    { to: '/', label: 'الرئيسية' },
+    { to: '/places', label: 'الأماكن' },
+  ],
   provider: [
     { to: '/provider', label: 'لوحة المزود' },
     { to: '/provider/services', label: 'خدماتي' },
@@ -48,6 +51,9 @@ export function AppLayout() {
             </>
           ) : (
             <>
+              <NavLink to="/places" className={styles.link}>
+                الأماكن
+              </NavLink>
               <NavLink to="/login" className={styles.link}>
                 تسجيل الدخول
               </NavLink>
