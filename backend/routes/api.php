@@ -16,6 +16,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Catalog;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaceController;
+use App\Http\Controllers\Plans;
 use App\Http\Controllers\Provider;
 use App\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,10 @@ Route::get('places', [PlaceController::class, 'index'])->name('places.index');
 Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
 Route::get('services', [ServiceController::class, 'index'])->name('services.index');
 Route::get('services/{service}', [ServiceController::class, 'show'])->name('services.show');
+
+Route::middleware(['auth:sanctum', 'active', 'role:tourist'])->group(function () {
+    Route::apiResource('plans', Plans\PlanController::class);
+});
 
 Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/', [NotificationController::class, 'index'])->name('index');

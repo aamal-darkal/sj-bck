@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Models;
+
+use Carbon\CarbonImmutable;
+use Database\Factories\PlanFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable([
+    'user_id', 'title', 'trip_type', 'start_date', 'duration_days', 'travellers', 'budget',
+    'transport_mode_id', 'start_latitude', 'start_longitude', 'anchor_service_id', 'cost_min', 'cost_max',
+])]
+class Plan extends Model
+{
+    /** @use HasFactory<PlanFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'immutable_date',
+            'budget' => 'decimal:2',
+            'cost_min' => 'decimal:2',
+            'cost_max' => 'decimal:2',
+            'start_latitude' => 'decimal:7',
+            'start_longitude' => 'decimal:7',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<TransportMode, $this>
+     */
+    public function transportMode(): BelongsTo
+    {
+        return $this->belongsTo(TransportMode::class);
+    }
+
+    /**
+     * Items in the order they happen: by day, then by start time.
+     *
+     * @return HasMany<PlanItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(PlanItem::class)->orderBy('day_no')->orderBy('start_time')->orderBy('id');
+    }
+
+    /**
+     * The calendar date of a plan day (day 1 is the start date).
+     */
+    public function dateOfDay(int $dayNo): CarbonImmutable
+    {
+        return $this->start_date->addDays($dayNo - 1);
+    }
+}
