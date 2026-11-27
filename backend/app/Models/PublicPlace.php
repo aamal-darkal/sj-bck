@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Database\Factories\PublicPlaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'governorate_id', 'name', 'description', 'latitude', 'longitude', 'is_always_open',
@@ -33,6 +35,34 @@ class PublicPlace extends Model
             'avg_rating' => 'decimal:2',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Keeps places within $radiusKm of a point and adds "distance_sq" (km², flat-map approximation,
+     * accurate enough inside Syria and computable without SQL trigonometry) for sorting.
+     *
+     * @param  Builder<PublicPlace>  $query
+     */
+    public function scopeNear(Builder $query, float $latitude, float $longitude, float $radiusKm): void
+    {
+        $kmPerDegree = 111.32;
+        $kmPerLongitudeDegree = $kmPerDegree * cos(deg2rad($latitude));
+        $distanceSq = '((latitude - ?) * ?) * ((latitude - ?) * ?) + ((longitude - ?) * ?) * ((longitude - ?) * ?)';
+        $bindings = [$latitude, $kmPerDegree, $latitude, $kmPerDegree, $longitude, $kmPerLongitudeDegree, $longitude, $kmPerLongitudeDegree];
+
+        $query->select('public_places.*')
+            ->selectRaw("{$distanceSq} as distance_sq", $bindings)
+            ->whereBetween('latitude', [$latitude - $radiusKm / $kmPerDegree, $latitude + $radiusKm / $kmPerDegree])
+            ->whereRaw("{$distanceSq} <= ?", [...$bindings, $radiusKm * $radiusKm])
+            ->orderBy('distance_sq');
+    }
+
+    /**
+     * Whether ratings or tourists' plans refer to this place, so it must be deactivated, not deleted.
+     */
+    public function isInUse(): bool
+    {
+        return $this->ratings()->exists() || DB::table('plan_items')->where('place_id', $this->id)->exists();
     }
 
     /**
