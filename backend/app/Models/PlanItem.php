@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A plan entry: a place or service visit, a stay (accommodation from day_no to end_day_no), or free time.
@@ -54,6 +56,24 @@ class PlanItem extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
+    }
+
+    /**
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * The booking that currently holds this item's service, if any.
+     *
+     * @return HasOne<Booking, $this>
+     */
+    public function activeBooking(): HasOne
+    {
+        return $this->hasOne(Booking::class)->ofMany(['id' => 'max'], fn ($query) => $query->whereIn('status', Booking::ACTIVE));
     }
 
     public function isStay(): bool

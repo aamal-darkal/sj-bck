@@ -19,7 +19,7 @@ class ServiceController extends Controller
 
         $services = Service::query()
             ->publiclyVisible()
-            ->with(['template', 'provider'])
+            ->with(['template', 'provider.integration', 'bookingConfig'])
             ->when($request->validated('category_id'), fn (Builder $query, int $id) => $query->whereHas('template', fn (Builder $template) => $template->where('category_id', $id)))
             ->when($request->validated('sub_category_id'), fn (Builder $query, int $id) => $query->whereHas('template', fn (Builder $template) => $template->where('sub_category_id', $id)))
             ->when($request->validated('search'), fn (Builder $query, string $search) => $query->where(
@@ -41,6 +41,6 @@ class ServiceController extends Controller
     {
         abort_unless($service->isPubliclyVisible(), 404);
 
-        return ServiceResource::make($service->load(['template.fields', 'provider', 'fieldValues', 'interests']));
+        return ServiceResource::make($service->load(['template.fields', 'provider.integration', 'bookingConfig', 'fieldValues', 'interests']));
     }
 }

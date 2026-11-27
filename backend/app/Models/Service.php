@@ -134,6 +134,22 @@ class Service extends Model
         return self::query()->publiclyVisible()->anchorFor($tripType)->whereKey($this->id)->exists();
     }
 
+    /**
+     * Services linked to a booking system: the service has a booking config and its provider an integration.
+     */
+    public function scopeBookable(Builder $query): void
+    {
+        $query->whereHas('bookingConfig')->whereHas('provider.integration');
+    }
+
+    /**
+     * Uses loaded relations when present (load bookingConfig and provider.integration to avoid queries).
+     */
+    public function isBookable(): bool
+    {
+        return $this->bookingConfig !== null && $this->provider?->integration !== null;
+    }
+
     public function isPubliclyVisible(): bool
     {
         return static::query()->publiclyVisible()->whereKey($this->id)->exists();
