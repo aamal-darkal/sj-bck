@@ -30,6 +30,7 @@ return [
 
     'virtual_booking' => [
         'url' => env('VIRTUAL_BOOKING_URL', 'http://127.0.0.1:8001'),
+        'timeout' => (int) env('BOOKING_TIMEOUT', 10),
     ],
 
     'slack' => [

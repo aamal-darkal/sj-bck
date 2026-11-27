@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Services\Booking;
+
+use App\Jobs\CancelBookingAtProvider;
+use App\Jobs\SendBookingToProvider;
+use App\Models\Booking;
+use App\Models\Service;
+use App\Models\User;
+use App\Services\NotificationService;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * The platform side of a booking: creating it, applying the provider's answers, and the cancellation flow.
+ * Calls to the provider run in queued jobs with retries; this class decides what each outcome means.
+ */
+class BookingService
+{
+    public function __construct(
+        private ProviderBookingClient $client,
+        private NotificationService $notifications,
+    ) {}
+
+    /**
+     * The price shown before sending, by the service's pricing unit.
+     */
+    public function quote(Service $service, CarbonInterface $start, CarbonInterface $end, int $persons): float
+    {
+        $days = (int) $start->diffInDays($end) + 1;
+        $price = (float) $service->price;
+
+        return round(match ($service->pricing_unit) {
+            'per_night' => $price * max(1, $days - 1),
+            'per_day' => $price * $days,
+            'per_person' => $price * $persons,
+            default => $price,
+        }, 2);
+    }
+
+    /**
+     * @param  array{start_date: CarbonInterface, end_date: CarbonInterface, persons: int, plan_item_id: ?int}  $details
+     */
+    public function create(User $tourist, Service $service, array $details): Booking
+    {
+        $booking = DB::transaction(function () use ($tourist, $service, $details): Booking {
+            $booking = Booking::create([
+                'user_id' => $tourist->id,
+                'service_id' => $service->id,
+                'plan_item_id' => $details['plan_item_id'],
+                'start_date' => $details['start_date'],
+                'end_date' => $details['end_date'],
+                'persons' => $details['persons'],
+                'quoted_price' => $this->quote($service, $details['start_date'], $details['end_date'], $details['persons']),
+                'status' => 'sending',
+                'attempt_count' => 0,
+            ]);
+
+            $booking->statusHistory()->create(['from_status' => null, 'to_status' => 'sending', 'source' => 'tourist', 'created_at' => now()]);
+
+            return $booking;
+        });
+
+        SendBookingToProvider::dispatch($booking)->afterCommit();
+
+        return $booking;
+    }
+
+    /**
+     * The provider accepted the request. If the tourist cancelled while it was being sent, the booking stays
+     * cancelled and the provider is asked to cancel it too.
+     */
+    public function markSent(Booking $booking, ProviderAnswer $answer): void
+    {
+        $stillSending = DB::transaction(function () use ($booking, $answer): bool {
+            $booking->refresh();
+            $booking->external_reference = $answer->reference;
+            $booking->last_error = null;
+
+            if ($booking->status !== 'sending') {
+                $booking->save();
+
+                return false;
+            }
+
+            $this->apply($booking, $answer, 'platform');
+
+            return true;
+        });
+
+        if ($stillSending) {
+            $this->notifications->notifyProviderOfBooking($booking);
+
+            return;
+        }
+
+        try {
+            $this->client->cancel($booking);
+        } catch (ProviderCallFailed $exception) {
+            $booking->update(['last_error' => 'Cancelled while sending; the provider cancellation failed: '.$exception->getMessage()]);
+        }
+    }
+
+    /**
+     * Applies a status the provider reported (after sending, polling or cancelling).
+     * While a cancellation is pending, only cancelled or rejected end it.
+     */
+    public function apply(Booking $booking, ProviderAnswer $answer, string $source): void
+    {
+        $status = $booking->status === 'cancel_requested' && in_array($answer->status, ['pending', 'confirmed'], true)
+            ? 'cancel_requested'
+            : $answer->status;
+
+        $booking->last_error = null;
+        $booking->next_poll_at = in_array($status, Booking::POLLED, true) ? $booking->nextPollAt() : null;
+
+        if ($status === $booking->status) {
+            $booking->save();
+
+            return;
+        }
+
+        $booking->recordStatus($status, $source, $answer->raw);
+        $this->notifications->notifyTouristOfBooking($booking);
+
+        if ($status === 'cancelled') {
+            $this->notifications->notifyProviderOfCancellation($booking);
+        }
+    }
+
+    /**
+     * Sending failed for good: this is the only path to "failed".
+     */
+    public function markFailed(Booking $booking, Throwable $exception): void
+    {
+        $booking->refresh();
+
+        if ($booking->status !== 'sending') {
+            return;
+        }
+
+        $booking->last_error = $exception->getMessage();
+        $booking->next_poll_at = null;
+        $booking->recordStatus('failed', 'platform');
+        $this->notifications->notifyTouristOfBooking($booking);
+    }
+
+    /**
+     * Status checks failed: the booking keeps its status and polling continues on schedule.
+     */
+    public function pollFailed(Booking $booking, Throwable $exception): void
+    {
+        $booking->refresh();
+
+        if (in_array($booking->status, Booking::POLLED, true)) {
+            $booking->update(['last_error' => $exception->getMessage(), 'next_poll_at' => $booking->nextPollAt()]);
+        }
+    }
+
+    /**
+     * A booking still being sent is cancelled here; otherwise the provider is asked and "cancelled" waits for its answer.
+     */
+    public function requestCancel(Booking $booking): void
+    {
+        if ($booking->status === 'sending') {
+            $booking->recordStatus('cancelled', 'tourist');
+
+            return;
+        }
+
+        $booking->next_poll_at = null;
+        $booking->recordStatus('cancel_requested', 'tourist');
+        CancelBookingAtProvider::dispatch($booking);
+    }
+
+    /**
+     * The provider could not be asked to cancel: the booking returns to its previous status so the tourist can retry.
+     */
+    public function cancelFailed(Booking $booking, Throwable $exception): void
+    {
+        $booking->refresh();
+
+        if ($booking->status !== 'cancel_requested') {
+            return;
+        }
+
+        $previous = $booking->statusHistory()->where('to_status', 'cancel_requested')->latest('id')->value('from_status') ?? 'pending';
+        $booking->last_error = $exception->getMessage();
+        $booking->next_poll_at = in_array($previous, Booking::POLLED, true) ? $booking->nextPollAt() : null;
+        $booking->recordStatus($previous, 'platform');
+        $this->notifications->notifyTouristOfBooking($booking, cancellationFailed: true);
+    }
+}
