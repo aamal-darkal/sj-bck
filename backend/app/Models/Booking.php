@@ -117,6 +117,17 @@ class Booking extends Model
         };
     }
 
+    /** Stored in last_error when status checks stop for a booking whose dates have passed. */
+    public const POLLING_STOPPED_NOTE = 'Status checks stopped: the booking end date passed without a final status from the provider.';
+
+    /**
+     * Whether the booking's last day is over.
+     */
+    public function hasEnded(): bool
+    {
+        return $this->end_date->lt(today());
+    }
+
     /**
      * Every 5 minutes during the booking's first hour, then hourly.
      */

@@ -42,7 +42,7 @@ class PollBookingStatus implements ShouldBeUnique, ShouldQueue
     {
         $booking = $this->booking->fresh();
 
-        if (! $booking || ! in_array($booking->status, Booking::POLLED, true) || $booking->external_reference === null) {
+        if (! $booking || ! in_array($booking->status, Booking::POLLED, true) || $booking->external_reference === null || $bookings->stopPollingIfEnded($booking)) {
             return;
         }
 
