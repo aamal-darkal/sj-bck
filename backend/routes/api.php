@@ -59,6 +59,12 @@ Route::middleware(['auth:sanctum', 'active', 'role:tourist'])->group(function ()
     Route::post('plans/{plan}/items', [Plans\PlanItemController::class, 'store'])->name('plans.items.store');
     Route::put('plan-items/{plan_item}', [Plans\PlanItemController::class, 'update'])->name('plan-items.update');
     Route::delete('plan-items/{plan_item}', [Plans\PlanItemController::class, 'destroy'])->name('plan-items.destroy');
+    Route::get('plans/{plan}/anchor-services', [Plans\PlanAnchorController::class, 'index'])->name('plans.anchor-services');
+    Route::put('plans/{plan}/anchor', [Plans\PlanAnchorController::class, 'update'])->name('plans.anchor.update');
+    Route::delete('plans/{plan}/anchor', [Plans\PlanAnchorController::class, 'destroy'])->name('plans.anchor.destroy');
+    Route::post('plans/{plan}/commitments', [Plans\PlanCommitmentController::class, 'store'])->name('plans.commitments.store');
+    Route::put('plan-commitments/{plan_commitment}', [Plans\PlanCommitmentController::class, 'update'])->name('plan-commitments.update');
+    Route::delete('plan-commitments/{plan_commitment}', [Plans\PlanCommitmentController::class, 'destroy'])->name('plan-commitments.destroy');
 });
 
 Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {

@@ -119,6 +119,21 @@ class Service extends Model
                 ->whereHas('user', fn (Builder $user) => $user->where('status', 'active')));
     }
 
+    /**
+     * Services whose category is marked as an anchor for the trip type (e.g. hospitals for medical trips).
+     */
+    public function scopeAnchorFor(Builder $query, string $tripType): void
+    {
+        $query->whereHas('template.category.tripTypes', fn (Builder $tripTypes) => $tripTypes
+            ->where('trip_type', $tripType)
+            ->where('is_anchor', true));
+    }
+
+    public function isAnchorFor(string $tripType): bool
+    {
+        return self::query()->publiclyVisible()->anchorFor($tripType)->whereKey($this->id)->exists();
+    }
+
     public function isPubliclyVisible(): bool
     {
         return static::query()->publiclyVisible()->whereKey($this->id)->exists();
