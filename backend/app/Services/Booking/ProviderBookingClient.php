@@ -66,6 +66,28 @@ class ProviderBookingClient
         ));
     }
 
+    /**
+     * Sends a status request for a made-up reference with the saved settings. "Not found" means the system
+     * was reached and accepted the token; 401/403 means the token was refused.
+     */
+    public function checkConnection(ProviderIntegration $integration): ConnectionCheck
+    {
+        $url = rtrim($integration->base_url, '/').'/'.ltrim(str_replace('{reference}', 'connection-test', $integration->status_path), '/');
+
+        try {
+            $response = $this->request($integration)->send($integration->status_method, $url);
+        } catch (ConnectionException) {
+            return new ConnectionCheck(false, 'تعذّر الوصول إلى نظام الحجز. تحقّق من العنوان الأساسي وأن النظام يعمل.');
+        }
+
+        return match (true) {
+            $response->successful(), $response->status() === 404 => new ConnectionCheck(true, 'تم الوصول إلى نظام الحجز وقُبل رمز المصادقة.', $response->status()),
+            in_array($response->status(), [401, 403], true) => new ConnectionCheck(false, 'وصلنا إلى نظام الحجز لكنه رفض رمز المصادقة.', $response->status()),
+            $response->serverError() => new ConnectionCheck(false, "نظام الحجز يعاني من خطأ (HTTP {$response->status()}). حاول لاحقاً.", $response->status()),
+            default => new ConnectionCheck(false, "ردّ نظام الحجز بحالة غير متوقعة (HTTP {$response->status()}). تحقّق من مسار الاستعلام وطريقته.", $response->status()),
+        };
+    }
+
     private function integration(Booking $booking): ProviderIntegration
     {
         $booking->loadMissing('service.provider.integration', 'service.bookingConfig');

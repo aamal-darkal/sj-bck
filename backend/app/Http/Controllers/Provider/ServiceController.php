@@ -25,7 +25,7 @@ class ServiceController extends Controller
     {
         $services = $request->user()->providerProfile->services()
             ->withUsage()
-            ->with('template')
+            ->with(['template', 'bookingConfig', 'provider.integration'])
             ->orderBy('name')
             ->get();
 
