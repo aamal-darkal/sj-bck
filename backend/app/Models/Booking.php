@@ -8,15 +8,41 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
+/**
+ * A booking request for a provider service, sent to the provider's own booking system.
+ *
+ * sending → pending → confirmed | rejected; cancel_requested → cancelled; "failed" means it could not be sent.
+ */
 #[Fillable([
     'user_id', 'service_id', 'plan_item_id', 'group_trip_id', 'start_date', 'end_date', 'persons',
-    'quoted_price', 'external_reference', 'status', 'attempt_count', 'next_poll_at', 'last_error',
+    'quoted_price', 'external_reference', 'idempotency_key', 'status', 'attempt_count', 'next_poll_at', 'last_error',
 ])]
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
+
+    /** Statuses that hold the service at the provider (or are about to). */
+    public const ACTIVE = ['sending', 'pending', 'confirmed', 'cancel_requested'];
+
+    /** Statuses whose outcome is still waiting on the provider. */
+    public const POLLED = ['pending', 'cancel_requested'];
+
+    /** Statuses the provider's system may report. */
+    public const PROVIDER_STATUSES = ['pending', 'confirmed', 'rejected', 'cancelled'];
+
+    /** A confirmed booking can be cancelled until this many days before it starts. */
+    public const CANCEL_DAYS_BEFORE = 7;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Booking $booking): void {
+            $booking->idempotency_key ??= (string) Str::uuid();
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -48,6 +74,14 @@ class Booking extends Model
     }
 
     /**
+     * @return BelongsTo<PlanItem, $this>
+     */
+    public function planItem(): BelongsTo
+    {
+        return $this->belongsTo(PlanItem::class);
+    }
+
+    /**
      * @return BelongsTo<GroupTrip, $this>
      */
     public function groupTrip(): BelongsTo
@@ -60,6 +94,53 @@ class Booking extends Model
      */
     public function statusHistory(): HasMany
     {
-        return $this->hasMany(BookingStatusHistory::class);
+        return $this->hasMany(BookingStatusHistory::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::ACTIVE, true);
+    }
+
+    /**
+     * Why the tourist cannot cancel now, or null when they can: unconfirmed bookings at any time,
+     * confirmed ones until seven days before the start.
+     */
+    public function cancellationProblem(): ?string
+    {
+        return match (true) {
+            in_array($this->status, ['sending', 'pending'], true) => null,
+            $this->status === 'confirmed' && today()->addDays(self::CANCEL_DAYS_BEFORE)->lte($this->start_date) => null,
+            $this->status === 'confirmed' => 'لا يمكن إلغاء حجز مؤكد قبل أقل من '.self::CANCEL_DAYS_BEFORE.' أيام من بدايته.',
+            $this->status === 'cancel_requested' => 'طلب الإلغاء قيد المعالجة لدى المزوّد.',
+            default => 'لا يمكن إلغاء هذا الحجز.',
+        };
+    }
+
+    /**
+     * Every 5 minutes during the booking's first hour, then hourly.
+     */
+    public function nextPollAt(): Carbon
+    {
+        return $this->created_at->gt(now()->subHour()) ? now()->addMinutes(5) : now()->addHour();
+    }
+
+    /**
+     * @param  'platform'|'provider_poll'|'tourist'  $source
+     * @param  array<string, mixed>|null  $rawResponse
+     */
+    public function recordStatus(string $status, string $source, ?array $rawResponse = null): void
+    {
+        $from = $this->status;
+        $this->status = $status;
+        $this->save();
+
+        $this->statusHistory()->create([
+            'from_status' => $from,
+            'to_status' => $status,
+            'source' => $source,
+            'raw_response' => $rawResponse,
+            'created_at' => now(),
+        ]);
     }
 }
