@@ -4,7 +4,7 @@ import { Alert, Button, ConfirmButton, SelectField, Stack, TextField } from '../
 import { useAnchorServices, useRemoveAnchor, useSetAnchor } from '../hooks/usePlans'
 import type { Plan } from '../types'
 
-export function AnchorPicker({ plan }: { plan: Plan }) {
+export function AnchorPicker({ plan, onBook }: { plan: Plan; onBook: () => void }) {
   const [search, setSearch] = useState('')
   const [serviceId, setServiceId] = useState('')
   const [treatmentDay, setTreatmentDay] = useState(plan.treatment_day ? String(plan.treatment_day) : '')
@@ -36,6 +36,7 @@ export function AnchorPicker({ plan }: { plan: Plan }) {
               {anchor.name} — {anchor.provider_name}
             </strong>
             {isMedical && plan.treatment_day && <span>يبدأ العلاج في اليوم {plan.treatment_day}</span>}
+            {anchor.bookable && <Button onClick={onBook}>احجز الخدمة الأساسية</Button>}
             <ConfirmButton loading={removeAnchor.isPending} message="إزالة الخدمة الأساسية ومواعيدها من الخطة؟" onConfirm={() => removeAnchor.mutate()}>
               إزالة
             </ConfirmButton>
