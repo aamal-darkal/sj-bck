@@ -62,4 +62,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'r
     Route::apiResource('categories.sub-categories', Admin\SubCategoryController::class)
         ->only(['store', 'update', 'destroy'])
         ->shallow();
+    Route::apiResource('interests', Admin\InterestController::class)->only(['index', 'store', 'update']);
+    Route::apiResource('transport-modes', Admin\TransportModeController::class)->only(['store', 'update', 'destroy']);
+    Route::apiResource('complaint-reasons', Admin\ComplaintReasonController::class)->only(['store', 'update', 'destroy']);
 });
