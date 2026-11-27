@@ -147,6 +147,23 @@ Admins define a template for each kind of service; providers fill its fields whe
 - A template belongs to a category and optionally a sub-category. Providers see the templates of their main category that have no sub-category or one of their own sub-categories.
 - Once services use a template, its category and sub-category cannot change and it cannot be deleted. Once services fill in a field, its key and type are locked, options in use cannot be removed, and the field cannot be deleted.
 
+### Provider services
+
+Endpoints for approved providers under `/api/provider`; a provider reaches only their own services.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/provider/services | My services, with whether each is in use |
+| GET, POST, PUT, DELETE | /api/provider/services | Show, create, edit and delete a service |
+| PATCH | /api/provider/services/{service}/visibility | Hide or show a service (`is_visible`) |
+| POST | /api/provider/services/{service}/periods | Add a schedule period |
+| PUT, DELETE | /api/provider/periods/{period} | Edit or delete a period |
+
+- A service is created from a template available to the provider; the template cannot change afterwards. Field values are sent as `values: {field_key: value}` and checked against the template's required fields and data types.
+- Price is in USD with a pricing unit (per night, per person, per session, per day, fixed). A location is required when the template asks for one. Services can be tagged with active interests.
+- A service with bookings, ratings or a place in tourists' plans cannot be deleted, only hidden.
+- Periods are `commitment` (appointments, classes) or `free` (breaks, holidays): weekly (0 = Saturday … 6 = Friday), a date range, or weekly within a range, with a time window. Periods of the same kind on one service may not overlap.
+
 ### Notifications
 
 Notifications are stored in the database and also sent by email.
