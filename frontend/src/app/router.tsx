@@ -17,6 +17,7 @@ import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEd
 import { TemplatesPage } from '../features/admin-templates/pages/TemplatesPage'
 import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvidersPage'
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
+import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPages'
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
 import { PlacesPage } from '../features/places/pages/PlacesPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
@@ -61,6 +62,14 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [{ path: 'notifications', element: <NotificationsPage /> }],
+      },
+      {
+        element: <RequireAuth roles={['tourist']} />,
+        children: [
+          { path: 'plans', element: <PlansPage /> },
+          { path: 'plans/new', element: <NewPlanPage /> },
+          { path: 'plans/:planId', element: <PlanPage /> },
+        ],
       },
       {
         path: 'admin',

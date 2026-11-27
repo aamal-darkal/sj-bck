@@ -13,6 +13,7 @@ const navByRole: Record<Role, NavItem[]> = {
   tourist: [
     { to: '/', label: 'الرئيسية' },
     { to: '/places', label: 'الأماكن' },
+    { to: '/plans', label: 'خططي' },
   ],
   provider: [
     { to: '/provider', label: 'لوحة المزود' },
