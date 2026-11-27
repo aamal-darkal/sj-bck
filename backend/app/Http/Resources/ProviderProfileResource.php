@@ -22,6 +22,8 @@ class ProviderProfileResource extends JsonResource
             'main_category_name' => $this->whenLoaded('mainCategory', fn () => $this->mainCategory->name),
             'business_name' => $this->business_name,
             'description' => $this->description,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
             'account_status' => $this->account_status,
             'review_note' => $this->review_note,
             'sub_category_ids' => $this->whenLoaded('subCategories', fn () => $this->subCategories->pluck('id')),
