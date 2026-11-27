@@ -19,11 +19,13 @@ class ProviderProfileResource extends JsonResource
         return [
             'id' => $this->id,
             'main_category_id' => $this->main_category_id,
+            'main_category_name' => $this->whenLoaded('mainCategory', fn () => $this->mainCategory->name),
             'business_name' => $this->business_name,
             'description' => $this->description,
             'account_status' => $this->account_status,
             'review_note' => $this->review_note,
             'sub_category_ids' => $this->whenLoaded('subCategories', fn () => $this->subCategories->pluck('id')),
+            'user' => UserResource::make($this->whenLoaded('user')),
         ];
     }
 }
