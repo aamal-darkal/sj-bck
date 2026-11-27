@@ -7,6 +7,7 @@ const sections = [
   { to: 'interests', label: 'الاهتمامات' },
   { to: 'transport-modes', label: 'أنماط التنقل' },
   { to: 'complaint-reasons', label: 'أسباب الشكاوى' },
+  { to: 'templates', label: 'قوالب الخدمات' },
 ]
 
 export function CatalogLayout() {

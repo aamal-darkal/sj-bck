@@ -8,6 +8,8 @@ import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { ProviderRegisterPage } from '../features/provider/pages/ProviderRegisterPage'
 import { ProviderStatusPage } from '../features/provider/pages/ProviderStatusPage'
+import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEditorPage'
+import { TemplatesPage } from '../features/admin-templates/pages/TemplatesPage'
 import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvidersPage'
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
@@ -60,6 +62,8 @@ export const routes: RouteObject[] = [
               { path: 'interests', element: <InterestsPage /> },
               { path: 'transport-modes', element: <TransportModesPage /> },
               { path: 'complaint-reasons', element: <ComplaintReasonsPage /> },
+              { path: 'templates', element: <TemplatesPage /> },
+              { path: 'templates/:templateId', element: <TemplateEditorPage /> },
             ],
           },
         ],
