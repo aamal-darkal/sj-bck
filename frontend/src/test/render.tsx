@@ -64,7 +64,8 @@ export function mockApi(routes: MockRoute[]) {
   api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const method = (config.method ?? 'get').toUpperCase()
     const url = config.url ?? ''
-    requests.push({ method, url, data: config.data ? JSON.parse(config.data as string) : undefined, params: config.params })
+    const data = config.data instanceof FormData || !config.data ? config.data : JSON.parse(config.data as string)
+    requests.push({ method, url, data, params: config.params })
 
     const route = routes.find((candidate) => (candidate.method ?? 'GET') === method && candidate.url === url)
     const status = route?.status ?? (route ? 200 : 404)

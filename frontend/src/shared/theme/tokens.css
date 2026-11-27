@@ -57,6 +57,8 @@
   --layout-content-width: 72rem;
   --layout-form-width: 28rem;
   --control-height: 2.5rem;
+  --image-thumb-size: 10rem;
+  --image-thumb-aspect: 4 / 3;
 }
 
 [data-theme='b'] {
