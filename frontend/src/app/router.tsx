@@ -16,6 +16,8 @@ import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEd
 import { TemplatesPage } from '../features/admin-templates/pages/TemplatesPage'
 import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvidersPage'
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
+import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
+import { PlacesPage } from '../features/places/pages/PlacesPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { AppLayout } from './layout/AppLayout'
 import { HomePage, NotFoundPage } from './pages/placeholders'
@@ -27,6 +29,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: 'email-verified', element: <EmailVerifiedPage /> },
+      { path: 'places', element: <PlacesPage /> },
+      { path: 'places/:placeId', element: <PlaceDetailPage /> },
       {
         element: <RequireGuest />,
         children: [

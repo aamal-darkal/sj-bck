@@ -1,0 +1,7 @@
+.image {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--image-thumb-aspect);
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
