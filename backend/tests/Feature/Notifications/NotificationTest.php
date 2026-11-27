@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\NewProviderRegistered;
 use App\Notifications\ProviderAccountReviewed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -107,6 +108,37 @@ class NotificationTest extends TestCase
         $this->actingAs($tourist)->patchJson(route('notifications.read', $notification->id))->assertNotFound();
 
         $this->assertNull($notification->fresh()->read_at);
+    }
+
+    public function test_in_app_notifications_are_stored_without_a_queue_worker_while_mail_is_queued(): void
+    {
+        config(['queue.default' => 'database']);
+        $admin = User::factory()->admin()->create();
+
+        $this->postJson(route('auth.register.provider'), [
+            'name' => 'خالد يوسف',
+            'email' => 'hotel@example.com',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+            'business_name' => 'فندق الياسمين',
+            'description' => 'فندق في وسط دمشق.',
+            'main_category_id' => Category::factory()->create()->id,
+        ])->assertCreated();
+
+        $profile = ProviderProfile::sole();
+        $this->actingAs($admin)->patchJson(route('admin.providers.review.update', $profile), ['account_status' => 'approved'])
+            ->assertOk();
+
+        $this->assertSame('provider.registered', $admin->notifications()->sole()->type);
+        $this->assertSame('provider.reviewed', $profile->user->notifications()->sole()->type);
+
+        $queuedChannels = DB::table('jobs')->pluck('payload')
+            ->map(fn (string $payload): array => unserialize(json_decode($payload, true)['data']['command'])->channels)
+            ->flatten()
+            ->all();
+
+        $this->assertContains('mail', $queuedChannels);
+        $this->assertNotContains('database', $queuedChannels);
     }
 
     public function test_guest_cannot_list_notifications(): void
