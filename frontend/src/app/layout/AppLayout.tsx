@@ -1,0 +1,55 @@
+import { NavLink, Outlet } from 'react-router'
+import { useAuth } from '../../features/auth/hooks/AuthContext'
+import { useLogout } from '../../features/auth/hooks/useLogout'
+import type { Role } from '../../features/auth/types'
+import { Button } from '../../shared/ui'
+import styles from './AppLayout.module.css'
+
+type NavItem = { to: string; label: string }
+
+const navByRole: Record<Role, NavItem[]> = {
+  tourist: [{ to: '/', label: 'الرئيسية' }],
+  provider: [{ to: '/provider', label: 'لوحة المزود' }],
+  admin: [{ to: '/admin/users', label: 'المستخدمون' }],
+}
+
+export function AppLayout() {
+  const { user } = useAuth()
+  const logout = useLogout()
+
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <NavLink to="/" className={styles.brand}>
+          Smart Journey
+        </NavLink>
+        <nav className={styles.nav} aria-label="القائمة الرئيسية">
+          {user ? (
+            <>
+              {navByRole[user.role].map((item) => (
+                <NavLink key={item.to} to={item.to} end className={styles.link}>
+                  {item.label}
+                </NavLink>
+              ))}
+              <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
+                تسجيل الخروج
+              </Button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className={styles.link}>
+                تسجيل الدخول
+              </NavLink>
+              <NavLink to="/register" className={styles.link}>
+                إنشاء حساب
+              </NavLink>
+            </>
+          )}
+        </nav>
+      </header>
+      <main className={styles.main}>
+        <Outlet />
+      </main>
+    </div>
+  )
+}
