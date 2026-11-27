@@ -56,6 +56,9 @@ Route::get('services/{service}', [ServiceController::class, 'show'])->name('serv
 
 Route::middleware(['auth:sanctum', 'active', 'role:tourist'])->group(function () {
     Route::apiResource('plans', Plans\PlanController::class);
+    Route::post('plans/{plan}/items', [Plans\PlanItemController::class, 'store'])->name('plans.items.store');
+    Route::put('plan-items/{plan_item}', [Plans\PlanItemController::class, 'update'])->name('plan-items.update');
+    Route::delete('plan-items/{plan_item}', [Plans\PlanItemController::class, 'destroy'])->name('plan-items.destroy');
 });
 
 Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {

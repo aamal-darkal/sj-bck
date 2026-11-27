@@ -61,6 +61,20 @@ class Plan extends Model
     }
 
     /**
+     * Numbers each day's items 0, 1, 2… in time order.
+     */
+    public function resequenceItems(): void
+    {
+        $this->items()->get()->groupBy('day_no')->each(function ($dayItems): void {
+            $dayItems->values()->each(function (PlanItem $item, int $position): void {
+                if ($item->sort_order !== $position) {
+                    $item->update(['sort_order' => $position]);
+                }
+            });
+        });
+    }
+
+    /**
      * The calendar date of a plan day (day 1 is the start date).
      */
     public function dateOfDay(int $dayNo): CarbonImmutable
