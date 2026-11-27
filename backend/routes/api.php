@@ -56,7 +56,9 @@ Route::prefix('provider')->name('provider.')
     ->middleware(['auth:sanctum', 'active', 'role:provider', 'provider.approved'])
     ->group(function () {
         Route::get('service-templates', [Provider\ServiceTemplateController::class, 'index'])->name('service-templates.index');
-        Route::apiResource('services', Provider\ServiceController::class)->except(['destroy']);
+        Route::apiResource('services', Provider\ServiceController::class);
+        Route::patch('services/{service}/visibility', [Provider\ServiceVisibilityController::class, 'update'])
+            ->name('services.visibility.update');
     });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'role:admin'])->group(function () {

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -80,6 +81,33 @@ class Service extends Model
     public function periods(): HasMany
     {
         return $this->hasMany(ServicePeriod::class);
+    }
+
+    /**
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Adds "is_in_use": the service has bookings, ratings or appears in tourists' plans, so it must be hidden, not deleted.
+     *
+     * @param  Builder<Service>  $query
+     */
+    public function scopeWithUsage(Builder $query): void
+    {
+        $usedBy = collect(['bookings', 'ratings', 'plan_items', 'plan_commitments'])
+            ->map(fn (string $table): string => "exists (select 1 from {$table} where {$table}.service_id = services.id)")
+            ->implode(' or ');
+
+        $query->select('services.*')->selectRaw("({$usedBy}) as is_in_use");
+    }
+
+    public function isInUse(): bool
+    {
+        return (bool) static::query()->withUsage()->whereKey($this->id)->value('is_in_use');
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Services\ServiceFieldValueService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -23,6 +24,7 @@ class ServiceController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $services = $request->user()->providerProfile->services()
+            ->withUsage()
             ->with('template')
             ->orderBy('name')
             ->get();
@@ -65,6 +67,20 @@ class ServiceController extends Controller
     }
 
     /**
+     * Delete a service that has never been used; a used service can only be hidden.
+     */
+    public function destroy(Service $service): Response
+    {
+        Gate::authorize('manage', $service);
+
+        abort_if($service->isInUse(), 409, 'لا يمكن حذف الخدمة لأن لها حجوزات أو تقييمات أو تظهر في خطط رحلات. يمكنك إخفاؤها بدلاً من ذلك.');
+
+        $service->delete();
+
+        return response()->noContent();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function attributes(ServiceRequest $request): array
@@ -80,6 +96,8 @@ class ServiceController extends Controller
 
     private function loadDetails(Service $service): Service
     {
+        $service->setAttribute('is_in_use', $service->isInUse());
+
         return $service->load(['template.fields', 'fieldValues', 'interests']);
     }
 }
