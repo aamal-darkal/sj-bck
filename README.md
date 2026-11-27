@@ -65,7 +65,7 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | --- | --- |
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, email verified |
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits |
-| Tourist | Home page; a banner offers to resend the email verification link |
+| Tourist | Home page; a banner offers to resend the email verification link; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings |
 | Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods |
 | Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images) |
 | Signed-in users | Notifications, with an unread count in the header |
