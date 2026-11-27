@@ -75,6 +75,27 @@ class BookingRequestsTest extends TestCase
         Notification::assertSentTo($this->tourist, BookingStatusChanged::class);
     }
 
+    public function test_the_tourists_primary_phone_is_sent_when_the_service_asks_for_it(): void
+    {
+        $this->providerAnswers();
+        $service = $this->bookableService();
+        $service->bookingConfig->update(['request_schema' => [...$service->bookingConfig->request_schema, 'customer_phone' => 'string']]);
+        $this->tourist->contacts()->createMany([
+            ['type' => 'phone', 'value' => '+963 11 222 3333', 'is_primary' => false],
+            ['type' => 'whatsapp', 'value' => '+963 999 000 111', 'is_primary' => true],
+            ['type' => 'phone', 'value' => '+963 944 123 456', 'is_primary' => true],
+        ]);
+
+        $this->book(['service_id' => $service->id])->assertAccepted();
+        $this->assertSame('+963 944 123 456', $this->sentTo('/services/double-room/bookings')->data()['customer_phone']);
+
+        $other = User::factory()->tourist()->create();
+        $this->actingAs($other)->postJson(route('bookings.store'), $this->payload(['service_id' => $service->id]))->assertAccepted();
+        $lastRequest = Http::recorded()->last()[0];
+        $this->assertArrayNotHasKey('customer_phone', $lastRequest->data(), 'no phone, so the optional field is left out');
+        $this->assertSame($other->email, $lastRequest->data()['customer_email']);
+    }
+
     public function test_only_linked_visible_services_with_valid_dates_can_be_booked(): void
     {
         Http::fake();
