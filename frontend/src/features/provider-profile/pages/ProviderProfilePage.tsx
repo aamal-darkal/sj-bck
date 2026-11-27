@@ -2,6 +2,7 @@ import { Alert, Card, Page, QueryState, Stack } from '../../../shared/ui'
 import { ContactsSection } from '../components/ContactsSection'
 import { DetailsSection } from '../components/DetailsSection'
 import { HoursSection } from '../components/HoursSection'
+import { ImagesSection } from '../components/ImagesSection'
 import { canEditProfile, useProfile } from '../hooks/useProfile'
 
 export function ProviderProfilePage() {
@@ -25,6 +26,9 @@ export function ProviderProfilePage() {
             </Card>
             <Card>
               <HoursSection profile={profile} readOnly={readOnly} />
+            </Card>
+            <Card>
+              <ImagesSection profile={profile} readOnly={readOnly} />
             </Card>
           </Stack>
         )}
