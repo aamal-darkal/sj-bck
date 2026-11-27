@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ProviderReviewController;
 use App\Http\Controllers\Admin\UserController;
@@ -56,4 +57,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'r
     Route::patch('users/{user}/status', [UserStatusController::class, 'update'])->name('users.status.update');
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
     Route::patch('providers/{providerProfile}/review', [ProviderReviewController::class, 'update'])->name('providers.review.update');
+
+    Route::apiResource('categories', Admin\CategoryController::class)->only(['store', 'update', 'destroy']);
+    Route::apiResource('categories.sub-categories', Admin\SubCategoryController::class)
+        ->only(['store', 'update', 'destroy'])
+        ->shallow();
 });
