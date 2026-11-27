@@ -36,6 +36,15 @@ class BookingApiTest extends TestCase
         $this->assertDatabaseHas('provider_bookings', ['reference' => $reference, 'provider_code' => 'beit-alward', 'service_code' => 'double-room', 'persons' => 2]);
     }
 
+    public function test_the_customer_phone_is_optional(): void
+    {
+        $withPhone = $this->create('key-1', ['customer_phone' => '+963 944 123 456'])->assertCreated()->json('reference');
+        $this->create('key-2')->assertCreated();
+
+        $this->assertSame('+963 944 123 456', ProviderBooking::where('reference', $withPhone)->value('customer_phone'));
+        $this->get('/')->assertSee('+963 944 123 456');
+    }
+
     public function test_a_repeated_idempotency_key_returns_the_same_booking(): void
     {
         $first = $this->create()->assertCreated()->json('reference');

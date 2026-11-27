@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  * or rejects it on the dashboard; the customer side may cancel it while it is pending or confirmed.
  */
 #[Fillable([
-    'reference', 'provider_code', 'service_code', 'idempotency_key', 'customer_name', 'customer_email',
+    'reference', 'provider_code', 'service_code', 'idempotency_key', 'customer_name', 'customer_email', 'customer_phone',
     'start_date', 'end_date', 'persons', 'status',
 ])]
 class ProviderBooking extends Model
