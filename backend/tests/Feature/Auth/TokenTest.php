@@ -60,7 +60,8 @@ class TokenTest extends TestCase
         $this->postJson(route('auth.login'), ['email' => $profile->user->email, 'password' => 'password'])
             ->assertOk()
             ->assertJsonPath('data.role', 'provider')
-            ->assertJsonPath('data.provider.account_status', 'pending');
+            ->assertJsonPath('data.provider.account_status', 'pending')
+            ->assertJsonPath('data.provider.latitude', $profile->latitude);
     }
 
     public function test_logout_revokes_the_current_token(): void
