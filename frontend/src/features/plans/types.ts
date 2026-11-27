@@ -1,3 +1,4 @@
+import type { BookingStatus } from '../bookings/types'
 import type { TripType } from '../catalog/types'
 
 export type PlanItemType = 'place' | 'service' | 'stay' | 'free_time'
@@ -19,7 +20,8 @@ export type PlanItem = {
   start_time: string
   end_time: string
   place: { id: number; name: string; latitude: string; longitude: string } | null
-  service: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string } | null
+  service: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null } | null
+  booking?: { id: number; status: BookingStatus } | null
   distance_km_from_prev: string | null
   transport_cost: string | null
   item_cost: string | null
@@ -84,7 +86,7 @@ export type Plan = {
   transport_mode_id: number | null
   transport_mode: { id: number; name: string; price_per_km: string } | null
   anchor_service_id?: number | null
-  anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string } | null
+  anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null } | null
   start_latitude: string | null
   start_longitude: string | null
   cost_min: string | null

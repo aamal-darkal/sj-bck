@@ -10,7 +10,10 @@ import { ItemForm } from '../components/ItemForm'
 import { PlanDays } from '../components/PlanDays'
 import { PlanForm } from '../components/PlanForm'
 import { useDeleteCommitment, useDeleteItem, useDeletePlan, usePlan, usePlans } from '../hooks/usePlans'
-import type { PlanCommitment, PlanItem } from '../types'
+import { BookingForm } from '../../bookings/components/BookingForm'
+import { addDays } from '../../bookings/schemas'
+import type { BookingDraft } from '../../bookings/types'
+import type { Plan, PlanCommitment, PlanItem } from '../types'
 
 export function PlansPage() {
   const { query, goToPage } = usePlans()
@@ -56,6 +59,35 @@ export function NewPlanPage() {
   )
 }
 
+/** A booking for a plan item: its day (or stay nights) and the plan travellers. */
+function itemDraft(plan: Plan, item: PlanItem): BookingDraft | null {
+  if (!item.service) {
+    return null
+  }
+
+  const startDate = addDays(plan.start_date, item.day_no - 1)
+
+  return {
+    serviceId: item.service.id,
+    serviceName: item.service.name,
+    planItemId: item.id,
+    startDate,
+    endDate: item.end_day_no ? addDays(plan.start_date, item.end_day_no - 1) : startDate,
+    persons: plan.travellers,
+  }
+}
+
+function anchorDraft(plan: Plan, anchor: NonNullable<Plan['anchor_service']>): BookingDraft {
+  return {
+    serviceId: anchor.id,
+    serviceName: anchor.name,
+    planItemId: null,
+    startDate: plan.start_date,
+    endDate: addDays(plan.start_date, plan.duration_days - 1),
+    persons: plan.travellers,
+  }
+}
+
 export function PlanPage() {
   const navigate = useNavigate()
   const plan = usePlan(Number(useParams().planId))
@@ -65,6 +97,7 @@ export function PlanPage() {
   const [isEditingPlan, setIsEditingPlan] = useState(false)
   const [editingItem, setEditingItem] = useState<PlanItem | null>(null)
   const [editingCommitment, setEditingCommitment] = useState<PlanCommitment | null>(null)
+  const [bookingDraft, setBookingDraft] = useState<BookingDraft | null>(null)
   const deleteError = deleteItem.error ?? deleteCommitment.error ?? deletePlan.error
   const data = plan.data
 
@@ -101,7 +134,17 @@ export function PlanPage() {
             )}
             {data.trip_type !== 'tourism' && (
               <Card>
-                <AnchorPicker plan={data} />
+                <AnchorPicker plan={data} onBook={() => data.anchor_service && setBookingDraft(anchorDraft(data, data.anchor_service))} />
+              </Card>
+            )}
+            {bookingDraft && (
+              <Card>
+                <BookingForm
+                  key={`${bookingDraft.serviceId}-${bookingDraft.planItemId}`}
+                  draft={bookingDraft}
+                  onBooked={(booking) => navigate(`/bookings/${booking.id}`)}
+                  onCancel={() => setBookingDraft(null)}
+                />
               </Card>
             )}
             {data.cost && <CostSummary cost={data.cost} />}
@@ -110,6 +153,7 @@ export function PlanPage() {
               plan={data}
               onEdit={setEditingItem}
               onDelete={(item) => window.confirm('حذف هذا العنصر؟') && deleteItem.mutate(item)}
+              onBook={(item) => setBookingDraft(itemDraft(data, item))}
               onEditCommitment={setEditingCommitment}
               onDeleteCommitment={(commitment) => window.confirm('حذف هذا الموعد؟') && deleteCommitment.mutate(commitment)}
             />

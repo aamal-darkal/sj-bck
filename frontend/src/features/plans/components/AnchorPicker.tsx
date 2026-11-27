@@ -4,7 +4,7 @@ import { Alert, Button, SelectField, Stack, TextField } from '../../../shared/ui
 import { useAnchorServices, useRemoveAnchor, useSetAnchor } from '../hooks/usePlans'
 import type { Plan } from '../types'
 
-export function AnchorPicker({ plan }: { plan: Plan }) {
+export function AnchorPicker({ plan, onBook }: { plan: Plan; onBook: () => void }) {
   const [search, setSearch] = useState('')
   const [serviceId, setServiceId] = useState('')
   const services = useAnchorServices(plan, search)
@@ -23,6 +23,7 @@ export function AnchorPicker({ plan }: { plan: Plan }) {
             <strong>
               {anchor.name} — {anchor.provider_name}
             </strong>
+            {anchor.bookable && <Button onClick={onBook}>احجز الخدمة الأساسية</Button>}
             <Button variant="danger" loading={removeAnchor.isPending} onClick={() => window.confirm('إزالة الخدمة الأساسية ومواعيدها من الخطة؟') && removeAnchor.mutate()}>
               إزالة
             </Button>

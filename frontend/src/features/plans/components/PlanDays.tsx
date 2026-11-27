@@ -1,11 +1,14 @@
+import { Link } from 'react-router'
 import { Badge, Button, Card, Stack } from '../../../shared/ui'
 import { formatDate } from '../../../shared/utils/formatDate'
+import { BookingStatusBadge } from '../../bookings/components/BookingStatusBadge'
 import { commitmentKindLabels, itemTypeLabels, type Plan, type PlanCommitment, type PlanItem, type PlanLeg } from '../types'
 
 type PlanDaysProps = {
   plan: Plan
   onEdit: (item: PlanItem) => void
   onDelete: (item: PlanItem) => void
+  onBook: (item: PlanItem) => void
   onEditCommitment: (commitment: PlanCommitment) => void
   onDeleteCommitment: (commitment: PlanCommitment) => void
 }
@@ -30,7 +33,19 @@ function itemName(item: PlanItem): string {
   return item.place?.name ?? (item.service ? `${item.service.name} — ${item.service.provider_name ?? ''}` : itemTypeLabels[item.item_type])
 }
 
-export function PlanDays({ plan, onEdit, onDelete, onEditCommitment, onDeleteCommitment }: PlanDaysProps) {
+function BookingAction({ item, onBook }: { item: PlanItem; onBook: (item: PlanItem) => void }) {
+  if (item.booking) {
+    return (
+      <Link to={`/bookings/${item.booking.id}`}>
+        <BookingStatusBadge status={item.booking.status} />
+      </Link>
+    )
+  }
+
+  return item.service?.bookable ? <Button onClick={() => onBook(item)}>احجز</Button> : null
+}
+
+export function PlanDays({ plan, onEdit, onDelete, onBook, onEditCommitment, onDeleteCommitment }: PlanDaysProps) {
   const items = plan.items ?? []
   const commitments = plan.commitments ?? []
 
@@ -95,6 +110,7 @@ export function PlanDays({ plan, onEdit, onDelete, onEditCommitment, onDeleteCom
                         <Badge>{itemTypeLabels[item.item_type]}</Badge>
                         <span>{itemName(item)}</span>
                         {item.item_cost !== null && Number(item.item_cost) > 0 && <span>{Number(item.item_cost)} $</span>}
+                        <BookingAction item={item} onBook={onBook} />
                         <Button variant="secondary" onClick={() => onEdit(item)}>
                           تعديل
                         </Button>
@@ -115,6 +131,7 @@ export function PlanDays({ plan, onEdit, onDelete, onEditCommitment, onDeleteCom
                         <span>
                           (حتى اليوم {stay.end_day_no}، {Number(stay.item_cost)} $)
                         </span>
+                        <BookingAction item={stay} onBook={onBook} />
                         <Button variant="secondary" onClick={() => onEdit(stay)}>
                           تعديل
                         </Button>
