@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\RegisteredProviderController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\TokenController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->name('auth.')->group(function () {
@@ -33,6 +34,12 @@ Route::prefix('auth')->name('auth.')->group(function () {
 Route::get('auth/email/verify/{id}/{hash}', VerifyEmailController::class)
     ->middleware(['signed', 'throttle:6,1'])
     ->name('verification.verify');
+
+Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::patch('{notification}/read', [NotificationController::class, 'update'])->name('read');
+    Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+});
 
 Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'role:admin'])->group(function () {
     Route::get('users', [UserController::class, 'index'])->name('users.index');
