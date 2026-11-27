@@ -8,22 +8,20 @@ const referencePath = z
   .refine((value) => value.startsWith('/'), 'يبدأ المسار بـ /.')
   .refine((value) => value.includes('{reference}'), 'يجب أن يحتوي المسار على {reference} مكان رقم الحجز.')
 
-/** The token is required only when the integration is first saved; left empty later, the saved one is kept. */
-export function buildIntegrationSchema(isNew: boolean) {
-  return z.object({
-    base_url: z
-      .string()
-      .trim()
-      .regex(/^https?:\/\/\S+$/i, 'أدخل عنواناً يبدأ بـ http:// أو https://.'),
-    status_path: referencePath,
-    status_method: z.enum(statusMethods),
-    cancel_path: z.union([z.literal(''), referencePath]),
-    cancel_method: z.enum(cancelMethods),
-    auth_token: isNew ? z.string().trim().min(1, 'أدخل رمز المصادقة.') : z.string(),
-  })
-}
+/** The token is optional; left empty, a saved token is kept. */
+export const integrationSchema = z.object({
+  base_url: z
+    .string()
+    .trim()
+    .regex(/^https?:\/\/\S+$/i, 'أدخل عنواناً يبدأ بـ http:// أو https://.'),
+  status_path: referencePath,
+  status_method: z.enum(statusMethods),
+  cancel_path: z.union([z.literal(''), referencePath]),
+  cancel_method: z.enum(cancelMethods),
+  auth_token: z.string(),
+})
 
-export type IntegrationValues = z.infer<ReturnType<typeof buildIntegrationSchema>>
+export type IntegrationValues = z.infer<typeof integrationSchema>
 
 export function integrationToValues(integration: Integration | null): IntegrationValues {
   return {

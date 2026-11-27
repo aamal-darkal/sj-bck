@@ -29,6 +29,31 @@ afterEach(() => {
 })
 
 describe('booking integration', () => {
+  it('creates an integration without a token and warns that calls are unauthenticated', async () => {
+    const requests = mockApi([
+      { url: '/provider/integration', body: { data: null } },
+      { method: 'PUT', url: '/provider/integration', body: { data: { ...saved, cancel_path: null, has_token: false }, meta: { warning: null } } },
+    ])
+    renderRoutes(routes, { path: '/provider/integration', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات ربط الحجز' })
+    await userEvent.type(within(form).getByLabelText('العنوان الأساسي'), 'https://booking.example.com')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({
+        base_url: 'https://booking.example.com',
+        status_path: '/bookings/{reference}',
+        status_method: 'GET',
+        cancel_path: null,
+        cancel_method: 'POST',
+        auth_token: null,
+      }),
+    )
+    expect(await screen.findByText(/تُرسل المنصة طلبات الحجز دون مصادقة/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'اختبار الاتصال' })).toBeInTheDocument()
+  })
+
   it('saves a first integration with its token', async () => {
     const requests = mockApi([
       { url: '/provider/integration', body: { data: null } },
@@ -37,11 +62,9 @@ describe('booking integration', () => {
     renderRoutes(routes, { path: '/provider/integration', auth })
 
     const form = await screen.findByRole('form', { name: 'إعدادات ربط الحجز' })
+    expect(within(form).queryByText(/دون مصادقة/)).not.toBeInTheDocument()
     await userEvent.type(within(form).getByLabelText('العنوان الأساسي'), 'https://booking.example.com')
-    await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
-    expect(await within(form).findByText('أدخل رمز المصادقة.')).toBeInTheDocument()
-
-    await userEvent.type(within(form).getByLabelText('الرمز'), 'secret-token')
+    await userEvent.type(within(form).getByLabelText('الرمز (اختياري)'), 'secret-token')
     await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
 
     await waitFor(() =>
@@ -181,7 +204,7 @@ describe('saved token', () => {
       remove_token: true,
     })
     expect(await screen.findByText('تمت إزالة رمز المصادقة.')).toBeInTheDocument()
-    expect(screen.getByText('لا يوجد رمز محفوظ؛ تُرسل الطلبات دون ترويسة Authorization.')).toBeInTheDocument()
+    expect(screen.getByText(/تُرسل المنصة طلبات الحجز دون مصادقة/)).toBeInTheDocument()
     expect(screen.queryByText('الرمز محفوظ')).not.toBeInTheDocument()
   })
 })
