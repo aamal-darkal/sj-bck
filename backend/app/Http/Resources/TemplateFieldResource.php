@@ -25,6 +25,7 @@ class TemplateFieldResource extends JsonResource
             'is_required' => $this->is_required,
             'options' => $this->options,
             'sort_order' => $this->sort_order,
+            'is_in_use' => $this->whenHas('values_exists', fn () => (bool) $this->values_exists),
         ];
     }
 }

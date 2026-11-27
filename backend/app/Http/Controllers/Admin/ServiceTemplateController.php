@@ -66,6 +66,7 @@ class ServiceTemplateController extends Controller
 
     private function loadDetails(ServiceTemplate $template): ServiceTemplate
     {
-        return $template->load(['category', 'subCategory', 'fields'])->loadCount(['fields', 'services']);
+        return $template->load(['category', 'subCategory', 'fields' => fn ($query) => $query->withExists('values')])
+            ->loadCount(['fields', 'services']);
     }
 }
