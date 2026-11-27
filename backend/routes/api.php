@@ -59,6 +59,11 @@ Route::prefix('provider')->name('provider.')
         Route::put('profile', [Provider\ProfileController::class, 'update'])->name('profile.update');
         Route::put('contacts', [Provider\ContactController::class, 'update'])->name('contacts.update');
         Route::put('working-hours', [Provider\WorkingHoursController::class, 'update'])->name('working-hours.update');
+        Route::post('main-image', [Provider\MainImageController::class, 'store'])->name('main-image.store');
+        Route::delete('main-image', [Provider\MainImageController::class, 'destroy'])->name('main-image.destroy');
+        Route::post('images', [Provider\ProviderImageController::class, 'store'])->name('images.store');
+        Route::put('images/order', [Provider\ProviderImageController::class, 'order'])->name('images.order');
+        Route::delete('images/{image}', [Provider\ProviderImageController::class, 'destroy'])->whereNumber('image')->name('images.destroy');
     });
 
 Route::prefix('provider')->name('provider.')
