@@ -10,6 +10,7 @@ Graduation project, Al-Sham Private University, Faculty of Informatics Engineeri
 | --- | --- | --- |
 | backend/ | REST API, database, booking integration | PHP, Laravel, MySQL |
 | frontend/ | Responsive web app, Arabic RTL | React, TypeScript, Vite |
+| virtual-booking/ | Virtual Booking Provider: a stand-in for the providers' own booking systems, used in development and the demo | PHP, Laravel, SQLite |
 
 ## Getting started
 
@@ -25,8 +26,10 @@ php artisan key:generate
 # set DB_DATABASE, DB_USERNAME, DB_PASSWORD and FRONTEND_URL in .env
 php artisan migrate --seed
 php artisan serve
-# in a second terminal: send queued emails
+# in a second terminal: queued emails and booking requests
 php artisan queue:work
+# in a third terminal: booking status checks (every minute)
+php artisan schedule:work
 ```
 
 The API runs at http://localhost:8000/api. Run the tests with `php artisan test`.
@@ -34,6 +37,24 @@ The API runs at http://localhost:8000/api. Run the tests with `php artisan test`
 Seeded accounts use the password `password`. The admin account is `admin@smartjourney.test`.
 
 In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`.
+
+### Virtual Booking Provider
+
+Requirements: PHP 8.3+, Composer. It hosts eight independent providers (hotels, a hospital, clinics, an institute, car rental and a tourism office), each under `/providers/{code}` with its own token; the seeded provider integrations point to it.
+
+```bash
+cd virtual-booking
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve --port=8001
+```
+
+- The backend reaches it at `VIRTUAL_BOOKING_URL` (default http://127.0.0.1:8001). Set it before seeding, since the seeded integrations store this address.
+- Open http://127.0.0.1:8001 to see incoming requests and confirm or reject them, as a provider would in its own system.
+- `VBP_DELAY_MS` delays every answer and `VBP_FAILURE_RATE` (0–100) answers that share of requests with 503, to show slow or failing providers.
+- Run its tests with `php artisan test`.
 
 ### Frontend
 
@@ -65,8 +86,8 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | --- | --- |
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, email verified |
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits |
-| Tourist | Home page; a banner offers to resend the email verification link; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments |
-| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods |
+| Tourist | Home page; a banner offers to resend the email verification link; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation |
+| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system) |
 | Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images) |
 | Signed-in users | Notifications, with an unread count in the header |
 
@@ -263,6 +284,27 @@ Endpoints for approved providers under `/api/provider`; a provider reaches only 
 - A service with bookings, ratings or a place in tourists' plans cannot be deleted, only hidden.
 - Periods are `commitment` (appointments, classes) or `free` (breaks, holidays): weekly (0 = Saturday … 6 = Friday), a date range, or weekly within a range, with a time window. Periods of the same kind on one service may not overlap.
 
+### Bookings
+
+Tourists send booking requests for services linked to a booking system; the provider accepts or rejects them in its own system, and the platform follows the status.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/bookings | The tourist's bookings, newest first |
+| POST | /api/bookings | Send a booking request: `service_id`, `start_date`, `end_date`, `persons`, optional `plan_item_id` (answers 202 while it is sent) |
+| GET | /api/bookings/{booking} | A booking with its status history |
+| POST | /api/bookings/{booking}/cancel | Cancel a booking |
+| GET | /api/provider/bookings | Bookings of the provider's services (`status` filter), read-only |
+| GET | /api/provider/bookings/{booking} | One of them, with the tourist and the history |
+
+- Only visible services whose provider has a booking integration and whose service has booking settings can be booked; public services show this as `bookable`.
+- Statuses: `sending` → `pending` → `confirmed` or `rejected`; `cancel_requested` → `cancelled`; `failed` means the request could not be sent.
+- Sending runs in the queue: 3 attempts with increasing waits (30 s, then 2 min), then `failed`. No connection, timeouts, server errors and malformed answers are retried; other client errors fail at once. Every attempt carries the booking's `Idempotency-Key`, so a request that reached the provider but lost its answer does not create a second booking.
+- Status checks run every 5 minutes during a booking's first hour, then hourly, until a final status. When the checks fail, the booking keeps its status and checking continues.
+- Cancelling: an unconfirmed booking at any time, a confirmed one until 7 days before it starts. A booking still being sent is cancelled at once; otherwise `cancelled` is set only when the provider confirms it, and a cancellation that cannot be sent returns the booking to its previous status.
+- A plan item with an active booking cannot be edited or removed until the booking is cancelled.
+- Provider tokens are stored encrypted and never returned by the API.
+
 ### Notifications
 
 Notifications are stored in the database and also sent by email.
@@ -274,3 +316,4 @@ Notifications are stored in the database and also sent by email.
 | POST | /api/notifications/read-all | Mark all notifications as read |
 
 - Admins are notified when a new provider registers; providers are notified when their account is approved or rejected.
+- Tourists are notified when a booking changes status or a cancellation cannot be sent; providers are notified of new and cancelled bookings.
