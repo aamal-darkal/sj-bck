@@ -1,12 +1,16 @@
 import { Badge, Button, Card, Stack } from '../../../shared/ui'
 import { formatDate } from '../../../shared/utils/formatDate'
-import { itemTypeLabels, type Plan, type PlanItem, type PlanLeg } from '../types'
+import { commitmentKindLabels, itemTypeLabels, type Plan, type PlanCommitment, type PlanItem, type PlanLeg } from '../types'
 
 type PlanDaysProps = {
   plan: Plan
   onEdit: (item: PlanItem) => void
   onDelete: (item: PlanItem) => void
+  onEditCommitment: (commitment: PlanCommitment) => void
+  onDeleteCommitment: (commitment: PlanCommitment) => void
 }
+
+type Entry = { kind: 'item'; at: string; item: PlanItem } | { kind: 'commitment'; at: string; commitment: PlanCommitment }
 
 function LegLine({ leg }: { leg: PlanLeg }) {
   return (
@@ -26,15 +30,19 @@ function itemName(item: PlanItem): string {
   return item.place?.name ?? (item.service ? `${item.service.name} — ${item.service.provider_name ?? ''}` : itemTypeLabels[item.item_type])
 }
 
-export function PlanDays({ plan, onEdit, onDelete }: PlanDaysProps) {
+export function PlanDays({ plan, onEdit, onDelete, onEditCommitment, onDeleteCommitment }: PlanDaysProps) {
   const items = plan.items ?? []
+  const commitments = plan.commitments ?? []
 
   return (
     <Stack gap={4}>
       {(plan.cost?.days ?? []).map((day) => {
-        const dayItems = items.filter((item) => item.item_type !== 'stay' && item.day_no === day.day_no)
+        const entries: Entry[] = [
+          ...items.filter((item) => item.item_type !== 'stay' && item.day_no === day.day_no).map((item) => ({ kind: 'item' as const, at: item.start_time, item })),
+          ...commitments.filter((commitment) => commitment.day_no === day.day_no).map((commitment) => ({ kind: 'commitment' as const, at: commitment.start_time, commitment })),
+        ].sort((a, b) => a.at.localeCompare(b.at))
         const stay = items.find((item) => item.item_type === 'stay' && item.day_no <= day.day_no && day.day_no < (item.end_day_no ?? 0))
-        const legTo = (itemId: number | null) => day.legs.find((leg) => leg.to_item_id === itemId)
+        const legBack = day.legs.find((leg) => leg.to_item_id === null && leg.to_commitment_id === null)
 
         return (
           <Card key={day.day_no}>
@@ -43,9 +51,39 @@ export function PlanDays({ plan, onEdit, onDelete }: PlanDaysProps) {
                 <h2>
                   اليوم {day.day_no} — {formatDate(day.date)}
                 </h2>
-                {dayItems.length === 0 && <p>لا توجد زيارات في هذا اليوم.</p>}
-                {dayItems.map((item) => {
-                  const leg = legTo(item.id)
+                {entries.length === 0 && <p>لا توجد زيارات في هذا اليوم.</p>}
+                {entries.map((entry) => {
+                  if (entry.kind === 'commitment') {
+                    const { commitment } = entry
+                    const leg = day.legs.find((candidate) => candidate.to_commitment_id === commitment.id)
+
+                    return (
+                      <Stack key={`commitment-${commitment.id}`} gap={2}>
+                        {leg && <LegLine leg={leg} />}
+                        <Stack direction="row" gap={2} align="center">
+                          <strong>
+                            {commitment.start_time}–{commitment.end_time}
+                          </strong>
+                          <Badge>{commitmentKindLabels[commitment.kind]}</Badge>
+                          <span>{commitment.title}</span>
+                          <Badge>{commitment.source === 'service' ? 'من جدول الخدمة' : 'يدوي'}</Badge>
+                          {commitment.source === 'manual' && (
+                            <>
+                              <Button variant="secondary" onClick={() => onEditCommitment(commitment)}>
+                                تعديل الموعد
+                              </Button>
+                              <Button variant="danger" onClick={() => onDeleteCommitment(commitment)}>
+                                حذف الموعد
+                              </Button>
+                            </>
+                          )}
+                        </Stack>
+                      </Stack>
+                    )
+                  }
+
+                  const { item } = entry
+                  const leg = day.legs.find((candidate) => candidate.to_item_id === item.id)
 
                   return (
                     <Stack key={item.id} gap={2}>
@@ -67,7 +105,7 @@ export function PlanDays({ plan, onEdit, onDelete }: PlanDaysProps) {
                     </Stack>
                   )
                 })}
-                {legTo(null) && dayItems.length > 0 && <LegLine leg={legTo(null)!} />}
+                {legBack && entries.length > 0 && <LegLine leg={legBack} />}
                 {stay && (
                   <Stack direction="row" gap={2} align="center">
                     <Badge tone="success">المبيت</Badge>

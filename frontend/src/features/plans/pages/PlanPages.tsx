@@ -3,12 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Button, Card, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
 import { tripTypeLabels } from '../../catalog/types'
+import { AnchorPicker } from '../components/AnchorPicker'
+import { CommitmentForm } from '../components/CommitmentForm'
 import { CostSummary } from '../components/CostSummary'
 import { ItemForm } from '../components/ItemForm'
 import { PlanDays } from '../components/PlanDays'
 import { PlanForm } from '../components/PlanForm'
-import { useDeleteItem, useDeletePlan, usePlan, usePlans } from '../hooks/usePlans'
-import type { PlanItem } from '../types'
+import { useDeleteCommitment, useDeleteItem, useDeletePlan, usePlan, usePlans } from '../hooks/usePlans'
+import type { PlanCommitment, PlanItem } from '../types'
 
 export function PlansPage() {
   const { query, goToPage } = usePlans()
@@ -58,9 +60,12 @@ export function PlanPage() {
   const navigate = useNavigate()
   const plan = usePlan(Number(useParams().planId))
   const deleteItem = useDeleteItem()
+  const deleteCommitment = useDeleteCommitment()
   const deletePlan = useDeletePlan()
   const [isEditingPlan, setIsEditingPlan] = useState(false)
   const [editingItem, setEditingItem] = useState<PlanItem | null>(null)
+  const [editingCommitment, setEditingCommitment] = useState<PlanCommitment | null>(null)
+  const deleteError = deleteItem.error ?? deleteCommitment.error ?? deletePlan.error
   const data = plan.data
 
   return (
@@ -94,11 +99,25 @@ export function PlanPage() {
                 <PlanForm key={data.id} plan={data} onSaved={() => setIsEditingPlan(false)} />
               </Card>
             )}
+            {data.trip_type !== 'tourism' && (
+              <Card>
+                <AnchorPicker plan={data} />
+              </Card>
+            )}
             {data.cost && <CostSummary cost={data.cost} />}
-            {(deleteItem.isError || deletePlan.isError) && <Alert tone="danger">{errorMessage(deleteItem.error ?? deletePlan.error)}</Alert>}
-            <PlanDays plan={data} onEdit={setEditingItem} onDelete={(item) => window.confirm('حذف هذا العنصر؟') && deleteItem.mutate(item)} />
+            {deleteError && <Alert tone="danger">{errorMessage(deleteError)}</Alert>}
+            <PlanDays
+              plan={data}
+              onEdit={setEditingItem}
+              onDelete={(item) => window.confirm('حذف هذا العنصر؟') && deleteItem.mutate(item)}
+              onEditCommitment={setEditingCommitment}
+              onDeleteCommitment={(commitment) => window.confirm('حذف هذا الموعد؟') && deleteCommitment.mutate(commitment)}
+            />
             <Card>
               <ItemForm key={editingItem?.id ?? 'new'} plan={data} item={editingItem} onDone={() => setEditingItem(null)} />
+            </Card>
+            <Card>
+              <CommitmentForm key={editingCommitment?.id ?? 'new'} plan={data} commitment={editingCommitment} onDone={() => setEditingCommitment(null)} />
             </Card>
           </Stack>
         )}

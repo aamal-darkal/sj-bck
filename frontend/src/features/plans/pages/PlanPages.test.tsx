@@ -46,6 +46,7 @@ const plan: Plan = {
   ],
   cost: {
     items_cost: 12,
+    anchor_cost: null,
     transport_km: 6,
     transport_cost: 1.8,
     cost_min: 13.62,
@@ -56,8 +57,8 @@ const plan: Plan = {
         day_no: 1,
         date: '2027-01-02',
         legs: [
-          { to_item_id: 1, distance_km: 2, duration_minutes: 6, cost: 0.6, approximate: false },
-          { to_item_id: null, distance_km: 2.4, duration_minutes: 3, cost: 0.72, approximate: true },
+          { to_item_id: 1, to_commitment_id: null, distance_km: 2, duration_minutes: 6, cost: 0.6, approximate: false },
+          { to_item_id: null, to_commitment_id: null, distance_km: 2.4, duration_minutes: 3, cost: 0.72, approximate: true },
         ],
       },
       { day_no: 2, date: '2027-01-03', legs: [] },
@@ -140,6 +141,7 @@ describe('plan page', () => {
     expect(within(dayOne).getByText(/2 كم، نحو 6 دقيقة، 0.6 \$/)).toBeInTheDocument()
     expect(within(dayOne).getByText('تقريبي')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'اليوم 2' })).getByText('لا توجد زيارات في هذا اليوم.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'الخدمة الأساسية' })).not.toBeInTheDocument()
   })
 
   it('adds a place found by search to a day', async () => {
@@ -206,5 +208,148 @@ describe('plan page', () => {
     await userEvent.click(within(await screen.findByRole('region', { name: 'اليوم 1' })).getByRole('button', { name: 'حذف' }))
 
     await waitFor(() => expect(requests.some((request) => request.url === '/plan-items/1' && request.method === 'DELETE')).toBe(true))
+  })
+})
+
+describe('medical and educational plans', () => {
+  const medicalPlan: Plan = {
+    ...plan,
+    trip_type: 'medical',
+    anchor_service_id: 4,
+    anchor_service: { id: 4, name: 'جلسات العلاج الفيزيائي', provider_name: 'مشفى الشام', pricing_unit: 'per_session', price: '20.00' },
+    commitments: [
+      { id: 11, title: 'جلسة علاج', kind: 'medical_appointment', source: 'service', service_id: 4, day_no: 1, date: '2027-01-02', start_time: '09:00', end_time: '10:00' },
+      { id: 12, title: 'تحليل دم', kind: 'other', source: 'manual', service_id: null, day_no: 1, date: '2027-01-02', start_time: '12:00', end_time: '12:30' },
+    ],
+    cost: {
+      ...plan.cost!,
+      anchor_cost: 20,
+      days: [
+        {
+          day_no: 1,
+          date: '2027-01-02',
+          legs: [
+            { to_item_id: null, to_commitment_id: 11, distance_km: 3, duration_minutes: 8, cost: 0.9, approximate: false },
+            { to_item_id: 1, to_commitment_id: null, distance_km: 2, duration_minutes: 6, cost: 0.6, approximate: false },
+          ],
+        },
+        { day_no: 2, date: '2027-01-03', legs: [] },
+      ],
+      warnings: [{ code: 'commitment_conflict', commitment_id: 11, message: 'الموعد «جلسة علاج» في اليوم 1 (09:00–10:00) يتداخل مع: قلعة دمشق. انقل هذه العناصر إلى وقت آخر.' }],
+    },
+  }
+
+  const medicalLookups = [
+    ...lookups,
+    { url: '/plans/7', body: { data: medicalPlan } },
+    {
+      url: '/plans/7/anchor-services',
+      body: {
+        data: [{ id: 4, name: 'جلسات العلاج الفيزيائي', provider_name: 'مشفى الشام', price: '20.00', pricing_unit: 'per_session' }],
+        meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 },
+      },
+    },
+  ]
+
+  it('shows the anchor, its commitments in time order with their legs, and the clash warning', async () => {
+    mockApi(medicalLookups)
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    const anchor = await screen.findByRole('region', { name: 'الخدمة الأساسية' })
+    expect(within(anchor).getByText('جلسات العلاج الفيزيائي — مشفى الشام')).toBeInTheDocument()
+    expect(screen.getByText('منها الخدمة الأساسية: 20 $')).toBeInTheDocument()
+    expect(screen.getByText(/يتداخل مع: قلعة دمشق/)).toBeInTheDocument()
+
+    const dayOne = screen.getByRole('region', { name: 'اليوم 1' })
+    const names = within(dayOne)
+      .getAllByText(/^(جلسة علاج|قلعة دمشق|تحليل دم)$/)
+      .map((element) => element.textContent)
+    expect(names).toEqual(['جلسة علاج', 'قلعة دمشق', 'تحليل دم'])
+    expect(within(dayOne).getByText('من جدول الخدمة')).toBeInTheDocument()
+    expect(within(dayOne).getByText('يدوي')).toBeInTheDocument()
+    expect(within(dayOne).getByText(/3 كم، نحو 8 دقيقة/)).toBeInTheDocument()
+    expect(within(dayOne).getAllByRole('button', { name: 'تعديل الموعد' })).toHaveLength(1)
+  })
+
+  it('chooses an anchor service found by search', async () => {
+    const requests = mockApi([...medicalLookups, { method: 'PUT', url: '/plans/7/anchor', body: { data: medicalPlan } }])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    const anchor = await screen.findByRole('region', { name: 'الخدمة الأساسية' })
+    await userEvent.selectOptions(
+      within(anchor).getByLabelText('الخدمة الأساسية'),
+      await within(anchor).findByRole('option', { name: 'جلسات العلاج الفيزيائي — مشفى الشام' }),
+    )
+    await userEvent.click(within(anchor).getByRole('button', { name: 'تغيير' }))
+
+    await waitFor(() => expect(requests.find((request) => request.url === '/plans/7/anchor')?.data).toEqual({ service_id: 4 }))
+  })
+
+  it('removes the anchor after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockApi([...medicalLookups, { method: 'DELETE', url: '/plans/7/anchor', body: { data: { ...medicalPlan, anchor_service: null, commitments: [] } } }])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    await userEvent.click(within(await screen.findByRole('region', { name: 'الخدمة الأساسية' })).getByRole('button', { name: 'إزالة' }))
+
+    await waitFor(() => expect(requests.some((request) => request.url === '/plans/7/anchor' && request.method === 'DELETE')).toBe(true))
+    expect(await screen.findByText('لم تُختر خدمة أساسية بعد.')).toBeInTheDocument()
+  })
+
+  it('adds a manual commitment and shows a server overlap error', async () => {
+    const requests = mockApi([
+      ...medicalLookups,
+      { method: 'POST', url: '/plans/7/commitments', status: 422, body: { errors: { start_time: ['يتداخل هذا الوقت مع الموعد «جلسة علاج» (09:00–10:00).'] } } },
+    ])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    const form = await screen.findByRole('form', { name: 'إضافة موعد' })
+    await userEvent.type(within(form).getByLabelText('عنوان الموعد'), 'مراجعة الطبيب')
+    await userEvent.selectOptions(within(form).getByLabelText('يوم الموعد'), '2')
+    await userEvent.click(within(form).getByRole('button', { name: 'إضافة الموعد' }))
+
+    expect(await within(form).findByText('يتداخل هذا الوقت مع الموعد «جلسة علاج» (09:00–10:00).')).toBeInTheDocument()
+    expect(requests.find((request) => request.url === '/plans/7/commitments')?.data).toEqual({
+      title: 'مراجعة الطبيب',
+      kind: 'medical_appointment',
+      day_no: 2,
+      start_time: '09:00',
+      end_time: '10:00',
+    })
+  })
+
+  it('checks the commitment times before sending', async () => {
+    const requests = mockApi(medicalLookups)
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    const form = await screen.findByRole('form', { name: 'إضافة موعد' })
+    await userEvent.type(within(form).getByLabelText('عنوان الموعد'), 'مراجعة')
+    await userEvent.clear(within(form).getByLabelText('ينتهي'))
+    await userEvent.type(within(form).getByLabelText('ينتهي'), '08:00')
+    await userEvent.click(within(form).getByRole('button', { name: 'إضافة الموعد' }))
+
+    expect(await within(form).findByText('يجب أن يكون وقت النهاية بعد وقت البداية.')).toBeInTheDocument()
+    expect(requests.some((request) => request.url === '/plans/7/commitments')).toBe(false)
+  })
+
+  it('edits a manual commitment and deletes it after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockApi([
+      ...medicalLookups,
+      { method: 'PUT', url: '/plan-commitments/12', body: { data: medicalPlan } },
+      { method: 'DELETE', url: '/plan-commitments/12', body: { data: medicalPlan } },
+    ])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    await userEvent.click(within(await screen.findByRole('region', { name: 'اليوم 1' })).getByRole('button', { name: 'تعديل الموعد' }))
+    const form = screen.getByRole('form', { name: 'تعديل موعد' })
+    expect(within(form).getByLabelText('عنوان الموعد')).toHaveValue('تحليل دم')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ الموعد' }))
+    await waitFor(() =>
+      expect(requests.find((request) => request.url === '/plan-commitments/12' && request.method === 'PUT')?.data).toMatchObject({ title: 'تحليل دم', kind: 'other', start_time: '12:00' }),
+    )
+
+    await userEvent.click(within(screen.getByRole('region', { name: 'اليوم 1' })).getByRole('button', { name: 'حذف الموعد' }))
+    await waitFor(() => expect(requests.some((request) => request.url === '/plan-commitments/12' && request.method === 'DELETE')).toBe(true))
   })
 })

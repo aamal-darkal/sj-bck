@@ -25,8 +25,29 @@ export type PlanItem = {
   item_cost: string | null
 }
 
+export type CommitmentKind = 'medical_appointment' | 'study_period' | 'other'
+
+export const commitmentKindLabels: Record<CommitmentKind, string> = {
+  medical_appointment: 'موعد علاجي',
+  study_period: 'فترة دراسة',
+  other: 'موعد آخر',
+}
+
+export type PlanCommitment = {
+  id: number
+  title: string
+  kind: CommitmentKind
+  source: 'service' | 'manual'
+  service_id: number | null
+  day_no: number
+  date: string
+  start_time: string
+  end_time: string
+}
+
 export type PlanLeg = {
   to_item_id: number | null
+  to_commitment_id: number | null
   distance_km: number
   duration_minutes: number
   cost: number | null
@@ -34,13 +55,15 @@ export type PlanLeg = {
 }
 
 export type PlanWarning = {
-  code: 'outside_opening_hours' | 'unknown_prices' | 'no_transport_mode' | 'approximate_distance' | 'over_budget'
+  code: 'outside_opening_hours' | 'unknown_prices' | 'no_transport_mode' | 'approximate_distance' | 'over_budget' | 'commitment_conflict'
   message: string
   item_id?: number
+  commitment_id?: number
 }
 
 export type PlanCost = {
   items_cost: number
+  anchor_cost: number | null
   transport_km: number
   transport_cost: number | null
   cost_min: number
@@ -60,11 +83,14 @@ export type Plan = {
   budget: string | null
   transport_mode_id: number | null
   transport_mode: { id: number; name: string; price_per_km: string } | null
+  anchor_service_id?: number | null
+  anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string } | null
   start_latitude: string | null
   start_longitude: string | null
   cost_min: string | null
   cost_max: string | null
   items?: PlanItem[]
+  commitments?: PlanCommitment[]
   cost?: PlanCost
 }
 

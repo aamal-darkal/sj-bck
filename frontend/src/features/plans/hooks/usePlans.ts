@@ -5,8 +5,21 @@ import { useForm } from 'react-hook-form'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
 import { placesApi } from '../../places/api/placesApi'
 import { plansApi } from '../api/plansApi'
-import { buildItemSchema, itemToValues, planSchema, planToValues, valuesToItemInput, valuesToPlanInput, type ItemValues, type PlanValues } from '../schemas'
-import type { Plan, PlanItem } from '../types'
+import {
+  buildCommitmentSchema,
+  buildItemSchema,
+  commitmentToValues,
+  itemToValues,
+  planSchema,
+  planToValues,
+  valuesToCommitmentInput,
+  valuesToItemInput,
+  valuesToPlanInput,
+  type CommitmentValues,
+  type ItemValues,
+  type PlanValues,
+} from '../schemas'
+import type { Plan, PlanCommitment, PlanItem } from '../types'
 
 export const planKeys = {
   all: ['plans'] as const,
@@ -101,4 +114,44 @@ export function useItemSearch(kind: 'place' | 'service', search: string) {
         : (await plansApi.searchServices(search)).map((service) => ({ id: service.id, label: `${service.name} — ${service.provider_name ?? ''}` })),
     placeholderData: keepPreviousData,
   })
+}
+
+/** Services that can anchor this medical or educational plan, searched by name. */
+export function useAnchorServices(plan: Plan, search: string) {
+  return useQuery({
+    queryKey: ['plans', 'anchor-services', plan.id, plan.trip_type, search],
+    queryFn: () => plansApi.anchorServices(plan.id, search),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useSetAnchor(plan: Plan) {
+  return usePlanMutation((serviceId: number) => plansApi.setAnchor(plan.id, serviceId))
+}
+
+export function useRemoveAnchor(plan: Plan) {
+  return usePlanMutation(() => plansApi.removeAnchor(plan.id))
+}
+
+export function useCommitmentForm(plan: Plan, commitment: PlanCommitment | null, onDone: () => void) {
+  const form = useForm<CommitmentValues>({ resolver: zodResolver(buildCommitmentSchema(plan.duration_days)), defaultValues: commitmentToValues(commitment, plan) })
+  const mutation = usePlanMutation((values: CommitmentValues) =>
+    commitment ? plansApi.updateCommitment(commitment.id, valuesToCommitmentInput(values)) : plansApi.addCommitment(plan.id, valuesToCommitmentInput(values)),
+  )
+
+  const submit = form.handleSubmit((values) =>
+    mutation.mutate(values, {
+      onSuccess: () => {
+        form.reset(commitmentToValues(null, plan))
+        onDone()
+      },
+      onError: (error) => applyServerErrors(error, form.setError),
+    }),
+  )
+
+  return { form, submit, isPending: mutation.isPending }
+}
+
+export function useDeleteCommitment() {
+  return usePlanMutation((commitment: PlanCommitment) => plansApi.removeCommitment(commitment.id))
 }
