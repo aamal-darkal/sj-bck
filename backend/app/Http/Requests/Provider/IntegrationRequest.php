@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * The provider's booking system: base URL, status and cancel paths (with {reference}), methods and token.
- * The token is required the first time. Later, an empty token keeps the saved one; only remove_token=true removes it.
+ * The token is optional (some systems need none). An empty token keeps the saved one; only remove_token=true removes it.
  */
 class IntegrationRequest extends FormRequest
 {
@@ -22,7 +22,6 @@ class IntegrationRequest extends FormRequest
      */
     public function rules(): array
     {
-        $hasIntegration = $this->user()->providerProfile->integration()->exists();
         $path = ['string', 'max:255', 'starts_with:/', 'regex:/\{reference\}/'];
 
         return [
@@ -31,7 +30,7 @@ class IntegrationRequest extends FormRequest
             'status_method' => ['required', 'in:GET,POST'],
             'cancel_path' => ['nullable', ...$path],
             'cancel_method' => ['required_with:cancel_path', 'nullable', 'in:POST,PUT,PATCH,DELETE'],
-            'auth_token' => [$hasIntegration ? 'nullable' : 'required', 'prohibited_if_accepted:remove_token', 'string', 'max:1000'],
+            'auth_token' => ['nullable', 'prohibited_if_accepted:remove_token', 'string', 'max:1000'],
             'remove_token' => ['sometimes', 'boolean'],
         ];
     }
