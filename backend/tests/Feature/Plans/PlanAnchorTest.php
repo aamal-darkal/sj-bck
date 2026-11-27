@@ -177,6 +177,35 @@ class PlanAnchorTest extends TestCase
             ->assertJsonPath('data.commitments.0.id', $manual->id);
     }
 
+    public function test_reading_a_plan_rebuilds_commitments_after_the_anchor_schedule_changed(): void
+    {
+        $plan = $this->plan();
+        $this->setAnchor($plan)->assertJsonCount(3, 'data.commitments');
+        $manual = PlanCommitment::factory()->for($plan)->create(['start_at' => '2027-01-02 18:00', 'end_at' => '2027-01-02 19:00']);
+
+        $read = fn () => $this->actingAs($this->tourist)->getJson(route('plans.show', $plan))->assertOk();
+        $this->assertNotContains('commitments_changed', array_column($read()->json('data.cost.warnings'), 'code'));
+
+        $this->travel(1)->minutes();
+        $periods = $this->hospital->periods()->get();
+        $periods->first(fn (ServicePeriod $period): bool => str_starts_with($period->start_time, '09:00'))->update(['start_time' => '08:00', 'end_time' => '08:45']);
+        $periods->first(fn (ServicePeriod $period): bool => str_starts_with($period->start_time, '11:00'))->delete();
+
+        $response = $read()
+            ->assertJsonCount(3, 'data.commitments')
+            ->assertJsonPath('data.commitments.0.id', $manual->id)
+            ->assertJsonPath('data.commitments.1.start_time', '08:00')
+            ->assertJsonPath('data.commitments.1.end_time', '08:45')
+            ->assertJsonPath('data.cost.anchor_cost', 40);
+        $this->assertSame(
+            'تغيّر جدول الخدمة الأساسية، فحُدّثت مواعيدها في الخطة. راجع أيامك.',
+            collect($response->json('data.cost.warnings'))->firstWhere('code', 'commitments_changed')['message'],
+        );
+
+        $ids = array_column($response->json('data.commitments'), 'id');
+        $this->assertSame($ids, array_column($read()->json('data.commitments'), 'id'), 'an unchanged schedule is not rebuilt');
+    }
+
     public function test_changing_the_trip_type_drops_an_anchor_that_no_longer_fits(): void
     {
         $plan = $this->plan();

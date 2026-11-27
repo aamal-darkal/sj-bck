@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Plan;
+use App\Models\PlanCommitment;
 use App\Models\ServicePeriod;
 
 /**
@@ -19,10 +20,45 @@ class PlanCommitments
     public function sync(Plan $plan): void
     {
         $plan->commitments()->where('source', 'service')->delete();
+        $plan->commitments()->createMany($this->expected($plan));
+    }
+
+    /**
+     * Rebuilds the service commitments when the anchor schedule no longer gives the stored ones
+     * (a period was added, changed or removed by the provider).
+     *
+     * @return bool whether they were rebuilt
+     */
+    public function syncIfOutdated(Plan $plan): bool
+    {
+        $key = fn (array $row): string => implode('|', [$row['start_at'], $row['end_at'], $row['title']]);
+        $expected = collect($this->expected($plan))
+            ->map(fn (array $row): string => $key([...$row, 'start_at' => $row['start_at']->toDateTimeString(), 'end_at' => $row['end_at']->toDateTimeString()]))
+            ->sort()
+            ->values();
+        $stored = $plan->commitments()->where('source', 'service')->get()
+            ->map(fn (PlanCommitment $commitment): string => $key(['start_at' => $commitment->start_at->toDateTimeString(), 'end_at' => $commitment->end_at->toDateTimeString(), 'title' => $commitment->title]))
+            ->sort()
+            ->values();
+
+        if ($expected->all() === $stored->all()) {
+            return false;
+        }
+
+        $this->sync($plan);
+
+        return true;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>> the service commitments the anchor schedule gives for the trip
+     */
+    private function expected(Plan $plan): array
+    {
         $anchor = $plan->anchorService()->with('periods')->first();
 
         if (! $anchor || ! $plan->allowsAnchor()) {
-            return;
+            return [];
         }
 
         $kind = $plan->trip_type === 'medical' ? 'medical_appointment' : 'study_period';
@@ -44,7 +80,7 @@ class PlanCommitments
             }
         }
 
-        $plan->commitments()->createMany($rows);
+        return $rows;
     }
 
     private function appliesOn(ServicePeriod $period, string $date, int $weekday): bool

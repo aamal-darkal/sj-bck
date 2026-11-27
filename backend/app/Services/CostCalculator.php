@@ -28,15 +28,16 @@ class CostCalculator
     public function __construct(private DistanceService $distances) {}
 
     /**
+     * @param  array<int, array{code: string, message: string}>  $notices  warnings about what changed, stored with the summary
      * @return array<string, mixed> the cost summary returned with the plan
      */
-    public function recalculate(Plan $plan): array
+    public function recalculate(Plan $plan, array $notices = []): array
     {
         $plan->loadMissing(['transportMode', 'anchorService', 'commitments.service', 'items.place.workingHours', 'items.service.provider']);
         $items = $plan->items;
         $commitments = $plan->commitments;
         $pricePerKm = $plan->transportMode ? (float) $plan->transportMode->price_per_km : null;
-        $warnings = [];
+        $warnings = $notices;
         $legsPerItem = [];
         $days = [];
         $hasLegs = false;

@@ -73,14 +73,20 @@ class PlanController extends Controller
 
     /**
      * The plan with its items and cost summary; the cost is recalculated after a change, otherwise read from the plan.
+     * A read also rebuilds the anchor commitments when the provider changed the anchor schedule since.
      */
     public static function detailed(Plan $plan, bool $changed = true): PlanResource
     {
         $calculator = app(CostCalculator::class);
 
-        if ($changed) {
+        $scheduleChanged = ! $changed && $plan->anchor_service_id !== null && app(PlanCommitments::class)->syncIfOutdated($plan);
+
+        if ($changed || $scheduleChanged) {
             $plan->resequenceItems();
-            $cost = $calculator->recalculate($plan->fresh(['transportMode', 'anchorService', 'commitments.service', 'items.place.workingHours', 'items.service.provider']));
+            $cost = $calculator->recalculate(
+                $plan->fresh(['transportMode', 'anchorService', 'commitments.service', 'items.place.workingHours', 'items.service.provider']),
+                $scheduleChanged ? [['code' => 'commitments_changed', 'message' => 'تغيّر جدول الخدمة الأساسية، فحُدّثت مواعيدها في الخطة. راجع أيامك.']] : [],
+            );
         } else {
             $cost = $calculator->current($plan);
         }
