@@ -141,10 +141,25 @@ Endpoints for tourists; each tourist reaches only their own plans.
 | GET | /api/plans/{plan} | The plan with its items and a cost summary (`cost`) |
 | POST | /api/plans/{plan}/items | Add an item: `place`, `service`, `stay` (accommodation from `day_no` to `end_day_no`) or `free_time` |
 | PUT, DELETE | /api/plan-items/{item} | Edit (move to another day or time) or remove an item |
+| GET | /api/plans/{plan}/anchor-services | Services that can anchor a medical or educational plan (`search` by name or provider) |
+| PUT, DELETE | /api/plans/{plan}/anchor | Set (`service_id`, plus `treatment_day` in a medical plan) or remove the plan's anchor service |
+| POST | /api/plans/{plan}/commitments | Add a manual commitment: title, kind (`medical_appointment`, `study_period`, `other`), `day_no`, start and end time |
+| PUT, DELETE | /api/plan-commitments/{commitment} | Edit or remove a manual commitment |
 
-- Only active places and visible services of approved providers can be added. Timed items on the same day cannot overlap, and a plan cannot be shortened while items use the removed days.
-- Every plan response recalculates the estimated cost: entry prices per traveller, services by pricing unit, stays per night, and transport along each day's route (from the previous night's accommodation or the trip start, through the stops in time order and back) at the transport mode's price per km. The range applies ±10% to transport.
-- Warnings explain unknown prices, a missing transport mode, approximate distances, exceeding the budget, and visits outside opening hours.
+- Only active places and visible services of approved providers can be added. Timed items and commitments on the same day cannot overlap, and a plan cannot be shortened while items use the removed days.
+- The estimated cost covers entry prices per traveller, services by pricing unit, stays per night, and transport along each day's route (from the previous night's accommodation or the trip start, through the stops in time order and back) at the transport mode's price per km. The range applies ±10% to transport.
+- The cost is calculated and stored whenever the plan, its items or its commitments change. Reading a plan returns the stored cost, and recalculates it only when a place, service or transport mode in it changed since, or when approximate distances are due for a new road lookup.
+- Warnings explain unknown prices, a missing transport mode, approximate distances, exceeding the budget, visits outside opening hours, and items that clash with commitments.
+
+#### Medical and educational trips
+
+- The tourist picks an anchor service (for example a hospital or a school) from the categories marked as anchors for the trip type.
+- In an educational trip, all the anchor's commitment periods that fall inside the trip are copied into the plan as study periods: weekly periods on each matching weekday, dated periods on each day of their range.
+- In a medical trip, the tourist chooses the day the treatment starts, and the anchor's first appointment on that day is added; a day without appointments is refused with the days that have some.
+- These commitments are rebuilt when the anchor or the plan dates change, and can only be changed through the anchor. Changing the trip type removes an anchor that no longer fits.
+- Tourists can add their own commitments; the plan dates cannot move away from them.
+- If the anchor's commitments clash with items already in the plan, the items are kept and a warning names them.
+- Each commitment is a stop at the anchor's location on the day's route; consecutive stops at the same place add no distance. The anchor is priced by its unit: per session for each commitment, per day for each commitment day, per person for each traveller, otherwise once. A medical trip has one appointment, so a price per session covers the first session only, with a notice.
 
 #### Road distances (OSRM)
 
