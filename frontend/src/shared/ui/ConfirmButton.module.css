@@ -1,0 +1,19 @@
+.dialog {
+  width: min(var(--dialog-width), calc(100vw - 2 * var(--space-4)));
+  margin: auto;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  white-space: normal;
+  text-align: start;
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.message {
+  margin: 0 0 var(--space-4);
+}

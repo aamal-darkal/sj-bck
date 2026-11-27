@@ -25,6 +25,7 @@
   --color-focus: #757575;
   --color-badge: #616161;
   --color-on-badge: #ffffff;
+  --color-backdrop: rgb(15 27 45 / 0.45);
 
   --font-family: Tahoma, 'Segoe UI', 'Noto Sans Arabic', sans-serif;
   --font-size-xs: 0.75rem;
@@ -52,9 +53,11 @@
   --border-width: 1px;
   --focus-ring-width: 2px;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
+  --opacity-disabled: 0.6;
 
   --layout-content-width: 72rem;
   --layout-form-width: 28rem;
+  --dialog-width: 24rem;
   --control-height: 2.5rem;
 }
 
