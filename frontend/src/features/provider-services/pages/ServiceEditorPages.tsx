@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Alert, Card, Page, QueryState, SelectField, Stack } from '../../../shared/ui'
 import { useAvailableTemplates } from '../../provider/hooks/useAvailableTemplates'
+import { PeriodsSection } from '../components/PeriodsSection'
 import { ServiceForm } from '../components/ServiceForm'
 import { useService } from '../hooks/useProviderServices'
 
@@ -67,6 +68,7 @@ export function EditServicePage() {
             <Card>
               <ServiceForm key={service.data.id} template={template} service={service.data} onSaved={() => setSavedAt(Date.now())} />
             </Card>
+            <PeriodsSection service={service.data} />
           </Stack>
         )}
       </QueryState>
