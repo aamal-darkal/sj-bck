@@ -67,7 +67,7 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits |
 | Tourist | Home page; a banner offers to resend the email verification link |
 | Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods |
-| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, and service templates with an editor for their fields and field order) |
+| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images) |
 | Signed-in users | Notifications, with an unread count in the header |
 
 Pages are protected by role: guests are sent to the login page, and providers whose account is not yet approved only reach their review status page.
