@@ -1,0 +1,160 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { RouteObject } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import { BookingConfigSection } from '../components/BookingConfigSection'
+import type { Integration } from '../types'
+import { IntegrationPage } from './IntegrationPage'
+
+const routes: RouteObject[] = [
+  { path: '/provider/integration', element: <IntegrationPage /> },
+  { path: '/provider/services/:serviceId', element: <BookingConfigSection serviceId={4} /> },
+]
+
+const auth = makeAuth({ user: makeUser({ role: 'provider' }) })
+
+const saved: Integration = {
+  base_url: 'https://booking.example.com',
+  status_path: '/bookings/{reference}',
+  status_method: 'GET',
+  cancel_path: '/bookings/{reference}/cancel',
+  cancel_method: 'POST',
+  has_token: true,
+  updated_at: '2026-12-01T10:00:00+00:00',
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('booking integration', () => {
+  it('saves a first integration with its token', async () => {
+    const requests = mockApi([
+      { url: '/provider/integration', body: { data: null } },
+      { method: 'PUT', url: '/provider/integration', body: { data: saved, meta: { warning: null } } },
+    ])
+    renderRoutes(routes, { path: '/provider/integration', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات ربط الحجز' })
+    await userEvent.type(within(form).getByLabelText('العنوان الأساسي'), 'https://booking.example.com')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
+    expect(await within(form).findByText('أدخل رمز المصادقة.')).toBeInTheDocument()
+
+    await userEvent.type(within(form).getByLabelText('رمز المصادقة'), 'secret-token')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({
+        base_url: 'https://booking.example.com',
+        status_path: '/bookings/{reference}',
+        status_method: 'GET',
+        cancel_path: null,
+        cancel_method: 'POST',
+        auth_token: 'secret-token',
+      }),
+    )
+    expect(await screen.findByText('تم حفظ إعدادات ربط الحجز.')).toBeInTheDocument()
+  })
+
+  it('keeps the saved token when left empty and shows the server warning', async () => {
+    const warning = 'تغيّر العنوان الأساسي ولديك حجوزات قائمة؛ ستُتابَع حالتها وإلغاؤها على العنوان الجديد.'
+    const requests = mockApi([
+      { url: '/provider/integration', body: { data: saved } },
+      { method: 'PUT', url: '/provider/integration', body: { data: { ...saved, base_url: 'https://new.example.com' }, meta: { warning } } },
+    ])
+    renderRoutes(routes, { path: '/provider/integration', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات ربط الحجز' })
+    expect(within(form).getByText(/محفوظ\. اتركه فارغاً للإبقاء عليه/)).toBeInTheDocument()
+    await userEvent.clear(within(form).getByLabelText('العنوان الأساسي'))
+    await userEvent.type(within(form).getByLabelText('العنوان الأساسي'), 'https://new.example.com')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
+
+    expect(await screen.findByText(warning)).toBeInTheDocument()
+    expect((requests.find((request) => request.method === 'PUT')!.data as { auth_token: string | null }).auth_token).toBeNull()
+  })
+
+  it('checks the paths and shows server errors such as an internal address', async () => {
+    mockApi([
+      { url: '/provider/integration', body: { data: saved } },
+      { method: 'PUT', url: '/provider/integration', status: 422, body: { errors: { base_url: ['لا يُقبل عنوان داخلي أو محلي؛ أدخل العنوان العام لنظام الحجز.'] } } },
+    ])
+    renderRoutes(routes, { path: '/provider/integration', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات ربط الحجز' })
+    await userEvent.clear(within(form).getByLabelText('مسار الاستعلام عن الحالة'))
+    await userEvent.type(within(form).getByLabelText('مسار الاستعلام عن الحالة'), '/bookings/status')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
+    expect(await within(form).findByText('يجب أن يحتوي المسار على {reference} مكان رقم الحجز.')).toBeInTheDocument()
+
+    await userEvent.clear(within(form).getByLabelText('مسار الاستعلام عن الحالة'))
+    await userEvent.type(within(form).getByLabelText('مسار الاستعلام عن الحالة'), '/bookings/{{reference}')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ' }))
+    expect(await within(form).findByText('لا يُقبل عنوان داخلي أو محلي؛ أدخل العنوان العام لنظام الحجز.')).toBeInTheDocument()
+  })
+
+  it('tests the connection and removes the integration after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockApi([
+      { url: '/provider/integration', body: { data: saved } },
+      { method: 'POST', url: '/provider/integration/test', body: { data: { ok: false, message: 'وصلنا إلى نظام الحجز لكنه رفض رمز المصادقة.', http_status: 401 } } },
+      { method: 'DELETE', url: '/provider/integration', status: 204 },
+    ])
+    renderRoutes(routes, { path: '/provider/integration', auth })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'اختبار الاتصال' }))
+    expect(await screen.findByText('وصلنا إلى نظام الحجز لكنه رفض رمز المصادقة.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'إزالة الربط' }))
+    await waitFor(() => expect(requests.some((request) => request.method === 'DELETE')).toBe(true))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'اختبار الاتصال' })).not.toBeInTheDocument())
+  })
+})
+
+describe('service booking settings', () => {
+  it('saves the create path, the chosen request fields and an extra response field', async () => {
+    const requests = mockApi([
+      { url: '/provider/services/4/booking-config', body: { data: null } },
+      {
+        method: 'PUT',
+        url: '/provider/services/4/booking-config',
+        body: { data: { create_path: '/services/room/bookings', http_method: 'POST', request_fields: ['start_date'], response_fields: [] } },
+      },
+    ])
+    renderRoutes(routes, { path: '/provider/services/4', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات حجز الخدمة' })
+    await userEvent.type(within(form).getByLabelText('مسار إنشاء الحجز'), '/services/room/bookings')
+    await userEvent.click(within(form).getByLabelText('هاتف السائح، إن وُجد (customer_phone)'))
+    await userEvent.click(within(form).getByLabelText('بريد السائح (customer_email)'))
+    await userEvent.click(within(form).getByRole('button', { name: 'إضافة حقل' }))
+    await userEvent.type(within(form).getByLabelText('اسم الحقل 1'), 'confirmation_code')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ إعدادات الحجز' }))
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.method === 'PUT')?.data).toMatchObject({
+        create_path: '/services/room/bookings',
+        http_method: 'POST',
+        response_fields: [{ name: 'confirmation_code', type: 'string' }],
+      }),
+    )
+    const fields = (requests.find((request) => request.method === 'PUT')!.data as { request_fields: string[] }).request_fields
+    expect([...fields].sort()).toEqual(['customer_name', 'customer_phone', 'end_date', 'persons', 'start_date'])
+  })
+
+  it('refuses no request fields and the reserved response names', async () => {
+    const requests = mockApi([{ url: '/provider/services/4/booking-config', body: { data: { create_path: '/b', http_method: 'POST', request_fields: ['persons'], response_fields: [] } } }])
+    renderRoutes(routes, { path: '/provider/services/4', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات حجز الخدمة' })
+    await userEvent.click(within(form).getByLabelText('عدد الأشخاص (persons)'))
+    await userEvent.click(within(form).getByRole('button', { name: 'إضافة حقل' }))
+    await userEvent.type(within(form).getByLabelText('اسم الحقل 1'), 'status')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ إعدادات الحجز' }))
+
+    expect(await within(form).findByText('اختر حقلاً واحداً على الأقل.')).toBeInTheDocument()
+    expect(within(form).getByText('الحقلان reference و status مطلوبان دائماً ولا حاجة لإضافتهما.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'PUT')).toBe(false)
+  })
+})
