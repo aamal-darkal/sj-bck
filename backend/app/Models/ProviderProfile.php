@@ -40,6 +40,16 @@ class ProviderProfile extends Model
     }
 
     /**
+     * The provider's contacts, stored on their user account.
+     *
+     * @return HasMany<UserContact, $this>
+     */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(UserContact::class, 'user_id', 'user_id');
+    }
+
+    /**
      * @return BelongsTo<Category, $this>
      */
     public function mainCategory(): BelongsTo
