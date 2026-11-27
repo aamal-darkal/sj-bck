@@ -6,7 +6,6 @@ use App\Models\Booking;
 use App\Models\ProviderIntegration;
 use App\Models\ServiceBookingConfig;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -17,9 +16,14 @@ use Illuminate\Support\Facades\Http;
  * The request body follows the service's request schema (fields from ServiceBookingConfig::REQUEST_FIELDS; the
  * optional phone is left out when the tourist has none); answers must match its response schema
  * (at least a "status" the platform understands, and a "reference" when creating).
+ *
+ * Every call goes through call(): the host is checked by BookingHostGuard at request time and the connection is
+ * pinned to the checked address (no DNS rebinding).
  */
 class ProviderBookingClient
 {
+    public function __construct(private BookingHostGuard $guard) {}
+
     /**
      * Sends the booking with its Idempotency-Key, so a retry after a lost answer returns the same booking.
      */
@@ -29,11 +33,13 @@ class ProviderBookingClient
         $config = $booking->service->bookingConfig
             ?? throw new ProviderCallFailed('The service has no booking settings.', retryable: false);
 
-        $response = $this->send(
-            fn () => $this->request($integration)
-                ->withHeaders(['Idempotency-Key' => $booking->idempotency_key])
-                ->send($config->http_method, $this->url($integration, $config->create_path), ['json' => $this->body($booking, $config)]),
-        );
+        $response = $this->send($this->call(
+            $integration,
+            $config->http_method,
+            $this->url($integration, $config->create_path),
+            ['json' => $this->body($booking, $config)],
+            ['Idempotency-Key' => $booking->idempotency_key],
+        ));
 
         $answer = $this->answer($response, $config->response_schema ?? []);
 
@@ -49,7 +55,7 @@ class ProviderBookingClient
         $integration = $this->integration($booking);
 
         return $this->answer($this->send(
-            fn () => $this->request($integration)->send($integration->status_method, $this->url($integration, $integration->status_path, $booking)),
+            $this->call($integration, $integration->status_method, $this->url($integration, $integration->status_path, $booking)),
         ));
     }
 
@@ -62,7 +68,7 @@ class ProviderBookingClient
         }
 
         return $this->answer($this->send(
-            fn () => $this->request($integration)->send($integration->cancel_method, $this->url($integration, $integration->cancel_path, $booking)),
+            $this->call($integration, $integration->cancel_method, $this->url($integration, $integration->cancel_path, $booking)),
         ));
     }
 
@@ -75,9 +81,11 @@ class ProviderBookingClient
         $url = rtrim($integration->base_url, '/').'/'.ltrim(str_replace('{reference}', 'connection-test', $integration->status_path), '/');
 
         try {
-            $response = $this->request($integration)->send($integration->status_method, $url);
-        } catch (ConnectionException) {
-            return new ConnectionCheck(false, 'تعذّر الوصول إلى نظام الحجز. تحقّق من العنوان الأساسي وأن النظام يعمل.');
+            $response = $this->call($integration, $integration->status_method, $url);
+        } catch (ProviderCallFailed $exception) {
+            return new ConnectionCheck(false, $exception->retryable
+                ? 'تعذّر الوصول إلى نظام الحجز. تحقّق من العنوان الأساسي وأن النظام يعمل.'
+                : 'عنوان نظام الحجز يشير إلى شبكة داخلية، فلا تتصل به المنصة.');
         }
 
         return match (true) {
@@ -96,12 +104,51 @@ class ProviderBookingClient
             ?? throw new ProviderCallFailed('The provider has no booking integration.', retryable: false);
     }
 
-    private function request(ProviderIntegration $integration): PendingRequest
+    /**
+     * One guarded HTTP call: the host is checked now and the connection pinned to that address.
+     *
+     * @param  array<string, mixed>  $options
+     * @param  array<string, string>  $headers
+     *
+     * @throws ProviderCallFailed when the host is refused or cannot be reached
+     */
+    private function call(ProviderIntegration $integration, string $method, string $url, array $options = [], array $headers = []): Response
     {
-        return Http::acceptJson()
+        $parts = parse_url($url);
+        $host = (string) ($parts['host'] ?? '');
+        $address = $this->guard->addressFor($host);
+
+        $request = Http::acceptJson()
             ->asJson()
-            ->withToken($integration->auth_token)
+            ->withHeaders($headers)
             ->timeout((int) config('services.virtual_booking.timeout'));
+
+        if (filled($integration->auth_token)) {
+            $request->withToken($integration->auth_token);
+        }
+
+        if ($address !== null && ! filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+            $request->withOptions(['curl' => [CURLOPT_RESOLVE => [$this->pin($host, $parts, $address)]]]);
+        }
+
+        try {
+            return $request->send($method, $url, $options);
+        } catch (ConnectionException $exception) {
+            throw new ProviderCallFailed('Could not reach the provider: '.$exception->getMessage());
+        }
+    }
+
+    /**
+     * A curl resolve entry ("host:port:address") so the connection goes to the address that was checked.
+     *
+     * @param  array<string, mixed>  $parts
+     */
+    private function pin(string $host, array $parts, string $address): string
+    {
+        $port = $parts['port'] ?? (strtolower($parts['scheme'] ?? 'http') === 'https' ? 443 : 80);
+        $address = str_contains($address, ':') ? "[{$address}]" : $address;
+
+        return "{$host}:{$port}:{$address}";
     }
 
     private function url(ProviderIntegration $integration, string $path, ?Booking $booking = null): string
@@ -142,17 +189,8 @@ class ProviderBookingClient
         return ($phones->firstWhere('is_primary', true) ?? $phones->first())?->value;
     }
 
-    /**
-     * @param  callable(): Response  $call
-     */
-    private function send(callable $call): Response
+    private function send(Response $response): Response
     {
-        try {
-            $response = $call();
-        } catch (ConnectionException $exception) {
-            throw new ProviderCallFailed('Could not reach the provider: '.$exception->getMessage());
-        }
-
         if ($response->successful()) {
             return $response;
         }
