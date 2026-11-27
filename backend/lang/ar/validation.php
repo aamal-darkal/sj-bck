@@ -198,6 +198,14 @@ return [
         'is_active' => 'التفعيل',
         'price_per_km' => 'سعر الكيلومتر',
         'label' => 'السبب',
+        'price' => 'السعر',
+        'pricing_unit' => 'وحدة التسعير',
+        'latitude' => 'خط العرض',
+        'longitude' => 'خط الطول',
+        'estimated_duration_minutes' => 'المدة التقديرية بالدقائق',
+        'interest_ids' => 'الاهتمامات',
+        'interest_ids.*' => 'الاهتمام',
+        'values' => 'قيم الحقول',
     ],
 
 ];
