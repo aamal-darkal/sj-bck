@@ -54,7 +54,7 @@
                     <tr>
                         <td>{{ $booking->reference }}<br><small>{{ $booking->created_at->format('Y-m-d H:i') }}</small></td>
                         <td>{{ $providers[$booking->provider_code]['name'] ?? $booking->provider_code }}<br><small>{{ $booking->service_code }}</small></td>
-                        <td>{{ $booking->customer_name }}<br><small>{{ $booking->customer_email }}</small></td>
+                        <td>{{ $booking->customer_name }}<br><small>{{ $booking->customer_email }}</small>@if ($booking->customer_phone)<br><small dir="ltr">{{ $booking->customer_phone }}</small>@endif</td>
                         <td>{{ $booking->start_date->toDateString() }} → {{ $booking->end_date->toDateString() }}</td>
                         <td>{{ $booking->persons }}</td>
                         <td>{{ $booking->status }}</td>
