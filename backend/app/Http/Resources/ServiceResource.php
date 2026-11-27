@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Service;
+use App\Services\ServiceFieldValueService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin Service
+ */
+class ServiceResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'template_id' => $this->template_id,
+            'template_name' => $this->whenLoaded('template', fn () => $this->template->name),
+            'name' => $this->name,
+            'price' => $this->price,
+            'pricing_unit' => $this->pricing_unit,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+            'estimated_duration_minutes' => $this->estimated_duration_minutes,
+            'avg_rating' => $this->avg_rating,
+            'is_visible' => $this->is_visible,
+            'interest_ids' => $this->whenLoaded('interests', fn () => $this->interests->pluck('id')),
+            'values' => $this->when(
+                $this->relationLoaded('fieldValues') && $this->relationLoaded('template'),
+                fn () => app(ServiceFieldValueService::class)->present($this->resource),
+            ),
+        ];
+    }
+}

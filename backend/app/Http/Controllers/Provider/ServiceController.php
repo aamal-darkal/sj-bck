@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Controllers\Provider;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Provider\ServiceRequest;
+use App\Http\Resources\ServiceResource;
+use App\Models\Service;
+use App\Services\ServiceFieldValueService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+class ServiceController extends Controller
+{
+    public function __construct(private ServiceFieldValueService $fieldValues) {}
+
+    /**
+     * The signed-in provider's services.
+     */
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $services = $request->user()->providerProfile->services()
+            ->with('template')
+            ->orderBy('name')
+            ->get();
+
+        return ServiceResource::collection($services);
+    }
+
+    public function show(Service $service): ServiceResource
+    {
+        Gate::authorize('manage', $service);
+
+        return ServiceResource::make($this->loadDetails($service));
+    }
+
+    public function store(ServiceRequest $request): JsonResponse
+    {
+        $service = DB::transaction(function () use ($request): Service {
+            $service = $request->user()->providerProfile->services()->create([
+                ...$this->attributes($request),
+                'template_id' => $request->validated('template_id'),
+                'is_visible' => true,
+            ]);
+
+            $this->saveRelations($service, $request);
+
+            return $service;
+        });
+
+        return ServiceResource::make($this->loadDetails($service))->response()->setStatusCode(201);
+    }
+
+    public function update(ServiceRequest $request, Service $service): ServiceResource
+    {
+        DB::transaction(function () use ($request, $service): void {
+            $service->update($this->attributes($request));
+            $this->saveRelations($service, $request);
+        });
+
+        return ServiceResource::make($this->loadDetails($service->fresh()));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function attributes(ServiceRequest $request): array
+    {
+        return $request->safe()->only(['name', 'price', 'pricing_unit', 'latitude', 'longitude', 'estimated_duration_minutes']);
+    }
+
+    private function saveRelations(Service $service, ServiceRequest $request): void
+    {
+        $service->interests()->sync($request->validated('interest_ids', []));
+        $this->fieldValues->sync($service->load('template.fields'), $request->validated('values', []));
+    }
+
+    private function loadDetails(Service $service): Service
+    {
+        return $service->load(['template.fields', 'fieldValues', 'interests']);
+    }
+}
