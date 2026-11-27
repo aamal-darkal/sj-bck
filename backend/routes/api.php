@@ -97,6 +97,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'r
     Route::apiResource('transport-modes', Admin\TransportModeController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('complaint-reasons', Admin\ComplaintReasonController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('service-templates', Admin\ServiceTemplateController::class);
+    Route::apiResource('places', Admin\PlaceController::class);
     Route::post('service-templates/{service_template}/fields', [Admin\TemplateFieldController::class, 'store'])
         ->name('service-templates.fields.store');
     Route::put('service-templates/{service_template}/field-order', [Admin\TemplateFieldOrderController::class, 'update'])
