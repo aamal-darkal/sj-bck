@@ -1,10 +1,14 @@
 import { api } from '../../../shared/api/client'
 import type { Resource } from '../../../shared/api/types'
-import type { Category, ComplaintReason, TransportMode } from '../types'
+import type { Category, ComplaintReason, Interest, TransportMode } from '../types'
 
 export const catalogApi = {
   async categories(): Promise<Category[]> {
     const { data } = await api.get<Resource<Category[]>>('/categories')
+    return data.data
+  },
+  async interests(): Promise<Interest[]> {
+    const { data } = await api.get<Resource<Interest[]>>('/interests')
     return data.data
   },
   async transportModes(): Promise<TransportMode[]> {

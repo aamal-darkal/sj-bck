@@ -1,0 +1,60 @@
+import { Link } from 'react-router'
+import { errorMessage } from '../../../shared/api/ApiError'
+import { Alert, Badge, Button, Page, QueryState, Stack, Table, type Column } from '../../../shared/ui'
+import { useDeleteService, useServices, useSetVisibility } from '../hooks/useProviderServices'
+import { pricingUnitLabels, type ProviderService } from '../types'
+
+export function ProviderServicesPage() {
+  const services = useServices()
+  const setVisibility = useSetVisibility()
+  const deleteService = useDeleteService()
+  const error = setVisibility.error ?? deleteService.error
+
+  const columns: Column<ProviderService>[] = [
+    { header: 'الخدمة', cell: (service) => <Link to={String(service.id)}>{service.name}</Link> },
+    { header: 'القالب', cell: (service) => service.template_name },
+    { header: 'السعر', cell: (service) => `${service.price} $ ${pricingUnitLabels[service.pricing_unit]}` },
+    { header: 'التقييم', cell: (service) => service.avg_rating },
+    {
+      header: 'الظهور',
+      cell: (service) => (service.is_visible ? <Badge tone="success">ظاهرة</Badge> : <Badge tone="warning">مخفية</Badge>),
+    },
+    {
+      header: 'الإجراءات',
+      cell: (service) => (
+        <Stack direction="row" gap={2}>
+          <Button
+            variant="secondary"
+            loading={setVisibility.isPending && setVisibility.variables?.service.id === service.id}
+            onClick={() => setVisibility.mutate({ service, isVisible: !service.is_visible })}
+          >
+            {service.is_visible ? 'إخفاء' : 'إظهار'}
+          </Button>
+          {!service.is_in_use && (
+            <Button
+              variant="danger"
+              loading={deleteService.isPending && deleteService.variables?.id === service.id}
+              onClick={() => window.confirm(`حذف الخدمة «${service.name}»؟`) && deleteService.mutate(service)}
+            >
+              حذف
+            </Button>
+          )}
+        </Stack>
+      ),
+    },
+  ]
+
+  return (
+    <Page title="خدماتي" actions={<Link to="new">إضافة خدمة</Link>}>
+      {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
+      <QueryState
+        isPending={services.isPending}
+        error={services.error}
+        isEmpty={services.data?.length === 0}
+        emptyMessage="لم تضف أي خدمة بعد."
+      >
+        <Table columns={columns} rows={services.data ?? []} rowKey={(service) => service.id} />
+      </QueryState>
+    </Page>
+  )
+}

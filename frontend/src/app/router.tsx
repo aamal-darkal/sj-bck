@@ -7,6 +7,8 @@ import { LoginPage } from '../features/auth/pages/LoginPage'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { ProviderDashboardPage } from '../features/provider/pages/ProviderDashboardPage'
+import { EditServicePage, NewServicePage } from '../features/provider-services/pages/ServiceEditorPages'
+import { ProviderServicesPage } from '../features/provider-services/pages/ProviderServicesPage'
 import { ProviderRegisterPage } from '../features/provider/pages/ProviderRegisterPage'
 import { ProviderStatusPage } from '../features/provider/pages/ProviderStatusPage'
 import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEditorPage'
@@ -40,7 +42,12 @@ export const routes: RouteObject[] = [
           { path: 'provider/status', element: <ProviderStatusPage /> },
           {
             element: <RequireApprovedProvider />,
-            children: [{ path: 'provider', element: <ProviderDashboardPage /> }],
+            children: [
+              { path: 'provider', element: <ProviderDashboardPage /> },
+              { path: 'provider/services', element: <ProviderServicesPage /> },
+              { path: 'provider/services/new', element: <NewServicePage /> },
+              { path: 'provider/services/:serviceId', element: <EditServicePage /> },
+            ],
           },
         ],
       },

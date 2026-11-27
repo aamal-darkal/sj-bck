@@ -1,0 +1,202 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { RouteObject } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { ServiceTemplate } from '../../templates/types'
+import type { ProviderService } from '../types'
+import { ProviderServicesPage } from './ProviderServicesPage'
+import { EditServicePage, NewServicePage } from './ServiceEditorPages'
+
+const routes: RouteObject[] = [
+  { path: '/provider/services', element: <ProviderServicesPage /> },
+  { path: '/provider/services/new', element: <NewServicePage /> },
+  { path: '/provider/services/:serviceId', element: <EditServicePage /> },
+]
+
+const auth = makeAuth({
+  user: makeUser({
+    role: 'provider',
+    provider: {
+      id: 5,
+      main_category_id: 1,
+      business_name: 'فندق الياسمين',
+      description: '',
+      latitude: '33.5138000',
+      longitude: '36.2765000',
+      account_status: 'approved',
+      review_note: null,
+    },
+  }),
+})
+
+const field = (id: number, field_key: string, label: string, data_type: string, is_required: boolean, options: string[] | null = null) =>
+  ({ id, field_key, label, description: null, data_type, is_required, options, sort_order: id }) as NonNullable<ServiceTemplate['fields']>[number]
+
+const roomTemplate: ServiceTemplate = {
+  id: 3,
+  category_id: 1,
+  sub_category_id: null,
+  name: 'غرفة فندقية',
+  description: null,
+  requires_location: true,
+  fields: [
+    field(1, 'room_type', 'نوع الغرفة', 'select', true, ['مفردة', 'مزدوجة']),
+    field(2, 'capacity', 'السعة', 'number', true),
+    field(3, 'breakfast_included', 'يشمل الفطور', 'boolean', true),
+    field(4, 'check_in_time', 'وقت الدخول', 'time', false),
+    field(5, 'amenities', 'المرافق', 'text', false),
+  ],
+}
+
+const service: ProviderService = {
+  id: 9,
+  template_id: 3,
+  template_name: 'غرفة فندقية',
+  name: 'غرفة مزدوجة',
+  price: '95.00',
+  pricing_unit: 'per_night',
+  latitude: '33.5100000',
+  longitude: '36.2900000',
+  estimated_duration_minutes: null,
+  avg_rating: '4.50',
+  is_visible: true,
+  is_in_use: true,
+  interest_ids: [7],
+  values: { room_type: 'مزدوجة', capacity: 2, breakfast_included: true, check_in_time: '14:00', amenities: null },
+  periods: [],
+}
+
+const interests = [{ id: 7, short_name: 'إطلالات', question_text: '؟', is_active: true }]
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('my services', () => {
+  it('lists services and offers deleting only unused ones', async () => {
+    mockApi([{ url: '/provider/services', body: { data: [service, { ...service, id: 10, name: 'جناح', is_in_use: false, is_visible: false }] } }])
+    renderRoutes(routes, { path: '/provider/services', auth })
+
+    const used = (await screen.findByRole('link', { name: 'غرفة مزدوجة' })).closest('tr')!
+    const unused = screen.getByRole('link', { name: 'جناح' }).closest('tr')!
+
+    expect(within(used).getByText('ظاهرة')).toBeInTheDocument()
+    expect(within(used).queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument()
+    expect(within(unused).getByText('مخفية')).toBeInTheDocument()
+    expect(within(unused).getByRole('button', { name: 'إظهار' })).toBeInTheDocument()
+    expect(within(unused).getByRole('button', { name: 'حذف' })).toBeInTheDocument()
+  })
+
+  it('hides a service', async () => {
+    const requests = mockApi([
+      { url: '/provider/services', body: { data: [service] } },
+      { method: 'PATCH', url: '/provider/services/9/visibility', body: { data: { ...service, is_visible: false } } },
+    ])
+    renderRoutes(routes, { path: '/provider/services', auth })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'إخفاء' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'PATCH')?.data).toEqual({ is_visible: false }))
+  })
+})
+
+describe('service form', () => {
+  function mockNew(extra: Parameters<typeof mockApi>[0] = []) {
+    return mockApi([
+      { url: '/provider/service-templates', body: { data: [roomTemplate] } },
+      { url: '/interests', body: { data: interests } },
+      ...extra,
+    ])
+  }
+
+  it('builds inputs from the chosen template and starts at the provider location', async () => {
+    mockNew()
+    renderRoutes(routes, { path: '/provider/services/new', auth })
+
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+
+    expect(screen.getByLabelText('نوع الغرفة *').tagName).toBe('SELECT')
+    expect(screen.getByLabelText('السعة *')).toHaveAttribute('type', 'number')
+    expect(screen.getByLabelText('يشمل الفطور')).toHaveAttribute('type', 'checkbox')
+    expect(screen.getByLabelText('وقت الدخول')).toHaveAttribute('type', 'time')
+    expect(screen.getByLabelText('خط العرض')).toHaveValue('33.5138000')
+  })
+
+  it('checks required template fields before sending', async () => {
+    const requests = mockNew()
+    renderRoutes(routes, { path: '/provider/services/new', auth })
+
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
+
+    expect(await screen.findByText('حقل نوع الغرفة مطلوب.')).toBeInTheDocument()
+    expect(screen.getByText('حقل السعة مطلوب.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'POST')).toBe(false)
+  })
+
+  it('creates a service with typed values and opens it', async () => {
+    const requests = mockNew([
+      { method: 'POST', url: '/provider/services', status: 201, body: { data: { ...service, id: 12 } } },
+      { url: '/provider/services/12', body: { data: { ...service, id: 12 } } },
+    ])
+    const { router } = renderRoutes(routes, { path: '/provider/services/new', auth })
+
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+    await userEvent.type(screen.getByLabelText('اسم الخدمة *'), 'غرفة مفردة')
+    await userEvent.type(screen.getByLabelText('السعر (دولار) *'), '70.5')
+    await userEvent.selectOptions(screen.getByLabelText('وحدة التسعير *'), 'per_night')
+    await userEvent.selectOptions(screen.getByLabelText('نوع الغرفة *'), 'مفردة')
+    await userEvent.type(screen.getByLabelText('السعة *'), '1')
+    await userEvent.click(await screen.findByLabelText('إطلالات'))
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/provider/services/12'))
+    expect(requests.find((request) => request.method === 'POST')?.data).toEqual({
+      template_id: 3,
+      name: 'غرفة مفردة',
+      price: 70.5,
+      pricing_unit: 'per_night',
+      latitude: 33.5138,
+      longitude: 36.2765,
+      estimated_duration_minutes: null,
+      interest_ids: [7],
+      values: { room_type: 'مفردة', capacity: 1, breakfast_included: false, check_in_time: null, amenities: null },
+    })
+  })
+
+  it('fills the edit form with the saved values and shows server errors on the template field', async () => {
+    mockApi([
+      { url: '/provider/services/9', body: { data: service } },
+      { url: '/provider/service-templates', body: { data: [roomTemplate] } },
+      { url: '/interests', body: { data: interests } },
+      {
+        method: 'PUT',
+        url: '/provider/services/9',
+        status: 422,
+        body: { errors: { 'values.room_type': ['قيمة نوع الغرفة المختارة غير صالحة.'] } },
+      },
+    ])
+    renderRoutes(routes, { path: '/provider/services/9', auth })
+
+    expect(await screen.findByLabelText('السعة *')).toHaveValue(2)
+    expect(screen.getByLabelText('يشمل الفطور')).toBeChecked()
+    expect(screen.getByLabelText('خط العرض')).toHaveValue('33.5100000')
+    expect(await screen.findByLabelText('إطلالات')).toBeChecked()
+
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ التعديل' }))
+
+    expect(await screen.findByText('قيمة نوع الغرفة المختارة غير صالحة.')).toBeInTheDocument()
+    expect(screen.getByLabelText('نوع الغرفة *')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('explains when the service template is no longer available', async () => {
+    mockApi([
+      { url: '/provider/services/9', body: { data: service } },
+      { url: '/provider/service-templates', body: { data: [] } },
+    ])
+    renderRoutes(routes, { path: '/provider/services/9', auth })
+
+    expect(await screen.findByText(/لم يعد متاحاً لتصنيفك/)).toBeInTheDocument()
+  })
+})
