@@ -55,8 +55,6 @@ class PlanItemController extends Controller
 
     private function planResponse(Plan $plan): PlanResource
     {
-        $plan->resequenceItems();
-
-        return PlanResource::make(PlanController::loadDetails($plan->fresh()));
+        return PlanController::detailed($plan);
     }
 }
