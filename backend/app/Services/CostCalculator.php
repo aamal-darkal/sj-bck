@@ -127,7 +127,8 @@ class CostCalculator
     }
 
     /**
-     * The stored summary, recalculated only when there is none yet or approximate legs are due for an OSRM retry.
+     * The stored summary, recalculated only when there is none yet, a place, service or transport mode in the plan
+     * changed since, or approximate legs are due for an OSRM retry.
      *
      * @return array<string, mixed>
      */
@@ -139,6 +140,18 @@ class CostCalculator
     private function isDue(Plan $plan): bool
     {
         if ($plan->cost_summary === null || $plan->cost_calculated_at === null) {
+            return true;
+        }
+
+        $calculatedAt = $plan->cost_calculated_at;
+        $catalogChanged = $plan->items()
+            ->where(fn ($items) => $items
+                ->whereHas('place', fn ($place) => $place->where('updated_at', '>', $calculatedAt))
+                ->orWhereHas('service', fn ($service) => $service->where('updated_at', '>', $calculatedAt)))
+            ->exists()
+            || $plan->transportMode()->where('updated_at', '>', $calculatedAt)->exists();
+
+        if ($catalogChanged) {
             return true;
         }
 

@@ -166,22 +166,45 @@ class CostCalculatorTest extends TestCase
     public function test_reading_a_plan_returns_the_stored_cost_without_recalculating(): void
     {
         $this->osrmTwoKmPerLeg();
-        $place = $this->place();
         $plan = $this->plan(['duration_days' => 1]);
-        PlanItem::factory()->for($plan)->create(['item_type' => 'place', 'place_id' => $place->id, 'day_no' => 1, 'start_time' => '10:00', 'end_time' => '11:00']);
+        PlanItem::factory()->for($plan)->create(['item_type' => 'place', 'place_id' => $this->place()->id, 'day_no' => 1, 'start_time' => '10:00', 'end_time' => '11:00']);
+
+        $this->cost($plan);
+        $calculatedAt = $plan->fresh()->cost_calculated_at;
+        $this->travel(1)->hours();
 
         $this->assertSame(6, $this->cost($plan)['items_cost']);
+        $this->assertEquals($calculatedAt, $plan->fresh()->cost_calculated_at);
         Http::assertSentCount(1);
+    }
 
+    public function test_reading_a_plan_recalculates_after_a_price_in_it_changed(): void
+    {
+        $this->osrmTwoKmPerLeg();
+        $place = $this->place();
+        $hotel = $this->service('per_night', 40);
+        $plan = $this->plan(['duration_days' => 2]);
+        PlanItem::factory()->for($plan)->create(['item_type' => 'place', 'place_id' => $place->id, 'day_no' => 1, 'start_time' => '10:00', 'end_time' => '11:00']);
+        PlanItem::factory()->for($plan)->create(['item_type' => 'stay', 'service_id' => $hotel->id, 'day_no' => 1, 'end_day_no' => 2, 'start_time' => '14:00', 'end_time' => '15:00']);
+        $this->assertSame(46, $this->cost($plan)['items_cost']);
+
+        $this->travel(1)->minutes();
         $place->update(['entry_price' => 10]);
+        $this->assertSame(60, $this->cost($plan)['items_cost']);
 
-        $this->assertSame(6, $this->cost($plan)['items_cost'], 'the stored summary is returned');
-        Http::assertSentCount(1);
+        $this->travel(1)->minutes();
+        $hotel->update(['price' => 50]);
+        $this->assertSame(70, $this->cost($plan)['items_cost']);
 
-        $this->actingAs($this->tourist)
-            ->putJson(route('plans.update', $plan), ['title' => 'رحلة', 'trip_type' => 'tourism', 'start_date' => '2027-01-02', 'duration_days' => 1, 'travellers' => 2, 'transport_mode_id' => $this->taxi->id, 'start_latitude' => 33.5138, 'start_longitude' => 36.2765])
-            ->assertOk()
-            ->assertJsonPath('data.cost.items_cost', 20);
+        $this->travel(1)->minutes();
+        $this->taxi->update(['price_per_km' => 0.5]);
+        $this->assertEquals(round(70 + $this->cost($plan)['transport_km'] * 0.5 * 1.1, 2), $this->cost($plan)['cost_max']);
+
+        $this->travel(1)->minutes();
+        PublicPlace::factory()->create();
+        $calculatedAt = $plan->fresh()->cost_calculated_at;
+        $this->cost($plan);
+        $this->assertEquals($calculatedAt, $plan->fresh()->cost_calculated_at, 'unrelated places do not trigger a recalculation');
     }
 
     public function test_approximate_legs_are_retried_once_they_are_due(): void
