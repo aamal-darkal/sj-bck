@@ -34,6 +34,7 @@ class BookingResource extends JsonResource
             'persons' => $this->persons,
             'quoted_price' => $this->quoted_price,
             'external_reference' => $this->external_reference,
+            'polling_stopped' => in_array($this->status, Booking::POLLED, true) && $this->next_poll_at === null && $this->hasEnded(),
             'can_cancel' => $cancelProblem === null,
             'cancel_blocked_reason' => $cancelProblem,
             'customer' => $this->whenLoaded('user', fn () => ['name' => $this->user->name, 'email' => $this->user->email]),

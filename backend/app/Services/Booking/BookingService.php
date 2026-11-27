@@ -112,8 +112,9 @@ class BookingService
             ? 'cancel_requested'
             : $answer->status;
 
-        $booking->last_error = null;
-        $booking->next_poll_at = in_array($status, Booking::POLLED, true) ? $booking->nextPollAt() : null;
+        $isStillWaiting = in_array($status, Booking::POLLED, true);
+        $booking->last_error = $isStillWaiting && $booking->hasEnded() ? Booking::POLLING_STOPPED_NOTE : null;
+        $booking->next_poll_at = $isStillWaiting && ! $booking->hasEnded() ? $booking->nextPollAt() : null;
 
         if ($status === $booking->status) {
             $booking->save();
@@ -147,13 +148,29 @@ class BookingService
     }
 
     /**
+     * A booking still waiting on its provider after its end date is no longer checked; it keeps its status.
+     *
+     * @return bool whether polling was stopped
+     */
+    public function stopPollingIfEnded(Booking $booking): bool
+    {
+        if (! in_array($booking->status, Booking::POLLED, true) || ! $booking->hasEnded()) {
+            return false;
+        }
+
+        $booking->update(['next_poll_at' => null, 'last_error' => Booking::POLLING_STOPPED_NOTE]);
+
+        return true;
+    }
+
+    /**
      * Status checks failed: the booking keeps its status and polling continues on schedule.
      */
     public function pollFailed(Booking $booking, Throwable $exception): void
     {
         $booking->refresh();
 
-        if (in_array($booking->status, Booking::POLLED, true)) {
+        if (in_array($booking->status, Booking::POLLED, true) && ! $this->stopPollingIfEnded($booking)) {
             $booking->update(['last_error' => $exception->getMessage(), 'next_poll_at' => $booking->nextPollAt()]);
         }
     }

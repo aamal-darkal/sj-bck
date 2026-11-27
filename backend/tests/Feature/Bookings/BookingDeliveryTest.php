@@ -72,7 +72,7 @@ class BookingDeliveryTest extends TestCase
         Http::fake(fn () => throw new ConnectionException('Connection refused'));
         $booking = $this->booking('sending', ['attempt_count' => 0]);
 
-        foreach (range(1, 4) as $attempt) {
+        for ($attempt = 1; $attempt <= 4; $attempt++) {
             $this->sendAndExpectRetry($booking);
         }
 
@@ -202,6 +202,53 @@ class BookingDeliveryTest extends TestCase
         $this->assertSame('provider_poll', $fresh->statusHistory()->value('source'));
         $this->assertSame(['reference' => 'VBP-123', 'status' => 'confirmed'], $fresh->statusHistory()->value('raw_response'));
         Notification::assertSentTo($this->tourist, BookingStatusChanged::class);
+    }
+
+    public function test_polling_stops_for_a_booking_still_not_final_after_its_end_date(): void
+    {
+        Queue::fake();
+        $ended = $this->booking('pending', ['start_date' => today()->subDays(3), 'end_date' => today()->subDay(), 'next_poll_at' => now()->subMinute()]);
+        $lastDay = $this->booking('cancel_requested', ['start_date' => today()->subDay(), 'end_date' => today(), 'next_poll_at' => now()->subMinute()]);
+
+        $this->artisan('bookings:poll')->assertSuccessful();
+
+        Queue::assertPushed(PollBookingStatus::class, 1);
+        Queue::assertPushed(PollBookingStatus::class, fn (PollBookingStatus $job) => $job->booking->is($lastDay));
+        $ended->refresh();
+        $this->assertSame('pending', $ended->status);
+        $this->assertNull($ended->next_poll_at);
+        $this->assertSame(Booking::POLLING_STOPPED_NOTE, $ended->last_error);
+
+        $this->actingAs($this->tourist)->getJson(route('bookings.show', $ended))
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.polling_stopped', true);
+        $this->actingAs($this->tourist)->getJson(route('bookings.show', $lastDay))->assertJsonPath('data.polling_stopped', false);
+    }
+
+    public function test_a_queued_check_for_an_ended_booking_stops_without_calling_the_provider(): void
+    {
+        Http::fake();
+        $booking = $this->booking('pending', ['start_date' => today()->subDays(3), 'end_date' => today()->subDay()]);
+
+        $this->poll($booking);
+
+        Http::assertNothingSent();
+        $this->assertNull($booking->fresh()->next_poll_at);
+        $this->assertSame(Booking::POLLING_STOPPED_NOTE, $booking->fresh()->last_error);
+    }
+
+    public function test_an_answer_that_is_still_pending_on_the_last_day_keeps_polling_and_after_it_stops(): void
+    {
+        $this->providerAnswers('pending');
+        $booking = $this->booking('pending', ['start_date' => today(), 'end_date' => today(), 'created_at' => now()->subHours(2)]);
+
+        $this->poll($booking);
+        $this->assertEquals(now()->addHour()->startOfSecond(), $booking->fresh()->next_poll_at);
+
+        $this->travel(1)->days();
+        $this->poll($booking);
+        $this->assertNull($booking->fresh()->next_poll_at);
+        $this->assertSame('pending', $booking->fresh()->status);
     }
 
     public function test_failed_status_checks_keep_the_status_and_polling_continues(): void
