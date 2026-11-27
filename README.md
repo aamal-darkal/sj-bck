@@ -130,6 +130,30 @@ Admin endpoints under `/api/admin`:
 - Records still in use cannot be deleted: categories and sub-categories used by providers or service templates, transport modes used by plans, and complaint reasons used by complaints.
 - Interests are deactivated instead of deleted, so saved answers are kept.
 
+### Public places
+
+Public endpoints (no login), active places only:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/places | Paginated list; filters `governorate_id`, `interest_id`, `search`, `outdoor`, `free`, and `near=lat,lng` with `radius_km` (default 25), sorted by distance with `distance_km` |
+| GET | /api/places/{place} | Details with working hours, interests and images with their credits |
+
+Admin endpoints under `/api/admin`:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET, POST, PUT, DELETE | /api/admin/places | Manage places (filter by `governorate_id`, `is_active`, `search`) |
+| POST | /api/admin/places/{place}/images | Upload an image (`image`, `author`, `license`, optional `license_url`, `source_url`) |
+| PUT, DELETE | /api/admin/place-images/{image} | Edit an image's credits or delete it |
+| PUT | /api/admin/places/{place}/images/order | Reorder images (`image_ids`) |
+| PUT | /api/admin/places/{place}/main-image | Pick the main image from the gallery (`image_id`) |
+
+- Coordinates must be inside Syria (latitude 32–37.5, longitude 35.5–42.5); the same rule applies to provider and service locations.
+- Weekly hours follow the same rules as provider hours and are not needed for always-open places.
+- A place with ratings or in tourists' plans cannot be deleted, only deactivated.
+- Every image keeps its author and license; the first image becomes the main image, and deleting the main image promotes the next one.
+
 ### Service templates
 
 Admins define a template for each kind of service; providers fill its fields when they create a service.
