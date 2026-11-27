@@ -147,6 +147,26 @@ Admins define a template for each kind of service; providers fill its fields whe
 - A template belongs to a category and optionally a sub-category. Providers see the templates of their main category that have no sub-category or one of their own sub-categories.
 - Once services use a template, its category and sub-category cannot change and it cannot be deleted. Once services fill in a field, its key and type are locked, options in use cannot be removed, and the field cannot be deleted.
 
+### Provider profile
+
+Endpoints under `/api/provider` for the signed-in provider's own profile. Pending and approved providers can edit it; a rejected provider can only view it.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/provider/profile | Full profile: details, category, sub-categories, interests, contacts, working hours, images |
+| PUT | /api/provider/profile | Business name, description, location, sub-categories, interests |
+| PUT | /api/provider/contacts | Replace the contact list |
+| PUT | /api/provider/working-hours | Replace the weekly opening hours |
+| POST, DELETE | /api/provider/main-image | Upload (`image`, multipart) or remove the main image |
+| POST | /api/provider/images | Add a gallery image |
+| DELETE | /api/provider/images/{image} | Remove a gallery image |
+| PUT | /api/provider/images/order | Reorder the gallery (`image_ids` in the new order) |
+
+- The main category cannot change, and a sub-category used by the provider's services cannot be removed.
+- Contacts are phone, WhatsApp, Telegram or website, each checked for its format; one primary per type, at most ten; `is_public` marks what tourists will see.
+- Working hours use 0 = Saturday … 6 = Friday, with up to two non-overlapping shifts per day; a day without hours is closed.
+- Images are JPG, PNG or WebP (checked by content), at most 2 MB and 200–6000 pixels; the gallery holds up to ten. Files are stored in `backend/public/uploads`.
+
 ### Provider services
 
 Endpoints for approved providers under `/api/provider`; a provider reaches only their own services.
