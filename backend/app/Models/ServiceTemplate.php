@@ -48,4 +48,20 @@ class ServiceTemplate extends Model
     {
         return $this->hasMany(TemplateField::class, 'template_id')->orderBy('sort_order');
     }
+
+    /**
+     * @return HasMany<Service, $this>
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class, 'template_id');
+    }
+
+    /**
+     * Whether providers have created services from this template.
+     */
+    public function isInUse(): bool
+    {
+        return $this->services()->exists();
+    }
 }
