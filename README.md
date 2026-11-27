@@ -25,6 +25,8 @@ php artisan key:generate
 # set DB_DATABASE, DB_USERNAME, DB_PASSWORD and FRONTEND_URL in .env
 php artisan migrate --seed
 php artisan serve
+# in a second terminal: process queued emails and notifications
+php artisan queue:work
 ```
 
 The API runs at http://localhost:8000/api. Run the tests with `php artisan test`.
@@ -52,3 +54,29 @@ The API uses bearer tokens (Laravel Sanctum). Send `Authorization: Bearer <token
 
 - Roles: tourist, provider, admin. Blocked accounts cannot log in or use existing tokens.
 - Providers can log in while their account is under review, but provider features stay locked until an admin approves the account.
+
+### Administration
+
+Admin-only endpoints under `/api/admin`:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/admin/users | List users; filter by `role`, `status`, `search` (name or email) |
+| GET | /api/admin/users/{user} | User details with provider profile |
+| PATCH | /api/admin/users/{user}/status | Block or unblock a user (`status`: active, blocked) |
+| GET | /api/admin/providers | List providers by `account_status` (pending by default) |
+| PATCH | /api/admin/providers/{provider}/review | Approve or reject a pending provider (`review_note` required on rejection) |
+
+- Blocking a user signs them out of every device. Admin accounts cannot be blocked.
+
+### Notifications
+
+Notifications are stored in the database and also sent by email.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/notifications | Your notifications, newest first, with `unread_count` |
+| PATCH | /api/notifications/{id}/read | Mark a notification as read |
+| POST | /api/notifications/read-all | Mark all notifications as read |
+
+- Admins are notified when a new provider registers; providers are notified when their account is approved or rejected.
