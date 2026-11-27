@@ -4,6 +4,7 @@ namespace App\Http\Requests\Provider;
 
 use App\Models\ProviderProfile;
 use App\Models\SubCategory;
+use App\Rules\WithinSyria;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,8 +29,8 @@ class UpdateProfileRequest extends FormRequest
         return [
             'business_name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:2000'],
-            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', new WithinSyria('latitude')],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', new WithinSyria('longitude')],
             'sub_category_ids' => ['nullable', 'array'],
             'sub_category_ids.*' => [
                 'integer',
