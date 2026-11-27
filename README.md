@@ -292,10 +292,10 @@ Approved providers link their services to their own booking system.
 | POST | /api/provider/integration/test | Test the connection with the saved settings |
 | GET, PUT, DELETE | /api/provider/services/{service}/booking-config | How a service is booked: create path and method (POST or PUT), request fields and extra response fields |
 
-- The status and cancel paths contain `{reference}`, replaced by the booking reference. The token is required the first time and is stored encrypted; it is never returned (`has_token` says whether one is saved), and leaving it empty keeps the saved one.
-- Base URLs pointing to private, loopback or reserved addresses are refused, except in local development (`BOOKING_ALLOW_PRIVATE_HOSTS`, on by default when `APP_ENV=local`) so the Virtual Booking Provider on 127.0.0.1 can be used.
+- The status and cancel paths contain `{reference}`, replaced by the booking reference. The token is required the first time and is stored encrypted; it is never returned (`has_token` says whether one is saved). Leaving it empty keeps the saved one; only `remove_token: true` removes it, keeping the rest of the integration (calls are then sent without an `Authorization` header).
+- Base URLs pointing to private, loopback, link-local or reserved addresses are refused, except in local development (`BOOKING_ALLOW_PRIVATE_HOSTS`, on by default when `APP_ENV=local`) so the Virtual Booking Provider on 127.0.0.1 can be used. The host is checked again on every call (create, status, cancel and the connection test) and the connection goes to the exact address that was checked, so a DNS change after saving cannot reach the internal network. Redirects from booking systems are never followed.
 - Request fields are chosen from `customer_name`, `customer_email`, `customer_phone` (sent only when the tourist has a phone contact), `start_date`, `end_date` and `persons`. Answers always need `reference` and `status` as strings; up to ten extra fields (string, integer or date) can be declared.
-- The connection test sends a status request for a made-up reference: "not found" means the system was reached and the token accepted; it also reports an unreachable system, a refused token or a server error.
+- The connection test sends a status request for a made-up reference: "not found" means the system was reached and the token accepted; it also reports an unreachable system, a refused token, a redirect or a server error. Each provider can run ten tests a minute.
 - Changing the base URL while bookings are active is saved with a warning; removing the integration is refused while bookings still need it. A service can be booked once both its booking settings and the provider integration exist.
 
 ### Bookings
