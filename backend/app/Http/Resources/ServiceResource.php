@@ -29,6 +29,7 @@ class ServiceResource extends JsonResource
             'estimated_duration_minutes' => $this->estimated_duration_minutes,
             'avg_rating' => $this->avg_rating,
             'is_visible' => $this->is_visible,
+            'is_in_use' => $this->whenHas('is_in_use', fn () => (bool) $this->is_in_use),
             'interest_ids' => $this->whenLoaded('interests', fn () => $this->interests->pluck('id')),
             'values' => $this->when(
                 $this->relationLoaded('fieldValues') && $this->relationLoaded('template'),
