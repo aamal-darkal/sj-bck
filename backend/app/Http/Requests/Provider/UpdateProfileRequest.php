@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Requests\Provider;
+
+use App\Models\ProviderProfile;
+use App\Models\SubCategory;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+class UpdateProfileRequest extends FormRequest
+{
+    public function authorize(): Response
+    {
+        return Gate::inspect('edit', $this->profile());
+    }
+
+    /**
+     * The main category is fixed; sub-categories must belong to it.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'business_name' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:2000'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
+            'sub_category_ids' => ['nullable', 'array'],
+            'sub_category_ids.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('sub_categories', 'id')->where('category_id', $this->profile()->main_category_id),
+            ],
+            'interest_ids' => ['nullable', 'array'],
+            'interest_ids.*' => ['integer', 'distinct', Rule::exists('interests', 'id')->where('is_active', true)],
+        ];
+    }
+
+    /**
+     * A sub-category stays while services use a template made for it.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $kept = array_map('intval', (array) $this->input('sub_category_ids', []));
+                $removed = $this->profile()->subCategories()->pluck('sub_categories.id')->diff($kept);
+
+                if ($removed->isEmpty()) {
+                    return;
+                }
+
+                $inUse = SubCategory::query()
+                    ->whereIn('id', $removed)
+                    ->whereHas('serviceTemplates.services', fn ($query) => $query->where('provider_id', $this->profile()->id))
+                    ->pluck('name');
+
+                if ($inUse->isNotEmpty()) {
+                    $validator->errors()->add('sub_category_ids', 'لا يمكن إزالة تصنيفات فرعية تستخدمها خدماتك: '.$inUse->implode('، '));
+                }
+            },
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'business_name' => 'اسم المنشأة',
+            'description' => 'الوصف',
+        ];
+    }
+
+    public function profile(): ProviderProfile
+    {
+        return $this->user()->providerProfile;
+    }
+}

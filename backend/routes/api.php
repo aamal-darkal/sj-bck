@@ -53,6 +53,13 @@ Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctu
 });
 
 Route::prefix('provider')->name('provider.')
+    ->middleware(['auth:sanctum', 'active', 'role:provider'])
+    ->group(function () {
+        Route::get('profile', [Provider\ProfileController::class, 'show'])->name('profile.show');
+        Route::put('profile', [Provider\ProfileController::class, 'update'])->name('profile.update');
+    });
+
+Route::prefix('provider')->name('provider.')
     ->middleware(['auth:sanctum', 'active', 'role:provider', 'provider.approved'])
     ->group(function () {
         Route::get('service-templates', [Provider\ServiceTemplateController::class, 'index'])->name('service-templates.index');
