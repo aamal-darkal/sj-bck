@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import type { PlanInput, PlanItemInput } from './api/plansApi'
-import type { Plan, PlanItem } from './types'
+import type { CommitmentInput, PlanInput, PlanItemInput } from './api/plansApi'
+import type { Plan, PlanCommitment, PlanItem } from './types'
 
 const syria = { latitude: [32, 37.5], longitude: [35.5, 42.5] } as const
 
@@ -121,4 +121,32 @@ export function valuesToItemInput(values: ItemValues): PlanItemInput {
     ...(values.item_type === 'place' ? { place_id: Number(values.place_id) } : {}),
     ...(values.item_type === 'service' || values.item_type === 'stay' ? { service_id: Number(values.service_id) } : {}),
   }
+}
+
+export function buildCommitmentSchema(durationDays: number) {
+  return z
+    .object({
+      title: z.string().trim().min(1, 'حقل عنوان الموعد مطلوب.').max(255),
+      kind: z.enum(['medical_appointment', 'study_period', 'other']),
+      day_no: z.string().refine((value) => Number(value) >= 1 && Number(value) <= durationDays, 'اختر يوماً ضمن الرحلة.'),
+      start_time: time,
+      end_time: time,
+    })
+    .refine((values) => values.end_time > values.start_time, { path: ['end_time'], message: 'يجب أن يكون وقت النهاية بعد وقت البداية.' })
+}
+
+export type CommitmentValues = z.infer<ReturnType<typeof buildCommitmentSchema>>
+
+export function commitmentToValues(commitment: PlanCommitment | null, plan: Plan): CommitmentValues {
+  return {
+    title: commitment?.title ?? '',
+    kind: commitment?.kind ?? (plan.trip_type === 'educational' ? 'study_period' : plan.trip_type === 'medical' ? 'medical_appointment' : 'other'),
+    day_no: String(commitment?.day_no ?? 1),
+    start_time: commitment?.start_time ?? '09:00',
+    end_time: commitment?.end_time ?? '10:00',
+  }
+}
+
+export function valuesToCommitmentInput(values: CommitmentValues): CommitmentInput {
+  return { ...values, title: values.title.trim(), day_no: Number(values.day_no) }
 }

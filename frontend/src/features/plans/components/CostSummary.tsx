@@ -12,6 +12,7 @@ export function CostSummary({ cost }: { cost: PlanCost }) {
         </p>
         <Stack direction="row" gap={4}>
           <span>الأماكن والخدمات: {cost.items_cost} $</span>
+          {cost.anchor_cost !== null && <span>منها الخدمة الأساسية: {cost.anchor_cost} $</span>}
           <span>
             التنقل: {cost.transport_cost === null ? 'غير مقدّر' : `${cost.transport_cost} $`} ({cost.transport_km} كم، ±10٪)
           </span>
@@ -19,7 +20,7 @@ export function CostSummary({ cost }: { cost: PlanCost }) {
         {cost.warnings.length > 0 && (
           <Stack gap={2}>
             {cost.warnings.map((warning, index) => (
-              <Alert key={`${warning.code}-${warning.item_id ?? index}`} tone={warning.code === 'over_budget' ? 'danger' : 'warning'}>
+              <Alert key={`${warning.code}-${warning.item_id ?? warning.commitment_id ?? index}`} tone={warning.code === 'over_budget' ? 'danger' : 'warning'}>
                 {warning.message}
               </Alert>
             ))}
