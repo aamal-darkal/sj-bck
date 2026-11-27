@@ -6,6 +6,7 @@ import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
+import { ProviderDashboardPage } from '../features/provider/pages/ProviderDashboardPage'
 import { ProviderRegisterPage } from '../features/provider/pages/ProviderRegisterPage'
 import { ProviderStatusPage } from '../features/provider/pages/ProviderStatusPage'
 import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEditorPage'
@@ -14,7 +15,7 @@ import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvi
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { AppLayout } from './layout/AppLayout'
-import { HomePage, NotFoundPage, ProviderHomePage } from './pages/placeholders'
+import { HomePage, NotFoundPage } from './pages/placeholders'
 import { RequireApprovedProvider, RequireAuth, RequireGuest } from './routing/guards'
 
 export const routes: RouteObject[] = [
@@ -39,7 +40,7 @@ export const routes: RouteObject[] = [
           { path: 'provider/status', element: <ProviderStatusPage /> },
           {
             element: <RequireApprovedProvider />,
-            children: [{ path: 'provider', element: <ProviderHomePage /> }],
+            children: [{ path: 'provider', element: <ProviderDashboardPage /> }],
           },
         ],
       },
