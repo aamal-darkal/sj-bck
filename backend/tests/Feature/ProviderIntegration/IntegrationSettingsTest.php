@@ -75,6 +75,46 @@ class IntegrationSettingsTest extends TestCase
         $this->assertSame('rotated-token', $this->provider->integration()->first()->auth_token);
     }
 
+    public function test_the_token_is_kept_replaced_or_removed_only_on_request(): void
+    {
+        $this->save();
+        $token = fn () => $this->provider->integration()->first()->auth_token;
+
+        foreach ([['auth_token' => null], ['auth_token' => ''], ['auth_token' => null, 'remove_token' => false]] as $untouched) {
+            $this->save($untouched)->assertOk()->assertJsonPath('data.has_token', true);
+            $this->assertSame('first-secret-token', $token(), 'an empty or missing token keeps the saved one');
+        }
+        $payload = $this->payload();
+        unset($payload['auth_token']);
+        $this->actingAs($this->provider->user)->putJson(route('provider.integration.update'), $payload)->assertOk();
+        $this->assertSame('first-secret-token', $token());
+
+        $this->save(['auth_token' => 'replaced-token'])->assertOk()->assertJsonPath('data.has_token', true)->assertDontSee('replaced-token');
+        $this->assertSame('replaced-token', $token());
+
+        $this->save(['auth_token' => 'another-token', 'remove_token' => true])
+            ->assertJsonValidationErrors(['auth_token' => 'لا يمكن إدخال رمز جديد وإزالة الرمز في الطلب نفسه.']);
+        $this->assertSame('replaced-token', $token());
+
+        $this->save(['auth_token' => null, 'remove_token' => true])
+            ->assertOk()
+            ->assertJsonPath('data.has_token', false)
+            ->assertJsonPath('data.base_url', 'https://booking.example.com/api')
+            ->assertDontSee('replaced-token');
+        $this->assertNull($token());
+        $this->assertNull(DB::table('provider_integrations')->where('provider_id', $this->provider->id)->value('auth_token'));
+
+        $this->actingAs($this->provider->user)->getJson(route('provider.integration.show'))->assertJsonPath('data.has_token', false);
+        $this->save(['auth_token' => null])->assertOk()->assertJsonPath('data.has_token', false);
+
+        Http::fake(['*' => Http::response([], 404)]);
+        $this->actingAs($this->provider->user)->postJson(route('provider.integration.test'))->assertOk();
+        $this->assertFalse(Http::recorded()->first()[0]->hasHeader('Authorization'), 'no token, no Authorization header');
+
+        $this->save(['auth_token' => 'new-token'])->assertOk()->assertJsonPath('data.has_token', true);
+        $this->assertSame('new-token', $token());
+    }
+
     public function test_the_settings_are_validated(): void
     {
         $this->save(['auth_token' => null])->assertJsonValidationErrors('auth_token');
