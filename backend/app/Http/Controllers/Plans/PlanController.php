@@ -40,7 +40,7 @@ class PlanController extends Controller
     {
         Gate::authorize('manage', $plan);
 
-        return self::detailed($plan);
+        return self::detailed($plan, changed: false);
     }
 
     public function update(PlanRequest $request, Plan $plan): PlanResource
@@ -60,13 +60,18 @@ class PlanController extends Controller
     }
 
     /**
-     * The plan with its items and a freshly calculated cost summary.
+     * The plan with its items and cost summary; the cost is recalculated after a change, otherwise read from the plan.
      */
-    public static function detailed(Plan $plan): PlanResource
+    public static function detailed(Plan $plan, bool $changed = true): PlanResource
     {
-        $plan->resequenceItems();
-        $plan = $plan->fresh(['transportMode', 'items.place.workingHours', 'items.service.provider']);
-        $cost = app(CostCalculator::class)->recalculate($plan);
+        $calculator = app(CostCalculator::class);
+
+        if ($changed) {
+            $plan->resequenceItems();
+            $cost = $calculator->recalculate($plan->fresh(['transportMode', 'items.place.workingHours', 'items.service.provider']));
+        } else {
+            $cost = $calculator->current($plan);
+        }
 
         return PlanResource::make($plan->fresh(['transportMode', 'items.place', 'items.service.provider']))->withCost($cost);
     }

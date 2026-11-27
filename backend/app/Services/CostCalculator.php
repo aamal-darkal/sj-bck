@@ -110,11 +110,7 @@ class CostCalculator
             $warnings[] = ['code' => 'over_budget', 'message' => "قد تتجاوز التكلفة الميزانية: حتى {$costMax} $ مقابل {$plan->budget} $."];
         }
 
-        if ((string) $plan->cost_min !== number_format($costMin, 2, '.', '') || (string) $plan->cost_max !== number_format($costMax, 2, '.', '')) {
-            $plan->update(['cost_min' => $costMin, 'cost_max' => $costMax]);
-        }
-
-        return [
+        $summary = [
             'items_cost' => round($itemsCost, 2),
             'transport_km' => round($transportKm, 2),
             'transport_cost' => $transportCost,
@@ -124,6 +120,33 @@ class CostCalculator
             'days' => $days,
             'warnings' => $warnings,
         ];
+
+        $plan->update(['cost_min' => $costMin, 'cost_max' => $costMax, 'cost_summary' => $summary, 'cost_calculated_at' => now()]);
+
+        return $summary;
+    }
+
+    /**
+     * The stored summary, recalculated only when there is none yet or approximate legs are due for an OSRM retry.
+     *
+     * @return array<string, mixed>
+     */
+    public function current(Plan $plan): array
+    {
+        return $this->isDue($plan) ? $this->recalculate($plan) : $plan->cost_summary;
+    }
+
+    private function isDue(Plan $plan): bool
+    {
+        if ($plan->cost_summary === null || $plan->cost_calculated_at === null) {
+            return true;
+        }
+
+        $hasApproximateLegs = collect($plan->cost_summary['days'] ?? [])
+            ->flatMap(fn (array $day): array => $day['legs'])
+            ->contains('approximate', true);
+
+        return $hasApproximateLegs && $plan->cost_calculated_at->lte(now()->subHours(DistanceService::APPROXIMATE_RETRY_HOURS));
     }
 
     /**
