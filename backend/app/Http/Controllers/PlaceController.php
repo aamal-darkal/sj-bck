@@ -27,7 +27,7 @@ class PlaceController extends Controller
             ))
             ->when($request->has('outdoor'), fn (Builder $query) => $query->where('is_outdoor', $request->boolean('outdoor')))
             ->when($request->boolean('free'), fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('entry_price')->orWhere('entry_price', 0)))
-            ->when($near, fn (Builder $query) => $query->near($near[0], $near[1], (float) ($request->validated('radius_km') ?? 25)))
+            ->when($near, fn (Builder $query) => $query->near($near[0], $near[1], $request->radiusKm()))
             ->when(! $near, fn (Builder $query) => $query->orderByDesc('avg_rating')->orderBy('name'))
             ->paginate(20)
             ->withQueryString();

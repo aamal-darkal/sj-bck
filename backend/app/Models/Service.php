@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByDistance;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Service extends Model
 {
     /** @use HasFactory<ServiceFactory> */
-    use HasFactory;
+    use FiltersByDistance, HasFactory;
 
     /**
      * @return array<string, string>
@@ -103,6 +104,24 @@ class Service extends Model
             ->implode(' or ');
 
         $query->select('services.*')->selectRaw("({$usedBy}) as is_in_use");
+    }
+
+    /**
+     * Services tourists may see: visible, from an approved provider whose account is active.
+     *
+     * @param  Builder<Service>  $query
+     */
+    public function scopePubliclyVisible(Builder $query): void
+    {
+        $query->where('services.is_visible', true)
+            ->whereHas('provider', fn (Builder $provider) => $provider
+                ->where('account_status', 'approved')
+                ->whereHas('user', fn (Builder $user) => $user->where('status', 'active')));
+    }
+
+    public function isPubliclyVisible(): bool
+    {
+        return static::query()->publiclyVisible()->whereKey($this->id)->exists();
     }
 
     public function isInUse(): bool
