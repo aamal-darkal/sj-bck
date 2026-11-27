@@ -23,6 +23,16 @@ class NewProviderRegistered extends Notification implements ShouldQueue
         return ['database', 'mail'];
     }
 
+    /**
+     * Store the in-app notification during the request; only the mail waits for the queue worker.
+     *
+     * @return array<string, string>
+     */
+    public function viaConnections(): array
+    {
+        return ['database' => 'sync'];
+    }
+
     public function databaseType(User $notifiable): string
     {
         return 'provider.registered';

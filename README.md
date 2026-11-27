@@ -25,7 +25,7 @@ php artisan key:generate
 # set DB_DATABASE, DB_USERNAME, DB_PASSWORD and FRONTEND_URL in .env
 php artisan migrate --seed
 php artisan serve
-# in a second terminal: process queued emails and notifications
+# in a second terminal: send queued emails
 php artisan queue:work
 ```
 
