@@ -130,6 +130,23 @@ Admin endpoints under `/api/admin`:
 - Records still in use cannot be deleted: categories and sub-categories used by providers or service templates, transport modes used by plans, and complaint reasons used by complaints.
 - Interests are deactivated instead of deleted, so saved answers are kept.
 
+### Service templates
+
+Admins define a template for each kind of service; providers fill its fields when they create a service.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/admin/service-templates | List templates (filter by `category_id`) with field and service counts |
+| GET, POST, PUT, DELETE | /api/admin/service-templates | Show, create, edit and delete templates |
+| POST | /api/admin/service-templates/{template}/fields | Add a field |
+| PUT, DELETE | /api/admin/template-fields/{field} | Edit or delete a field |
+| PUT | /api/admin/service-templates/{template}/field-order | Reorder fields (`field_ids` in the new order) |
+| GET | /api/provider/service-templates | Templates an approved provider can use |
+
+- A field has a key (`snake_case`), a label, a type (text, number, boolean, date, time, select, url), a required flag and, for select fields, a list of options.
+- A template belongs to a category and optionally a sub-category. Providers see the templates of their main category that have no sub-category or one of their own sub-categories.
+- Once services use a template, its category and sub-category cannot change and it cannot be deleted. Once services fill in a field, its key and type are locked, options in use cannot be removed, and the field cannot be deleted.
+
 ### Notifications
 
 Notifications are stored in the database and also sent by email.
