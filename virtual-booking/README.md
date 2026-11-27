@@ -10,4 +10,4 @@ Each hosted provider is reached under `/providers/{code}` with `Authorization: B
 | GET | /providers/{code}/bookings/{reference} | `{reference, status}` |
 | POST | /providers/{code}/bookings/{reference}/cancel | `{reference, status}` (409 for a rejected booking) |
 
-The request body has `customer_name`, `customer_email`, `start_date`, `end_date` and `persons`. Statuses are `pending`, `confirmed`, `rejected` and `cancelled`; requests are confirmed or rejected on the page at `/`.
+The request body has `customer_name`, `customer_email`, `start_date`, `end_date`, `persons` and an optional `customer_phone`. Statuses are `pending`, `confirmed`, `rejected` and `cancelled`; requests are confirmed or rejected on the page at `/`.

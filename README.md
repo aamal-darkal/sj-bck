@@ -318,6 +318,7 @@ Tourists send booking requests for services linked to a booking system; the prov
 - Cancelling: an unconfirmed booking at any time, a confirmed one until 7 days before it starts. A booking still being sent is cancelled at once; otherwise `cancelled` is set only when the provider confirms it, and a cancellation that cannot be sent returns the booking to its previous status.
 - In medical and educational plans, other plan services can be booked only once the anchor service booking is confirmed. A plan item with an active booking cannot be edited or removed, and a plan with active bookings cannot be deleted, until the bookings are cancelled.
 - Provider tokens are stored encrypted and never returned by the API.
+- The request body holds the fields the service's booking settings ask for; the optional `customer_phone` is the tourist's primary phone contact and is left out when they have none.
 
 ### Notifications
 
