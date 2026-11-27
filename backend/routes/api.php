@@ -1,8 +1,31 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Auth\CurrentUserController;
+use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredProviderController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\TokenController;
+use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::prefix('auth')->name('auth.')->group(function () {
+    Route::post('register', [RegisteredUserController::class, 'store'])->name('register');
+    Route::post('register/provider', [RegisteredProviderController::class, 'store'])->name('register.provider');
+    Route::post('login', [TokenController::class, 'store'])->middleware('throttle:login')->name('login');
+    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
+    Route::post('reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.store');
+
+    Route::middleware(['auth:sanctum', 'active'])->group(function () {
+        Route::post('logout', [TokenController::class, 'destroy'])->name('logout');
+        Route::get('me', [CurrentUserController::class, 'show'])->name('me');
+        Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
+            ->middleware('throttle:6,1')
+            ->name('verification.send');
+    });
+});
+
+Route::get('auth/email/verify/{id}/{hash}', VerifyEmailController::class)
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
