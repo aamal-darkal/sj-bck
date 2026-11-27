@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
+import { VerifyEmailBanner } from '../../features/auth/components/VerifyEmailBanner'
 import { useAuth } from '../../features/auth/hooks/AuthContext'
 import { useLogout } from '../../features/auth/hooks/useLogout'
 import type { Role } from '../../features/auth/types'
@@ -48,7 +49,10 @@ export function AppLayout() {
         </nav>
       </header>
       <main className={styles.main}>
-        <Outlet />
+        <div className={styles.content}>
+          <VerifyEmailBanner />
+          <Outlet />
+        </div>
       </main>
     </div>
   )
