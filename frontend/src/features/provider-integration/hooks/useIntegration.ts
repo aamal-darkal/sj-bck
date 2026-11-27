@@ -10,6 +10,7 @@ import {
   bookingConfigToValues,
   buildIntegrationSchema,
   integrationToValues,
+  removeTokenInput,
   valuesToIntegrationInput,
   type BookingConfigValues,
   type IntegrationValues,
@@ -24,27 +25,62 @@ export function useIntegration() {
 }
 
 /** onSaved gets the server warning, if any; the page keeps it because the form remounts with the saved values. */
-export function useIntegrationForm(integration: Integration | null, onSaved: (warning: string | null) => void) {
+export type SaveNotice = { message: string; warning: string | null }
+
+/**
+ * The settings form. A saved token is never shown: the field opens empty only when the provider chooses to
+ * replace it (isEditingToken), and stays out of the request otherwise, which keeps the saved token.
+ */
+export function useIntegrationForm(integration: Integration | null, onSaved: (notice: SaveNotice) => void) {
   const queryClient = useQueryClient()
+  const [isEditingToken, setIsEditingToken] = useState(false)
   const form = useForm<IntegrationValues>({
-    resolver: zodResolver(buildIntegrationSchema(integration?.has_token ?? false)),
+    resolver: zodResolver(buildIntegrationSchema(integration === null)),
     defaultValues: integrationToValues(integration),
   })
+  const store = async (saved: Integration) => {
+    queryClient.setQueryData(integrationKey, saved)
+    await queryClient.invalidateQueries({ queryKey: serviceKeys.all })
+  }
   const mutation = useMutation({ mutationFn: (values: IntegrationValues) => integrationApi.save(valuesToIntegrationInput(values)) })
+  const removeToken = useMutation({ mutationFn: (current: Integration) => integrationApi.save(removeTokenInput(current)) })
 
   const submit = form.handleSubmit((values) =>
     mutation.mutate(values, {
-      onSuccess: async ({ integration: saved, warning: savedWarning }) => {
-        queryClient.setQueryData(integrationKey, saved)
-        await queryClient.invalidateQueries({ queryKey: serviceKeys.all })
+      onSuccess: async ({ integration: saved, warning }) => {
+        await store(saved)
         form.reset(integrationToValues(saved))
-        onSaved(savedWarning)
+        setIsEditingToken(false)
+        onSaved({ message: 'تم حفظ إعدادات ربط الحجز.', warning })
       },
       onError: (error) => applyServerErrors(error, form.setError),
     }),
   )
 
-  return { form, submit, isPending: mutation.isPending }
+  const showsTokenField = integration === null || !integration.has_token || isEditingToken
+
+  return {
+    form,
+    submit,
+    isPending: mutation.isPending,
+    showsTokenField,
+    editToken: () => setIsEditingToken(true),
+    cancelTokenEdit: () => {
+      form.setValue('auth_token', '')
+      form.clearErrors('auth_token')
+      setIsEditingToken(false)
+    },
+    removeToken: () =>
+      integration &&
+      removeToken.mutate(integration, {
+        onSuccess: async ({ integration: saved }) => {
+          await store(saved)
+          onSaved({ message: 'تمت إزالة رمز المصادقة.', warning: null })
+        },
+      }),
+    isRemovingToken: removeToken.isPending,
+    removeTokenError: removeToken.error,
+  }
 }
 
 export function useDeleteIntegration() {
