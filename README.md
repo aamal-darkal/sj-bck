@@ -131,6 +131,38 @@ Admin endpoints under `/api/admin`:
 - Records still in use cannot be deleted: categories and sub-categories used by providers or service templates, transport modes used by plans, and complaint reasons used by complaints.
 - Interests are deactivated instead of deleted, so saved answers are kept.
 
+### Trip plans
+
+Endpoints for tourists; each tourist reaches only their own plans.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET, POST, PUT, DELETE | /api/plans | Manage plans: title, trip type, start date, duration (1–30 days), travellers (1–50), budget, transport mode, start point |
+| GET | /api/plans/{plan} | The plan with its items and a cost summary (`cost`) |
+| POST | /api/plans/{plan}/items | Add an item: `place`, `service`, `stay` (accommodation from `day_no` to `end_day_no`) or `free_time` |
+| PUT, DELETE | /api/plan-items/{item} | Edit (move to another day or time) or remove an item |
+
+- Only active places and visible services of approved providers can be added. Timed items on the same day cannot overlap, and a plan cannot be shortened while items use the removed days.
+- Every plan response recalculates the estimated cost: entry prices per traveller, services by pricing unit, stays per night, and transport along each day's route (from the previous night's accommodation or the trip start, through the stops in time order and back) at the transport mode's price per km. The range applies ±10% to transport.
+- Warnings explain unknown prices, a missing transport mode, approximate distances, exceeding the budget, and visits outside opening hours.
+
+#### Road distances (OSRM)
+
+Road distances come from an [OSRM](https://project-osrm.org) server set by `OSRM_URL` in `backend/.env`. Results are cached in the `distance_cache` table (places and services) and the application cache (other points). If the server cannot be reached, the distance is estimated from the straight line (× 1.3, 50 km/h), marked as approximate, and retried later.
+
+The default, `https://router.project-osrm.org`, is the public demo server: fine for development and demos, but rate-limited and without guarantees. For production, run your own server with a Syria map extract (requires Docker, about 1 GB of disk):
+
+```bash
+mkdir osrm && cd osrm
+curl -LO https://download.geofabrik.de/asia/syria-latest.osm.pbf
+docker run -t -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend osrm-extract -p /opt/car.lua /data/syria-latest.osm.pbf
+docker run -t -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend osrm-partition /data/syria-latest.osrm
+docker run -t -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend osrm-customize /data/syria-latest.osrm
+docker run -d -p 5000:5000 -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend osrm-routed --algorithm mld /data/syria-latest.osrm
+```
+
+Then set `OSRM_URL=http://localhost:5000`. Re-run the first three commands after downloading a newer extract to update the roads.
+
 ### Public places
 
 Public endpoints (no login), active places only:
