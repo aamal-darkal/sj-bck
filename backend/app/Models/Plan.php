@@ -53,6 +53,43 @@ class Plan extends Model
     }
 
     /**
+     * The service a medical or educational trip is built around.
+     *
+     * @return BelongsTo<Service, $this>
+     */
+    public function anchorService(): BelongsTo
+    {
+        return $this->belongsTo(Service::class, 'anchor_service_id');
+    }
+
+    /**
+     * @return HasMany<PlanCommitment, $this>
+     */
+    public function commitments(): HasMany
+    {
+        return $this->hasMany(PlanCommitment::class)->chaperone()->orderBy('start_at')->orderBy('id');
+    }
+
+    public function allowsAnchor(): bool
+    {
+        return in_array($this->trip_type, ['medical', 'educational'], true);
+    }
+
+    /**
+     * The first commitment on a plan day overlapping a time window ("H:i").
+     */
+    public function overlappingCommitment(int $dayNo, string $start, string $end, ?PlanCommitment $except = null): ?PlanCommitment
+    {
+        $date = $this->dateOfDay($dayNo)->toDateString();
+
+        return $this->commitments()
+            ->whereDate('start_at', $date)
+            ->when($except, fn ($query, PlanCommitment $commitment) => $query->whereKeyNot($commitment->id))
+            ->get()
+            ->first(fn (PlanCommitment $commitment): bool => $start < $commitment->endTime() && $commitment->startTime() < $end);
+    }
+
+    /**
      * Items in the order they happen: by day, then by start time.
      *
      * @return HasMany<PlanItem, $this>

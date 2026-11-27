@@ -45,11 +45,20 @@ class PlanResource extends JsonResource
                 'name' => $this->transportMode->name,
                 'price_per_km' => $this->transportMode->price_per_km,
             ] : null),
+            'anchor_service_id' => $this->anchor_service_id,
+            'anchor_service' => $this->whenLoaded('anchorService', fn () => $this->anchorService ? [
+                'id' => $this->anchorService->id,
+                'name' => $this->anchorService->name,
+                'provider_name' => $this->anchorService->provider?->business_name,
+                'pricing_unit' => $this->anchorService->pricing_unit,
+                'price' => $this->anchorService->price,
+            ] : null),
             'start_latitude' => $this->start_latitude,
             'start_longitude' => $this->start_longitude,
             'cost_min' => $this->cost_min,
             'cost_max' => $this->cost_max,
             'items' => PlanItemResource::collection($this->whenLoaded('items')),
+            'commitments' => PlanCommitmentResource::collection($this->whenLoaded('commitments')),
             'cost' => $this->when($this->cost !== null, fn () => $this->cost),
         ];
     }

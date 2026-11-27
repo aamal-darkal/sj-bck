@@ -7,6 +7,7 @@ use App\Http\Requests\Plans\PlanRequest;
 use App\Http\Resources\PlanResource;
 use App\Models\Plan;
 use App\Services\CostCalculator;
+use App\Services\PlanCommitments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -43,9 +44,20 @@ class PlanController extends Controller
         return self::detailed($plan, changed: false);
     }
 
-    public function update(PlanRequest $request, Plan $plan): PlanResource
+    /**
+     * Changing the trip type drops an anchor that no longer fits; changing dates re-reads the anchor schedule.
+     */
+    public function update(PlanRequest $request, Plan $plan, PlanCommitments $commitments): PlanResource
     {
         $plan->update($request->validated());
+
+        if ($plan->anchorService && ! $plan->anchorService->isAnchorFor($plan->trip_type)) {
+            $plan->update(['anchor_service_id' => null]);
+        }
+
+        if ($plan->wasChanged(['trip_type', 'start_date', 'duration_days', 'anchor_service_id'])) {
+            $commitments->sync($plan);
+        }
 
         return self::detailed($plan);
     }
@@ -68,11 +80,11 @@ class PlanController extends Controller
 
         if ($changed) {
             $plan->resequenceItems();
-            $cost = $calculator->recalculate($plan->fresh(['transportMode', 'items.place.workingHours', 'items.service.provider']));
+            $cost = $calculator->recalculate($plan->fresh(['transportMode', 'anchorService', 'commitments.service', 'items.place.workingHours', 'items.service.provider']));
         } else {
             $cost = $calculator->current($plan);
         }
 
-        return PlanResource::make($plan->fresh(['transportMode', 'items.place', 'items.service.provider']))->withCost($cost);
+        return PlanResource::make($plan->fresh(['transportMode', 'anchorService.provider', 'commitments', 'items.place', 'items.service.provider']))->withCost($cost);
     }
 }

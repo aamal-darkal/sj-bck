@@ -15,7 +15,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * Adds or edits a plan item. A stay is accommodation from day_no (check-in time) to end_day_no (check-out time);
- * other items are timed within one day and may not overlap each other.
+ * other items are timed within one day and may not overlap each other or a commitment.
  */
 class PlanItemRequest extends FormRequest
 {
@@ -70,6 +70,8 @@ class PlanItemRequest extends FormRequest
 
                 if ($overlapping) {
                     $validator->errors()->add('start_time', 'يتداخل هذا الوقت مع عنصر آخر في اليوم نفسه.');
+                } elseif ($commitment = $this->plan()->overlappingCommitment($this->integer('day_no'), $start, $end)) {
+                    $validator->errors()->add('start_time', "يتداخل هذا الوقت مع الموعد «{$commitment->title}» ({$commitment->startTime()}–{$commitment->endTime()}).");
                 }
             },
         ];

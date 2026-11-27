@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Plans;
 
 use App\Models\Plan;
+use App\Models\PlanCommitment;
 use App\Rules\WithinSyria;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -38,7 +40,8 @@ class PlanRequest extends FormRequest
     }
 
     /**
-     * A plan cannot be shortened while items sit on the days that would be removed.
+     * A plan cannot be shortened while items sit on the days that would be removed, and its dates cannot move
+     * away from manual commitments (real appointments keep their dates).
      *
      * @return array<int, callable(Validator): void>
      */
@@ -60,6 +63,21 @@ class PlanRequest extends FormRequest
 
                 if ($blocked->isNotEmpty()) {
                     $validator->errors()->add('duration_days', 'انقل أو احذف عناصر الأيام '.$blocked->implode('، ').' قبل تقصير الخطة.');
+                }
+            },
+            function (Validator $validator): void {
+                if (! $this->plan() || $validator->errors()->hasAny(['start_date', 'duration_days'])) {
+                    return;
+                }
+
+                $from = CarbonImmutable::parse($this->input('start_date'))->startOfDay();
+                $to = $from->addDays($this->integer('duration_days') - 1)->endOfDay();
+                $outside = $this->plan()->commitments()->where('source', 'manual')->get()
+                    ->first(fn (PlanCommitment $commitment): bool => $commitment->start_at->lt($from) || $commitment->end_at->gt($to));
+
+                if ($outside) {
+                    $field = $this->input('start_date') !== $this->plan()->start_date->toDateString() ? 'start_date' : 'duration_days';
+                    $validator->errors()->add($field, "الموعد «{$outside->title}» في {$outside->start_at->toDateString()} سيقع خارج الرحلة؛ عدّله أو احذفه أولاً.");
                 }
             },
         ];
