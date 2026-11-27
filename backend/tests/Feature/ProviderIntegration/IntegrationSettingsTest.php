@@ -206,6 +206,24 @@ class IntegrationSettingsTest extends TestCase
         $this->assertSame('Bearer first-secret-token', $request->header('Authorization')[0]);
     }
 
+    public function test_the_connection_test_is_limited_to_ten_a_minute_for_each_provider(): void
+    {
+        Http::fake(['*' => Http::response([], 404)]);
+        $this->save();
+        $other = ProviderProfile::factory()->create();
+        $this->actingAs($other->user)->putJson(route('provider.integration.update'), $this->payload())->assertOk();
+
+        for ($i = 1; $i <= 10; $i++) {
+            $this->actingAs($this->provider->user)->postJson(route('provider.integration.test'))->assertOk();
+        }
+
+        $this->actingAs($this->provider->user)->postJson(route('provider.integration.test'))->assertTooManyRequests();
+        $this->actingAs($other->user)->postJson(route('provider.integration.test'))->assertOk();
+
+        $this->travel(61)->seconds();
+        $this->actingAs($this->provider->user)->postJson(route('provider.integration.test'))->assertOk();
+    }
+
     public function test_only_approved_providers_reach_the_settings(): void
     {
         $this->putJson(route('provider.integration.update'), $this->payload())->assertUnauthorized();
