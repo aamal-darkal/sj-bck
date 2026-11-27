@@ -12,14 +12,14 @@ use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
 /**
- * Asks the provider for a booking's status: 3 attempts with increasing waits. When all fail, the booking
+ * Asks the provider for a booking's status: a first attempt and 3 retries (30 s, 2 min, 10 min). When all fail, the booking
  * keeps its status and the next check is scheduled as usual.
  */
 class PollBookingStatus implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = 4;
 
     public int $uniqueFor = 3600;
 
@@ -35,7 +35,7 @@ class PollBookingStatus implements ShouldBeUnique, ShouldQueue
      */
     public function backoff(): array
     {
-        return [30, 120];
+        return [30, 120, 600];
     }
 
     public function handle(ProviderBookingClient $client, BookingService $bookings): void

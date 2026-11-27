@@ -39,7 +39,7 @@ class BookingFactory extends Factory
         return $this->state(fn (): array => [
             'status' => $status,
             'external_reference' => in_array($status, ['sending', 'failed'], true) ? null : 'VBP-'.fake()->unique()->numerify('######'),
-            'attempt_count' => $status === 'failed' ? 3 : 1,
+            'attempt_count' => $status === 'failed' ? 4 : 1,
             'next_poll_at' => in_array($status, ['pending', 'cancel_requested'], true) ? now()->addMinutes(5) : null,
             'last_error' => $status === 'failed' ? 'Connection timed out after 10000 milliseconds' : null,
         ]);
