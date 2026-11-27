@@ -162,4 +162,55 @@ class CostCalculatorTest extends TestCase
             ->assertJsonPath('data.cost.transport_km', 4)
             ->assertJsonPath('data.items.0.distance_km_from_prev', '2.00');
     }
+
+    public function test_reading_a_plan_returns_the_stored_cost_without_recalculating(): void
+    {
+        $this->osrmTwoKmPerLeg();
+        $place = $this->place();
+        $plan = $this->plan(['duration_days' => 1]);
+        PlanItem::factory()->for($plan)->create(['item_type' => 'place', 'place_id' => $place->id, 'day_no' => 1, 'start_time' => '10:00', 'end_time' => '11:00']);
+
+        $this->assertSame(6, $this->cost($plan)['items_cost']);
+        Http::assertSentCount(1);
+
+        $place->update(['entry_price' => 10]);
+
+        $this->assertSame(6, $this->cost($plan)['items_cost'], 'the stored summary is returned');
+        Http::assertSentCount(1);
+
+        $this->actingAs($this->tourist)
+            ->putJson(route('plans.update', $plan), ['title' => 'رحلة', 'trip_type' => 'tourism', 'start_date' => '2027-01-02', 'duration_days' => 1, 'travellers' => 2, 'transport_mode_id' => $this->taxi->id, 'start_latitude' => 33.5138, 'start_longitude' => 36.2765])
+            ->assertOk()
+            ->assertJsonPath('data.cost.items_cost', 20);
+    }
+
+    public function test_approximate_legs_are_retried_once_they_are_due(): void
+    {
+        config(['services.osrm.url' => 'https://osrm.test']);
+        $osrmIsUp = false;
+        $requests = 0;
+        Http::fake(function ($request) use (&$osrmIsUp, &$requests) {
+            $requests++;
+
+            return $osrmIsUp
+                ? Http::response(['code' => 'Ok', 'routes' => [['legs' => array_fill(0, 2, ['distance' => 2000, 'duration' => 360])]]])
+                : Http::response([], 503);
+        });
+        $plan = $this->plan(['duration_days' => 1]);
+        PlanItem::factory()->for($plan)->create(['item_type' => 'place', 'place_id' => $this->place()->id, 'day_no' => 1, 'start_time' => '10:00', 'end_time' => '11:00']);
+
+        $this->assertTrue($this->cost($plan)['days'][0]['legs'][0]['approximate']);
+        $requestsWhileDown = $requests;
+        $osrmIsUp = true;
+
+        $this->travel(2)->hours();
+        $this->assertTrue($this->cost($plan)['days'][0]['legs'][0]['approximate'], 'not due yet');
+        $this->assertSame($requestsWhileDown, $requests);
+
+        $this->travel(23)->hours();
+        $cost = $this->cost($plan);
+        $this->assertFalse($cost['days'][0]['legs'][0]['approximate']);
+        $this->assertSame(4.0, (float) $cost['transport_km']);
+        $this->assertNotContains('approximate_distance', array_column($cost['warnings'], 'code'));
+    }
 }

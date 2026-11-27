@@ -21,6 +21,9 @@ class DistanceService
 
     public const AVERAGE_SPEED_KMH = 50;
 
+    /** Hours after which an approximate (fallback) distance is asked from OSRM again. */
+    public const APPROXIMATE_RETRY_HOURS = 24;
+
     private const UNAVAILABLE_KEY = 'osrm:unavailable';
 
     private const UNAVAILABLE_SECONDS = 300;
@@ -73,7 +76,7 @@ class DistanceService
         if ($from->isKnown() && $to->isKnown()) {
             $row = DistanceCache::query()->where($this->pairKey($from, $to))->first();
 
-            if (! $row || ($row->source === 'haversine' && $row->updated_at->lt(now()->subDay()))) {
+            if (! $row || ($row->source === 'haversine' && $row->updated_at->lt(now()->subHours(self::APPROXIMATE_RETRY_HOURS)))) {
                 return null;
             }
 
@@ -97,7 +100,7 @@ class DistanceService
             return;
         }
 
-        $ttl = $leg->isApproximate() ? now()->addDay() : now()->addDays(self::POINT_TTL_DAYS);
+        $ttl = $leg->isApproximate() ? now()->addHours(self::APPROXIMATE_RETRY_HOURS) : now()->addDays(self::POINT_TTL_DAYS);
         Cache::put($this->pointKey($from, $to), ['km' => $leg->distanceKm, 'minutes' => $leg->durationMinutes, 'source' => $leg->source], $ttl);
     }
 

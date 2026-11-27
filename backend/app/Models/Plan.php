@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id', 'title', 'trip_type', 'start_date', 'duration_days', 'travellers', 'budget',
-    'transport_mode_id', 'start_latitude', 'start_longitude', 'anchor_service_id', 'cost_min', 'cost_max',
+    'transport_mode_id', 'start_latitude', 'start_longitude', 'anchor_service_id', 'cost_min', 'cost_max', 'cost_summary', 'cost_calculated_at',
 ])]
 class Plan extends Model
 {
@@ -29,6 +29,8 @@ class Plan extends Model
             'budget' => 'decimal:2',
             'cost_min' => 'decimal:2',
             'cost_max' => 'decimal:2',
+            'cost_summary' => 'array',
+            'cost_calculated_at' => 'datetime',
             'start_latitude' => 'decimal:7',
             'start_longitude' => 'decimal:7',
         ];
