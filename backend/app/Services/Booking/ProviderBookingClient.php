@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Http;
  * (at least a "status" the platform understands, and a "reference" when creating).
  *
  * Every call goes through call(): the host is checked by BookingHostGuard at request time and the connection is
- * pinned to the checked address (no DNS rebinding).
+ * pinned to the checked address (no DNS rebinding), and redirects are never followed (a redirect could point
+ * anywhere, including the platform's own network).
  */
 class ProviderBookingClient
 {
@@ -89,6 +90,7 @@ class ProviderBookingClient
         }
 
         return match (true) {
+            $response->redirect() => new ConnectionCheck(false, "أعاد نظام الحجز توجيه الطلب (HTTP {$response->status()})، والمنصة لا تتبع التوجيه. أدخل العنوان النهائي.", $response->status()),
             $response->successful(), $response->status() === 404 => new ConnectionCheck(true, 'تم الوصول إلى نظام الحجز وقُبل رمز المصادقة.', $response->status()),
             in_array($response->status(), [401, 403], true) => new ConnectionCheck(false, 'وصلنا إلى نظام الحجز لكنه رفض رمز المصادقة.', $response->status()),
             $response->serverError() => new ConnectionCheck(false, "نظام الحجز يعاني من خطأ (HTTP {$response->status()}). حاول لاحقاً.", $response->status()),
@@ -105,7 +107,8 @@ class ProviderBookingClient
     }
 
     /**
-     * One guarded HTTP call: the host is checked now and the connection pinned to that address.
+     * One guarded HTTP call: the host is checked now and the connection pinned to that address; redirects are
+     * returned as they are, never followed.
      *
      * @param  array<string, mixed>  $options
      * @param  array<string, string>  $headers
@@ -120,6 +123,7 @@ class ProviderBookingClient
 
         $request = Http::acceptJson()
             ->asJson()
+            ->withoutRedirecting()
             ->withHeaders($headers)
             ->timeout((int) config('services.virtual_booking.timeout'));
 
@@ -193,6 +197,10 @@ class ProviderBookingClient
     {
         if ($response->successful()) {
             return $response;
+        }
+
+        if ($response->redirect()) {
+            throw new ProviderCallFailed("The provider answered a redirect (HTTP {$response->status()}); redirects are not followed.", retryable: false);
         }
 
         $retryable = $response->serverError() || in_array($response->status(), [408, 429], true);
