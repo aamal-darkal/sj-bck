@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ProviderBookingFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+/**
+ * A booking request received by one of the hosted providers. It stays "pending" until someone confirms
+ * or rejects it on the dashboard; the customer side may cancel it while it is pending or confirmed.
+ */
+#[Fillable([
+    'reference', 'provider_code', 'service_code', 'idempotency_key', 'customer_name', 'customer_email',
+    'start_date', 'end_date', 'persons', 'status',
+])]
+class ProviderBooking extends Model
+{
+    /** @use HasFactory<ProviderBookingFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'date',
+            'end_date' => 'date',
+        ];
+    }
+
+    public static function newReference(): string
+    {
+        return 'VBP-'.strtoupper(Str::random(10));
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, ['pending', 'confirmed'], true);
+    }
+
+    /**
+     * @return array{reference: string, status: string}
+     */
+    public function toApi(): array
+    {
+        return ['reference' => $this->reference, 'status' => $this->status];
+    }
+}
