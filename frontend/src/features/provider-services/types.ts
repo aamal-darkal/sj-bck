@@ -44,6 +44,7 @@ export type ProviderService = {
   estimated_duration_minutes: number | null
   avg_rating: string
   is_visible: boolean
+  bookable?: boolean
   is_in_use?: boolean
   interest_ids?: number[]
   values?: Record<string, FieldValue>

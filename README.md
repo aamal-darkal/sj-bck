@@ -87,7 +87,7 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, email verified |
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits |
 | Tourist | Home page; a banner offers to resend the email verification link; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation |
-| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system) |
+| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token, a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list |
 | Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images) |
 | Signed-in users | Notifications, with an unread count in the header |
 
@@ -284,6 +284,22 @@ Endpoints for approved providers under `/api/provider`; a provider reaches only 
 - A service with bookings, ratings or a place in tourists' plans cannot be deleted, only hidden.
 - Periods are `commitment` (appointments, classes) or `free` (breaks, holidays): weekly (0 = Saturday … 6 = Friday), a date range, or weekly within a range, with a time window. Periods of the same kind on one service may not overlap.
 
+### Booking integration settings
+
+Approved providers link their services to their own booking system.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET, PUT, DELETE | /api/provider/integration | The booking system: base URL, status path and method, optional cancel path and method, and token |
+| POST | /api/provider/integration/test | Test the connection with the saved settings |
+| GET, PUT, DELETE | /api/provider/services/{service}/booking-config | How a service is booked: create path and method (POST or PUT), request fields and extra response fields |
+
+- The status and cancel paths contain `{reference}`, replaced by the booking reference. The token is required the first time and is stored encrypted; it is never returned (`has_token` says whether one is saved), and leaving it empty keeps the saved one.
+- Base URLs pointing to private, loopback or reserved addresses are refused, except in local development (`BOOKING_ALLOW_PRIVATE_HOSTS`, on by default when `APP_ENV=local`) so the Virtual Booking Provider on 127.0.0.1 can be used.
+- Request fields are chosen from `customer_name`, `customer_email`, `customer_phone` (sent only when the tourist has a phone contact), `start_date`, `end_date` and `persons`. Answers always need `reference` and `status` as strings; up to ten extra fields (string, integer or date) can be declared.
+- The connection test sends a status request for a made-up reference: "not found" means the system was reached and the token accepted; it also reports an unreachable system, a refused token or a server error.
+- Changing the base URL while bookings are active is saved with a warning; removing the integration is refused while bookings still need it. A service can be booked once both its booking settings and the provider integration exist.
+
 ### Bookings
 
 Tourists send booking requests for services linked to a booking system; the provider accepts or rejects them in its own system, and the platform follows the status.
@@ -304,6 +320,7 @@ Tourists send booking requests for services linked to a booking system; the prov
 - Cancelling: an unconfirmed booking at any time, a confirmed one until 7 days before it starts. A booking still being sent is cancelled at once; otherwise `cancelled` is set only when the provider confirms it, and a cancellation that cannot be sent returns the booking to its previous status.
 - A plan item with an active booking cannot be edited or removed, and a plan with active bookings cannot be deleted, until the bookings are cancelled.
 - Provider tokens are stored encrypted and never returned by the API.
+- The request body holds the fields the service's booking settings ask for; the optional `customer_phone` is the tourist's primary phone contact and is left out when they have none.
 
 ### Notifications
 

@@ -9,6 +9,7 @@ import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { ProviderDashboardPage } from '../features/provider/pages/ProviderDashboardPage'
 import { ProviderBookingPage, ProviderBookingsPage } from '../features/provider-bookings/pages/ProviderBookingPages'
+import { IntegrationPage } from '../features/provider-integration/pages/IntegrationPage'
 import { EditServicePage, NewServicePage } from '../features/provider-services/pages/ServiceEditorPages'
 import { ProviderServicesPage } from '../features/provider-services/pages/ProviderServicesPage'
 import { ProviderProfilePage } from '../features/provider-profile/pages/ProviderProfilePage'
@@ -58,6 +59,7 @@ export const routes: RouteObject[] = [
               { path: 'provider/services/new', element: <NewServicePage /> },
               { path: 'provider/services/:serviceId', element: <EditServicePage /> },
               { path: 'provider/bookings', element: <ProviderBookingsPage /> },
+              { path: 'provider/integration', element: <IntegrationPage /> },
               { path: 'provider/bookings/:bookingId', element: <ProviderBookingPage /> },
             ],
           },

@@ -19,6 +19,7 @@ export function ProviderServicesPage() {
       header: 'الظهور',
       cell: (service) => (service.is_visible ? <Badge tone="success">ظاهرة</Badge> : <Badge tone="warning">مخفية</Badge>),
     },
+    { header: 'الحجز', cell: (service) => (service.bookable ? <Badge tone="success">قابلة للحجز</Badge> : <Badge>غير مربوطة</Badge>) },
     {
       header: 'الإجراءات',
       cell: (service) => (
