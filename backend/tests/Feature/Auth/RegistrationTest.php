@@ -57,6 +57,13 @@ class RegistrationTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
     }
 
+    public function test_validation_messages_are_in_arabic(): void
+    {
+        $this->postJson(route('auth.register'), [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => 'حقل البريد الإلكتروني مطلوب.']);
+    }
+
     public function test_provider_registers_with_a_pending_profile(): void
     {
         Notification::fake();
