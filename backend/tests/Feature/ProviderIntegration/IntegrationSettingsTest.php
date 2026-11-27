@@ -115,9 +115,22 @@ class IntegrationSettingsTest extends TestCase
         $this->assertSame('new-token', $token());
     }
 
+    public function test_an_integration_can_be_created_without_a_token(): void
+    {
+        Http::fake(['*' => Http::response([], 404)]);
+
+        $this->save(['auth_token' => null])
+            ->assertOk()
+            ->assertJsonPath('data.has_token', false)
+            ->assertJsonPath('data.base_url', 'https://booking.example.com/api');
+        $this->assertNull($this->provider->integration()->first()->auth_token);
+
+        $this->actingAs($this->provider->user)->postJson(route('provider.integration.test'))->assertOk()->assertJsonPath('data.ok', true);
+        $this->assertFalse(Http::recorded()->first()[0]->hasHeader('Authorization'));
+    }
+
     public function test_the_settings_are_validated(): void
     {
-        $this->save(['auth_token' => null])->assertJsonValidationErrors('auth_token');
 
         $this->save([
             'base_url' => 'ftp://booking.example.com',
