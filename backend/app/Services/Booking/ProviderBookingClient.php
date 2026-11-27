@@ -121,6 +121,10 @@ class ProviderBookingClient
         $host = (string) ($parts['host'] ?? '');
         $address = $this->guard->addressFor($host);
 
+        if ($address !== null && ! $this->guard->canPinConnections()) {
+            throw new ProviderCallFailed('Calls to booking systems need the PHP curl extension to pin the checked address; the call was refused.', retryable: false);
+        }
+
         $request = Http::acceptJson()
             ->asJson()
             ->withoutRedirecting()

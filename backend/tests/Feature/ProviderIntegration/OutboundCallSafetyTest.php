@@ -5,12 +5,14 @@ namespace Tests\Feature\ProviderIntegration;
 use App\Jobs\SendBookingToProvider;
 use App\Models\Booking;
 use App\Models\User;
+use App\Services\Booking\BookingHostGuard;
 use App\Services\Booking\ProviderBookingClient;
 use App\Services\Booking\ProviderCallFailed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Mockery;
 use Tests\Feature\Bookings\BookingTestHelpers;
 use Tests\Support\FakeHostResolver;
 use Tests\TestCase;
@@ -138,6 +140,27 @@ class OutboundCallSafetyTest extends TestCase
         $this->client()->status($booking);
         $this->assertCount(1, $this->calls);
         $this->assertNull($this->calls[0]['resolve'], 'no pin when internal hosts are allowed');
+    }
+
+    public function test_without_curl_calls_fail_closed_instead_of_going_out_unpinned(): void
+    {
+        $this->provider();
+        $guard = Mockery::mock(BookingHostGuard::class, [$this->dns])->makePartial();
+        $guard->shouldReceive('canPinConnections')->andReturn(false);
+        $this->app->instance(BookingHostGuard::class, $guard);
+        $booking = $this->booking('sending', ['attempt_count' => 0]);
+
+        SendBookingToProvider::dispatch($booking);
+        $this->assertSame('failed', $booking->fresh()->status);
+        $this->assertStringContainsString('need the PHP curl extension', $booking->fresh()->last_error);
+
+        $check = $this->client()->checkConnection($booking->service->provider->integration);
+        $this->assertFalse($check->ok);
+        $this->assertSame([], $this->calls, 'nothing was sent unpinned');
+
+        config(['services.booking.allow_private_hosts' => true]);
+        $this->client()->status($this->booking('pending'));
+        $this->assertCount(1, $this->calls, 'local development needs no pin');
     }
 
     public function test_a_name_that_does_not_resolve_is_a_retryable_failure(): void

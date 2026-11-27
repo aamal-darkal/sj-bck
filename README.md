@@ -16,7 +16,7 @@ Graduation project, Al-Sham Private University, Faculty of Informatics Engineeri
 
 ### Backend
 
-Requirements: PHP 8.3+, Composer, MySQL.
+Requirements: PHP 8.3+ with the curl extension (booking calls are refused without it, since curl is what pins each call to the checked address), Composer, MySQL.
 
 ```bash
 cd backend

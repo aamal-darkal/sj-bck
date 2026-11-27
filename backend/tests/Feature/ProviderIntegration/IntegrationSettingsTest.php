@@ -131,7 +131,6 @@ class IntegrationSettingsTest extends TestCase
 
     public function test_the_settings_are_validated(): void
     {
-
         $this->save([
             'base_url' => 'ftp://booking.example.com',
             'status_path' => '/bookings/status',
