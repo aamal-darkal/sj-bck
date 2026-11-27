@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * The provider's booking system: base URL, status and cancel paths (with {reference}), methods and token.
- * The token is required the first time; left empty later, the saved one is kept.
+ * The token is required the first time. Later, an empty token keeps the saved one; only remove_token=true removes it.
  */
 class IntegrationRequest extends FormRequest
 {
@@ -31,7 +31,8 @@ class IntegrationRequest extends FormRequest
             'status_method' => ['required', 'in:GET,POST'],
             'cancel_path' => ['nullable', ...$path],
             'cancel_method' => ['required_with:cancel_path', 'nullable', 'in:POST,PUT,PATCH,DELETE'],
-            'auth_token' => [$hasIntegration ? 'nullable' : 'required', 'string', 'max:1000'],
+            'auth_token' => [$hasIntegration ? 'nullable' : 'required', 'prohibited_if_accepted:remove_token', 'string', 'max:1000'],
+            'remove_token' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -42,6 +43,7 @@ class IntegrationRequest extends FormRequest
     {
         return [
             'status_path.regex' => 'يجب أن يحتوي المسار على {reference} مكان رقم الحجز.',
+            'auth_token.prohibited_if_accepted' => 'لا يمكن إدخال رمز جديد وإزالة الرمز في الطلب نفسه.',
             'cancel_path.regex' => 'يجب أن يحتوي المسار على {reference} مكان رقم الحجز.',
         ];
     }
@@ -74,7 +76,9 @@ class IntegrationRequest extends FormRequest
             'cancel_method' => $this->validated('cancel_method') ?? 'POST',
         ];
 
-        if (filled($this->validated('auth_token'))) {
+        if ($this->boolean('remove_token')) {
+            $settings['auth_token'] = null;
+        } elseif (filled($this->validated('auth_token'))) {
             $settings['auth_token'] = $this->validated('auth_token');
         }
 
