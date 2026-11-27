@@ -297,10 +297,10 @@ Tourists send booking requests for services linked to a booking system; the prov
 
 - Only visible services whose provider has a booking integration and whose service has booking settings can be booked; public services show this as `bookable`.
 - Statuses: `sending` → `pending` → `confirmed` or `rejected`; `cancel_requested` → `cancelled`; `failed` means the request could not be sent.
-- Sending runs in the queue: 3 attempts with increasing waits (30 s, then 2 min), then `failed`. No connection, timeouts, server errors and malformed answers are retried; other client errors fail at once. Every attempt carries the booking's `Idempotency-Key`, so a request that reached the provider but lost its answer does not create a second booking.
-- Status checks run every 5 minutes during a booking's first hour, then hourly, until a final status. When the checks fail, the booking keeps its status and checking continues.
+- Sending runs in the queue: a first attempt and 3 retries after 30 s, 2 min and 10 min, then `failed`. No connection, timeouts, server errors and malformed answers are retried; other client errors fail at once. Every attempt carries the booking's `Idempotency-Key`, so a request that reached the provider but lost its answer does not create a second booking.
+- Status checks and cancellations are retried the same way. Status checks run every 5 minutes during a booking's first hour, then hourly, until a final status. When the checks fail, the booking keeps its status and checking continues. Checking stops once the booking's end date has passed; the booking keeps its status with a note (`polling_stopped`).
 - Cancelling: an unconfirmed booking at any time, a confirmed one until 7 days before it starts. A booking still being sent is cancelled at once; otherwise `cancelled` is set only when the provider confirms it, and a cancellation that cannot be sent returns the booking to its previous status.
-- In medical and educational plans, other plan services can be booked only once the anchor service booking is confirmed. A plan item with an active booking cannot be edited or removed until the booking is cancelled.
+- In medical and educational plans, other plan services can be booked only once the anchor service booking is confirmed. A plan item with an active booking cannot be edited or removed, and a plan with active bookings cannot be deleted, until the bookings are cancelled.
 - Provider tokens are stored encrypted and never returned by the API.
 
 ### Notifications
