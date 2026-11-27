@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { AdminPlacesPage, EditPlacePage, NewPlacePage } from '../features/admin-places/pages/AdminPlacePages'
 import { CatalogLayout } from '../features/admin-catalog/pages/CatalogLayout'
 import { CategoriesPage, ComplaintReasonsPage, InterestsPage, TransportModesPage } from '../features/admin-catalog/pages/CatalogPages'
 import { EmailVerifiedPage } from '../features/auth/pages/EmailVerifiedPage'
@@ -78,6 +79,9 @@ export const routes: RouteObject[] = [
               { path: 'complaint-reasons', element: <ComplaintReasonsPage /> },
               { path: 'templates', element: <TemplatesPage /> },
               { path: 'templates/:templateId', element: <TemplateEditorPage /> },
+              { path: 'places', element: <AdminPlacesPage /> },
+              { path: 'places/new', element: <NewPlacePage /> },
+              { path: 'places/:placeId', element: <EditPlacePage /> },
             ],
           },
         ],

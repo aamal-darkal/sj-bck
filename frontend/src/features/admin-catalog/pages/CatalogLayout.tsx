@@ -8,6 +8,7 @@ const sections = [
   { to: 'transport-modes', label: 'أنماط التنقل' },
   { to: 'complaint-reasons', label: 'أسباب الشكاوى' },
   { to: 'templates', label: 'قوالب الخدمات' },
+  { to: 'places', label: 'الأماكن' },
 ]
 
 export function CatalogLayout() {

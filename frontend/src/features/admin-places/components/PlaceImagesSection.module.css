@@ -1,0 +1,22 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.thumb {
+  width: var(--image-thumb-size);
+  aspect-ratio: var(--image-thumb-aspect);
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
