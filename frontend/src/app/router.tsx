@@ -6,6 +6,8 @@ import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { ProviderRegisterPage } from '../features/provider/pages/ProviderRegisterPage'
 import { ProviderStatusPage } from '../features/provider/pages/ProviderStatusPage'
+import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvidersPage'
+import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
 import { AppLayout } from './layout/AppLayout'
 import { HomePage, NotFoundPage, ProviderHomePage } from './pages/placeholders'
 import { RequireApprovedProvider, RequireAuth, RequireGuest } from './routing/guards'
@@ -34,6 +36,14 @@ export const routes: RouteObject[] = [
             element: <RequireApprovedProvider />,
             children: [{ path: 'provider', element: <ProviderHomePage /> }],
           },
+        ],
+      },
+      {
+        path: 'admin',
+        element: <RequireAuth roles={['admin']} />,
+        children: [
+          { path: 'users', element: <AdminUsersPage /> },
+          { path: 'providers', element: <AdminProvidersPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

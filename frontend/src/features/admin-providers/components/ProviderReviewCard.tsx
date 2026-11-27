@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { errorMessage } from '../../../shared/api/ApiError'
+import { FormRootError } from '../../../shared/forms/FormRootError'
+import { Alert, Button, Card, Stack, TextAreaField } from '../../../shared/ui'
+import type { ProviderProfile } from '../../auth/types'
+import { AccountStatusBadge } from '../../provider/components/AccountStatusBadge'
+import { useApproveProvider, useRejectProviderForm } from '../hooks/useAdminProviders'
+
+function RejectForm({ providerId, onCancel }: { providerId: number; onCancel: () => void }) {
+  const { form, submit, isPending } = useRejectProviderForm(providerId)
+  const { errors } = form.formState
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <Stack gap={3}>
+        <FormRootError errors={errors} />
+        <TextAreaField label="سبب الرفض" error={errors.review_note?.message} {...form.register('review_note')} />
+        <Stack direction="row" gap={2}>
+          <Button type="submit" variant="danger" loading={isPending}>
+            تأكيد الرفض
+          </Button>
+          <Button variant="secondary" onClick={onCancel}>
+            إلغاء
+          </Button>
+        </Stack>
+      </Stack>
+    </form>
+  )
+}
+
+export function ProviderReviewCard({ provider }: { provider: ProviderProfile }) {
+  const [isRejecting, setIsRejecting] = useState(false)
+  const approval = useApproveProvider(provider.id)
+
+  return (
+    <Card>
+      <Stack gap={3}>
+        <Stack direction="row" gap={3} align="center">
+          <h2>{provider.business_name}</h2>
+          <AccountStatusBadge status={provider.account_status} />
+        </Stack>
+        <p>
+          {provider.user?.name} — {provider.user?.email}
+        </p>
+        <p>التصنيف: {provider.main_category_name ?? provider.main_category_id}</p>
+        <p>{provider.description}</p>
+        {provider.review_note && <Alert>ملاحظة المراجعة: {provider.review_note}</Alert>}
+        {approval.isError && <Alert tone="danger">{errorMessage(approval.error)}</Alert>}
+
+        {provider.account_status === 'pending' &&
+          (isRejecting ? (
+            <RejectForm providerId={provider.id} onCancel={() => setIsRejecting(false)} />
+          ) : (
+            <Stack direction="row" gap={2}>
+              <Button loading={approval.isPending} onClick={approval.approve}>
+                قبول
+              </Button>
+              <Button variant="danger" onClick={() => setIsRejecting(true)}>
+                رفض
+              </Button>
+            </Stack>
+          ))}
+      </Stack>
+    </Card>
+  )
+}
