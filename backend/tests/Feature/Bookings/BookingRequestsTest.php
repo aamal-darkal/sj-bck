@@ -228,6 +228,24 @@ class BookingRequestsTest extends TestCase
         $this->actingAs($this->tourist)->deleteJson(route('plan-items.destroy', $item))->assertOk();
     }
 
+    public function test_a_plan_with_active_bookings_cannot_be_deleted(): void
+    {
+        $service = $this->bookableService();
+        $plan = Plan::factory()->for($this->tourist)->create();
+        $item = PlanItem::factory()->for($plan)->create(['item_type' => 'service', 'place_id' => null, 'service_id' => $service->id]);
+        $this->booking('cancelled', ['service' => $service, 'plan_item_id' => $item->id]);
+        $active = $this->booking('pending', ['service' => $service, 'plan_item_id' => $item->id]);
+
+        $this->actingAs($this->tourist)->deleteJson(route('plans.destroy', $plan))
+            ->assertConflict()
+            ->assertJsonPath('message', 'لهذه الخطة حجوزات قائمة؛ ألغِ الحجوزات أولاً لحذف الخطة.');
+        $this->assertModelExists($plan);
+
+        $active->update(['status' => 'rejected']);
+        $this->actingAs($this->tourist)->deleteJson(route('plans.destroy', $plan))->assertNoContent();
+        $this->assertModelMissing($plan);
+    }
+
     public function test_public_services_say_whether_they_can_be_booked(): void
     {
         $linked = $this->bookableService();

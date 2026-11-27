@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 #[Fillable([
     'user_id', 'title', 'trip_type', 'start_date', 'duration_days', 'travellers', 'budget',
@@ -68,6 +69,16 @@ class Plan extends Model
     public function commitments(): HasMany
     {
         return $this->hasMany(PlanCommitment::class)->chaperone()->orderBy('start_at')->orderBy('id');
+    }
+
+    /**
+     * Bookings made for the plan's items.
+     *
+     * @return HasManyThrough<Booking, PlanItem, $this>
+     */
+    public function bookings(): HasManyThrough
+    {
+        return $this->hasManyThrough(Booking::class, PlanItem::class);
     }
 
     public function allowsAnchor(): bool
