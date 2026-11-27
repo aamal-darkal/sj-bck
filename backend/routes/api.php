@@ -98,6 +98,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'r
     Route::apiResource('complaint-reasons', Admin\ComplaintReasonController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('service-templates', Admin\ServiceTemplateController::class);
     Route::apiResource('places', Admin\PlaceController::class);
+    Route::post('places/{place}/images', [Admin\PlaceImageController::class, 'store'])->name('places.images.store');
+    Route::put('places/{place}/images/order', [Admin\PlaceImageController::class, 'order'])->name('places.images.order');
+    Route::put('places/{place}/main-image', [Admin\PlaceImageController::class, 'main'])->name('places.main-image.update');
+    Route::put('place-images/{place_image}', [Admin\PlaceImageController::class, 'update'])->name('place-images.update');
+    Route::delete('place-images/{place_image}', [Admin\PlaceImageController::class, 'destroy'])->name('place-images.destroy');
     Route::post('service-templates/{service_template}/fields', [Admin\TemplateFieldController::class, 'store'])
         ->name('service-templates.fields.store');
     Route::put('service-templates/{service_template}/field-order', [Admin\TemplateFieldOrderController::class, 'update'])

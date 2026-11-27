@@ -15,6 +15,20 @@ class UploadImageRequest extends FormRequest
 {
     public const GALLERY_LIMIT = 10;
 
+    /**
+     * Shared by every image upload: JPG, PNG or WebP by content, at most 2 MB, 200 to 6000 pixels.
+     *
+     * @var array<int, string>
+     */
+    public const IMAGE_RULES = [
+        'required',
+        'file',
+        'image',
+        'mimes:jpg,jpeg,png,webp',
+        'max:2048',
+        'dimensions:min_width=200,min_height=200,max_width=6000,max_height=6000',
+    ];
+
     public function authorize(): Response
     {
         return Gate::inspect('edit', $this->user()->providerProfile);
@@ -26,14 +40,7 @@ class UploadImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'image' => [
-                'required',
-                'file',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:2048',
-                'dimensions:min_width=200,min_height=200,max_width=6000,max_height=6000',
-            ],
+            'image' => self::IMAGE_RULES,
         ];
     }
 
