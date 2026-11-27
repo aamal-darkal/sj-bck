@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Plan;
+use App\Models\PlanCommitment;
 use App\Models\PlanItem;
 use App\Services\Distance\DistanceService;
 use App\Services\Distance\Stop;
@@ -15,6 +16,9 @@ use Illuminate\Support\Collection;
  *   a stay is charged for each night between check-in and check-out.
  * - Transport: each day goes from its base (the accommodation of the previous night, otherwise the trip start)
  *   through the day's stops in time order and back to the night's base; each leg costs distance × price per km.
+ * - Commitments from the anchor service are stops at its location, in time order with the items; consecutive
+ *   stops at the same location add no distance. The anchor is priced by its unit: per session for each commitment,
+ *   per day or night for each commitment day, per person for each traveller, otherwise once.
  * - The range applies ±10% to transport only, the estimated part; item prices are exact.
  */
 class CostCalculator
@@ -28,8 +32,9 @@ class CostCalculator
      */
     public function recalculate(Plan $plan): array
     {
-        $plan->loadMissing(['transportMode', 'items.place.workingHours', 'items.service.provider']);
+        $plan->loadMissing(['transportMode', 'anchorService', 'commitments.service', 'items.place.workingHours', 'items.service.provider']);
         $items = $plan->items;
+        $commitments = $plan->commitments;
         $pricePerKm = $plan->transportMode ? (float) $plan->transportMode->price_per_km : null;
         $warnings = [];
         $legsPerItem = [];
@@ -39,7 +44,7 @@ class CostCalculator
         $transportKm = 0.0;
 
         for ($day = 1; $day <= $plan->duration_days; $day++) {
-            $route = $this->route($plan, $items, $day);
+            $route = $this->route($plan, $items, $commitments, $day);
             $dayLegs = [];
 
             if (count($route) >= 2) {
@@ -47,11 +52,13 @@ class CostCalculator
 
                 foreach ($legs as $index => $leg) {
                     $toItem = $route[$index + 1]['item'];
+                    $toCommitment = $route[$index + 1]['commitment'];
                     $hasLegs = true;
                     $approximate = $approximate || $leg->isApproximate();
                     $transportKm += $leg->distanceKm;
                     $dayLegs[] = [
                         'to_item_id' => $toItem?->id,
+                        'to_commitment_id' => $toCommitment?->id,
                         'distance_km' => round($leg->distanceKm, 2),
                         'duration_minutes' => round($leg->durationMinutes),
                         'cost' => $pricePerKm === null ? null : round($leg->distanceKm * $pricePerKm, 2),
@@ -90,6 +97,13 @@ class CostCalculator
             }
         }
 
+        $anchorCost = $this->anchorCost($plan, $commitments);
+        $itemsCost += $anchorCost ?? 0;
+
+        foreach ($this->commitmentConflicts($plan, $items, $commitments) as $conflict) {
+            $warnings[] = $conflict;
+        }
+
         $transportCost = $pricePerKm === null ? null : round($transportKm * $pricePerKm, 2);
         $costMin = round($itemsCost + ($transportCost ?? 0) * (1 - self::TRANSPORT_MARGIN), 2);
         $costMax = round($itemsCost + ($transportCost ?? 0) * (1 + self::TRANSPORT_MARGIN), 2);
@@ -112,6 +126,7 @@ class CostCalculator
 
         $summary = [
             'items_cost' => round($itemsCost, 2),
+            'anchor_cost' => $anchorCost,
             'transport_km' => round($transportKm, 2),
             'transport_cost' => $transportCost,
             'cost_min' => $costMin,
@@ -144,11 +159,12 @@ class CostCalculator
         }
 
         $calculatedAt = $plan->cost_calculated_at;
-        $catalogChanged = $plan->items()
-            ->where(fn ($items) => $items
-                ->whereHas('place', fn ($place) => $place->where('updated_at', '>', $calculatedAt))
-                ->orWhereHas('service', fn ($service) => $service->where('updated_at', '>', $calculatedAt)))
-            ->exists()
+        $catalogChanged = $plan->anchorService()->where('updated_at', '>', $calculatedAt)->exists()
+            || $plan->items()
+                ->where(fn ($items) => $items
+                    ->whereHas('place', fn ($place) => $place->where('updated_at', '>', $calculatedAt))
+                    ->orWhereHas('service', fn ($service) => $service->where('updated_at', '>', $calculatedAt)))
+                ->exists()
             || $plan->transportMode()->where('updated_at', '>', $calculatedAt)->exists();
 
         if ($catalogChanged) {
@@ -163,12 +179,13 @@ class CostCalculator
     }
 
     /**
-     * The day's route: base, located stops in time order, night base.
+     * The day's route: base, located stops (items and anchor commitments) in time order, night base.
      *
      * @param  Collection<int, PlanItem>  $items
-     * @return array<int, array{stop: Stop, item: PlanItem|null}>
+     * @param  Collection<int, PlanCommitment>  $commitments
+     * @return array<int, array{stop: Stop, item: PlanItem|null, commitment: PlanCommitment|null}>
      */
-    private function route(Plan $plan, Collection $items, int $day): array
+    private function route(Plan $plan, Collection $items, Collection $commitments, int $day): array
     {
         $previousNight = $items->first(fn (PlanItem $item): bool => $item->isStay() && $item->day_no < $day && $day <= $item->end_day_no);
         $thisNight = $items->first(fn (PlanItem $item): bool => $item->isStay() && $item->day_no <= $day && $day < $item->end_day_no);
@@ -177,19 +194,99 @@ class CostCalculator
         $startBase = $this->stayStop($previousNight) ?? $startPoint;
         $endBase = $this->stayStop($thisNight) ?? $startBase;
 
-        $route = $startBase ? [['stop' => $startBase, 'item' => null]] : [];
+        $route = $startBase ? [['stop' => $startBase, 'item' => null, 'commitment' => null]] : [];
+        $stops = [];
 
         foreach ($items->where('day_no', $day)->reject(fn (PlanItem $item): bool => $item->isStay()) as $item) {
             if ($stop = $this->itemStop($item)) {
-                $route[] = ['stop' => $stop, 'item' => $item];
+                $stops[] = ['at' => substr($item->start_time, 0, 5), 'stop' => $stop, 'item' => $item, 'commitment' => null];
             }
         }
 
+        foreach ($this->commitmentsOn($plan, $commitments, $day) as $commitment) {
+            if ($commitment->service?->latitude !== null) {
+                $stops[] = ['at' => $commitment->startTime(), 'stop' => Stop::service($commitment->service), 'item' => null, 'commitment' => $commitment];
+            }
+        }
+
+        usort($stops, fn (array $a, array $b): int => $a['at'] <=> $b['at']);
+
+        foreach ($stops as $stop) {
+            unset($stop['at']);
+            $route[] = $stop;
+        }
+
         if ($endBase && count($route) > ($startBase ? 1 : 0)) {
-            $route[] = ['stop' => $endBase, 'item' => null];
+            $route[] = ['stop' => $endBase, 'item' => null, 'commitment' => null];
         }
 
         return count($route) >= 2 ? $route : [];
+    }
+
+    /**
+     * Commitments from the anchor service on a plan day.
+     *
+     * @param  Collection<int, PlanCommitment>  $commitments
+     * @return Collection<int, PlanCommitment>
+     */
+    private function commitmentsOn(Plan $plan, Collection $commitments, int $day): Collection
+    {
+        $date = $plan->dateOfDay($day)->toDateString();
+
+        return $commitments->filter(fn (PlanCommitment $commitment): bool => $commitment->start_at->toDateString() === $date);
+    }
+
+    /**
+     * @param  Collection<int, PlanCommitment>  $commitments
+     */
+    private function anchorCost(Plan $plan, Collection $commitments): ?float
+    {
+        $anchor = $plan->anchorService;
+
+        if (! $anchor || ! $plan->allowsAnchor()) {
+            return null;
+        }
+
+        $sessions = $commitments->where('source', 'service');
+        $price = (float) $anchor->price;
+
+        return round(match ($anchor->pricing_unit) {
+            'per_session' => $price * max(1, $sessions->count()),
+            'per_day', 'per_night' => $price * max(1, $sessions->map(fn (PlanCommitment $commitment): string => $commitment->start_at->toDateString())->unique()->count()),
+            'per_person' => $price * $plan->travellers,
+            default => $price,
+        }, 2);
+    }
+
+    /**
+     * Items that overlap a commitment copied from the anchor schedule (manual commitments are checked when saved).
+     *
+     * @param  Collection<int, PlanItem>  $items
+     * @param  Collection<int, PlanCommitment>  $commitments
+     * @return array<int, array{code: string, commitment_id: int, message: string}>
+     */
+    private function commitmentConflicts(Plan $plan, Collection $items, Collection $commitments): array
+    {
+        $warnings = [];
+
+        foreach ($commitments->where('source', 'service') as $commitment) {
+            $day = $commitment->dayNo($plan);
+            $clashing = $items
+                ->where('day_no', $day)
+                ->reject(fn (PlanItem $item): bool => $item->isStay())
+                ->filter(fn (PlanItem $item): bool => substr($item->start_time, 0, 5) < $commitment->endTime() && $commitment->startTime() < substr($item->end_time, 0, 5));
+
+            if ($clashing->isNotEmpty()) {
+                $names = $clashing->map(fn (PlanItem $item): string => $item->place?->name ?? $item->service?->name ?? 'وقت حر')->implode('، ');
+                $warnings[] = [
+                    'code' => 'commitment_conflict',
+                    'commitment_id' => $commitment->id,
+                    'message' => "الموعد «{$commitment->title}» في اليوم {$day} ({$commitment->startTime()}–{$commitment->endTime()}) يتداخل مع: {$names}. انقل هذه العناصر إلى وقت آخر.",
+                ];
+            }
+        }
+
+        return $warnings;
     }
 
     private function itemStop(PlanItem $item): ?Stop
