@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { DetailsInput } from './api/profileApi'
-import { contactTypes, type ContactType, type FullProfile, type ProfileContact, type WorkingHour } from './types'
+import { weeklyDaysSchema } from '../../shared/hours/weeklyHours'
+import { contactTypes, type ContactType, type FullProfile, type ProfileContact } from './types'
 
 const coordinate = z.string().trim().refine((value) => value === '' || /^-?\d{1,3}(\.\d+)?$/.test(value), 'أدخل إحداثية صحيحة.')
 
@@ -87,75 +88,7 @@ export type ContactsValues = z.infer<typeof contactsSchema>
 
 export const emptyContact: ProfileContact = { type: 'phone', value: '', is_primary: false, is_public: true }
 
-const time = z.string().regex(/^\d{2}:\d{2}$/, 'أدخل وقتاً صحيحاً.')
-
-/** One entry per weekday (0 = Saturday … 6 = Friday); an open day has one or two shifts. */
-export const hoursSchema = z
-  .object({
-    days: z.array(
-      z.object({
-        open: z.boolean(),
-        shifts: z.array(z.object({ opens_at: time, closes_at: time })).max(2),
-      }),
-    ),
-  })
-  .superRefine(({ days }, context) => {
-    days.forEach((day, dayIndex) => {
-      if (!day.open) {
-        return
-      }
-
-      day.shifts.forEach((shift, shiftIndex) => {
-        if (shift.closes_at <= shift.opens_at) {
-          context.addIssue({
-            code: 'custom',
-            path: ['days', dayIndex, 'shifts', shiftIndex, 'closes_at'],
-            message: 'يجب أن يكون وقت الإغلاق بعد وقت الفتح.',
-          })
-        }
-      })
-
-      const [first, second] = day.shifts
-
-      if (first && second && first.opens_at < second.closes_at && second.opens_at < first.closes_at) {
-        context.addIssue({
-          code: 'custom',
-          path: ['days', dayIndex, 'shifts', 1, 'opens_at'],
-          message: 'تتداخل الفترتان في اليوم نفسه.',
-        })
-      }
-    })
-  })
+/** Weekly hours live under "days"; the rules and conversions are shared with public places. */
+export const hoursSchema = z.object({ days: weeklyDaysSchema })
 
 export type HoursValues = z.infer<typeof hoursSchema>
-
-export function hoursToValues(hours: WorkingHour[]): HoursValues {
-  return {
-    days: Array.from({ length: 7 }, (_, day) => {
-      const shifts = hours
-        .filter((hour) => hour.day_of_week === day)
-        .map(({ opens_at, closes_at }) => ({ opens_at, closes_at }))
-
-      return { open: shifts.length > 0, shifts: shifts.length > 0 ? shifts : [{ opens_at: '09:00', closes_at: '17:00' }] }
-    }),
-  }
-}
-
-/** The request's hour list, and for each of its rows the form path it came from (to place server errors). */
-export function valuesToHours(values: HoursValues): { hours: WorkingHour[]; paths: string[] } {
-  const hours: WorkingHour[] = []
-  const paths: string[] = []
-
-  values.days.forEach((day, dayIndex) => {
-    if (!day.open) {
-      return
-    }
-
-    day.shifts.forEach((shift, shiftIndex) => {
-      hours.push({ day_of_week: dayIndex, ...shift })
-      paths.push(`days.${dayIndex}.shifts.${shiftIndex}`)
-    })
-  })
-
-  return { hours, paths }
-}

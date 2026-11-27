@@ -4,6 +4,7 @@ import { useForm, type DefaultValues, type FieldValues, type Path } from 'react-
 import type { z } from 'zod'
 import { ApiError, isApiError } from '../../../shared/api/ApiError'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
+import { daysToHours, hoursErrorPath, hoursToDays } from '../../../shared/hours/weeklyHours'
 import { authKeys } from '../../auth/hooks/authKeys'
 import { profileApi } from '../api/profileApi'
 import {
@@ -11,9 +12,7 @@ import {
   detailsSchema,
   detailsToInput,
   hoursSchema,
-  hoursToValues,
   profileToDetails,
-  valuesToHours,
   type ContactsValues,
   type DetailsValues,
   type HoursValues,
@@ -95,19 +94,13 @@ export function useContactsForm(profile: FullProfile) {
 
 /** Server errors on "hours.N.field" go back to the day and shift that produced row N. */
 export function useHoursForm(profile: FullProfile) {
-  return useSectionForm<HoursValues, ReturnType<typeof valuesToHours>['hours']>(
+  return useSectionForm<HoursValues, ReturnType<typeof daysToHours>['hours']>(
     hoursSchema,
-    hoursToValues(profile.working_hours),
+    { days: hoursToDays(profile.working_hours) },
     (values) => {
-      const { hours, paths } = valuesToHours(values)
+      const { hours, paths } = daysToHours(values.days)
 
-      return {
-        variables: hours,
-        mapField: (field) => {
-          const [, row, name] = field.split('.')
-          return paths[Number(row)] && name ? (`${paths[Number(row)]}.${name}` as Path<HoursValues>) : 'root.server'
-        },
-      }
+      return { variables: hours, mapField: (field) => (hoursErrorPath(field, paths) ?? 'root.server') as Path<HoursValues> }
     },
     profileApi.updateHours,
   )

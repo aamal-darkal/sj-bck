@@ -17,8 +17,7 @@ export const periodKindLabels: Record<PeriodKind, string> = {
   free: 'استراحة أو عطلة',
 }
 
-/** Same numbering as the backend: 0 = Saturday … 6 = Friday. */
-export const weekdayLabels = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
+export { weekdayLabels } from '../../shared/utils/weekdays'
 
 export type ServicePeriod = {
   id: number
