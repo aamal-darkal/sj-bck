@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Button, Card, Page, QueryState, Stack } from '../../../shared/ui'
 import { IntegrationForm } from '../components/IntegrationForm'
-import { useDeleteIntegration, useIntegration, useTestConnection } from '../hooks/useIntegration'
+import { useDeleteIntegration, useIntegration, useTestConnection, type SaveNotice } from '../hooks/useIntegration'
 
 export function IntegrationPage() {
   const integration = useIntegration()
   const test = useTestConnection()
   const remove = useDeleteIntegration()
   const saved = integration.data ?? null
-  const [notice, setNotice] = useState<{ warning: string | null } | null>(null)
+  const [notice, setNotice] = useState<SaveNotice | null>(null)
 
   return (
     <Page title="ربط الحجز">
@@ -18,9 +18,9 @@ export function IntegrationPage() {
         <QueryState isPending={integration.isPending} error={integration.error}>
           <Card>
             <Stack gap={3}>
-              {notice && <Alert tone="success">تم حفظ إعدادات ربط الحجز.</Alert>}
+              {notice && <Alert tone="success">{notice.message}</Alert>}
               {notice?.warning && <Alert tone="warning">{notice.warning}</Alert>}
-              <IntegrationForm key={saved?.updated_at ?? 'new'} integration={saved} onSaved={(warning) => setNotice({ warning })} />
+              <IntegrationForm key={saved?.updated_at ?? 'new'} integration={saved} onSaved={setNotice} />
             </Stack>
           </Card>
           {saved && (

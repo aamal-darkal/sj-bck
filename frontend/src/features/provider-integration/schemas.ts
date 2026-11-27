@@ -8,8 +8,8 @@ const referencePath = z
   .refine((value) => value.startsWith('/'), 'يبدأ المسار بـ /.')
   .refine((value) => value.includes('{reference}'), 'يجب أن يحتوي المسار على {reference} مكان رقم الحجز.')
 
-/** The token is required only while none is saved; left empty later, the saved one is kept. */
-export function buildIntegrationSchema(hasToken: boolean) {
+/** The token is required only when the integration is first saved; left empty later, the saved one is kept. */
+export function buildIntegrationSchema(isNew: boolean) {
   return z.object({
     base_url: z
       .string()
@@ -19,7 +19,7 @@ export function buildIntegrationSchema(hasToken: boolean) {
     status_method: z.enum(statusMethods),
     cancel_path: z.union([z.literal(''), referencePath]),
     cancel_method: z.enum(cancelMethods),
-    auth_token: hasToken ? z.string() : z.string().trim().min(1, 'أدخل رمز المصادقة.'),
+    auth_token: isNew ? z.string().trim().min(1, 'أدخل رمز المصادقة.') : z.string(),
   })
 }
 
@@ -33,6 +33,19 @@ export function integrationToValues(integration: Integration | null): Integratio
     cancel_path: integration?.cancel_path ?? '',
     cancel_method: integration?.cancel_method ?? 'POST',
     auth_token: '',
+  }
+}
+
+/** The saved settings sent back with remove_token, so only the token changes. */
+export function removeTokenInput(integration: Integration): IntegrationInput {
+  return {
+    base_url: integration.base_url,
+    status_path: integration.status_path,
+    status_method: integration.status_method,
+    cancel_path: integration.cancel_path,
+    cancel_method: integration.cancel_method,
+    auth_token: null,
+    remove_token: true,
   }
 }
 

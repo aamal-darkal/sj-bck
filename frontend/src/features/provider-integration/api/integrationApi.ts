@@ -2,7 +2,8 @@ import { api } from '../../../shared/api/client'
 import type { Resource } from '../../../shared/api/types'
 import type { BookingConfig, ConnectionResult, Integration } from '../types'
 
-export type IntegrationInput = Omit<Integration, 'has_token' | 'updated_at'> & { auth_token: string | null }
+/** An empty auth_token keeps the saved one; only remove_token: true removes it. */
+export type IntegrationInput = Omit<Integration, 'has_token' | 'updated_at'> & { auth_token: string | null; remove_token?: boolean }
 
 export const integrationApi = {
   async get(): Promise<Integration | null> {

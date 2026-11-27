@@ -1,17 +1,21 @@
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Button, SelectField, Stack, TextField } from '../../../shared/ui'
-import { useIntegrationForm } from '../hooks/useIntegration'
+import { useIntegrationForm, type SaveNotice } from '../hooks/useIntegration'
 import { cancelMethods, statusMethods, type Integration } from '../types'
+import { TokenField } from './TokenField'
 
 const options = (values: readonly string[]) => values.map((value) => ({ value, label: value }))
 
 type IntegrationFormProps = {
   integration: Integration | null
-  onSaved: (warning: string | null) => void
+  onSaved: (notice: SaveNotice) => void
 }
 
 export function IntegrationForm({ integration, onSaved }: IntegrationFormProps) {
-  const { form, submit, isPending } = useIntegrationForm(integration, onSaved)
+  const { form, submit, isPending, showsTokenField, editToken, cancelTokenEdit, removeToken, isRemovingToken, removeTokenError } = useIntegrationForm(
+    integration,
+    onSaved,
+  )
   const { errors } = form.formState
 
   return (
@@ -34,14 +38,17 @@ export function IntegrationForm({ integration, onSaved }: IntegrationFormProps) 
           <TextField label="مسار الإلغاء (اختياري)" dir="ltr" hint="اتركه فارغاً إن كان الإلغاء لا يتم عبر المنصة." error={errors.cancel_path?.message} {...form.register('cancel_path')} />
           <SelectField label="طريقة الإلغاء" options={options(cancelMethods)} {...form.register('cancel_method')} />
         </Stack>
-        <TextField
-          label="رمز المصادقة"
-          type="password"
-          autoComplete="off"
-          dir="ltr"
-          hint={integration?.has_token ? 'محفوظ. اتركه فارغاً للإبقاء عليه، أو أدخل رمزاً جديداً لاستبداله.' : 'يُرسل في ترويسة Authorization: Bearer، ويُحفظ مشفّراً ولا يُعرض مجدداً.'}
+        <TokenField
+          hasToken={integration?.has_token ?? false}
+          isNew={integration === null}
+          showsField={showsTokenField}
           error={errors.auth_token?.message}
-          {...form.register('auth_token')}
+          input={form.register('auth_token')}
+          onEdit={editToken}
+          onCancelEdit={cancelTokenEdit}
+          onRemove={removeToken}
+          isRemoving={isRemovingToken}
+          removeError={removeTokenError}
         />
         <Button type="submit" loading={isPending}>
           حفظ
