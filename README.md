@@ -65,7 +65,7 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | --- | --- |
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, email verified |
 | Tourist | Home page; a banner offers to resend the email verification link |
-| Provider | Review status page (under review, rejected with the admin's note, or approved); once approved, a dashboard listing the service templates they can use |
+| Provider | Review status page (under review, rejected with the admin's note, or approved); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods |
 | Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, and service templates with an editor for their fields and field order) |
 | Signed-in users | Notifications, with an unread count in the header |
 
