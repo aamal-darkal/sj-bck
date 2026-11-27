@@ -52,6 +52,15 @@ class BookingHostGuard
     }
 
     /**
+     * Pinning a connection to the checked address needs curl (CURLOPT_RESOLVE). Without it Guzzle would fall back
+     * to its stream handler, which ignores the pin, so calls are refused instead.
+     */
+    public function canPinConnections(): bool
+    {
+        return extension_loaded('curl') && defined('CURLOPT_RESOLVE');
+    }
+
+    /**
      * Private, loopback, link-local (169.254.0.0/16, fe80::/10) and other reserved ranges.
      */
     public static function isInternalAddress(string $address): bool
