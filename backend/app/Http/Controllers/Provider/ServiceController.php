@@ -98,6 +98,11 @@ class ServiceController extends Controller
     {
         $service->setAttribute('is_in_use', $service->isInUse());
 
-        return $service->load(['template.fields', 'fieldValues', 'interests']);
+        return $service->load([
+            'template.fields',
+            'fieldValues',
+            'interests',
+            'periods' => fn ($query) => $query->orderBy('kind')->orderBy('day_of_week')->orderBy('start_date')->orderBy('start_time'),
+        ]);
     }
 }

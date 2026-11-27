@@ -59,6 +59,9 @@ Route::prefix('provider')->name('provider.')
         Route::apiResource('services', Provider\ServiceController::class);
         Route::patch('services/{service}/visibility', [Provider\ServiceVisibilityController::class, 'update'])
             ->name('services.visibility.update');
+        Route::apiResource('services.periods', Provider\ServicePeriodController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->shallow();
     });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'role:admin'])->group(function () {
