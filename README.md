@@ -69,6 +69,33 @@ Admin-only endpoints under `/api/admin`:
 
 - Blocking a user signs them out of every device. Admin accounts cannot be blocked.
 
+### Catalog
+
+Public endpoints (no login needed):
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/categories | Categories with their trip types and sub-categories |
+| GET | /api/interests | Active interests with their questions |
+| GET | /api/transport-modes | Transport modes with the estimated price per km |
+| GET | /api/governorates | Governorates with coordinates |
+| GET | /api/complaint-reasons | Reasons available in the complaint form |
+
+Admin endpoints under `/api/admin`:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST, PUT, DELETE | /api/admin/categories | Manage categories and the trip types they serve |
+| POST | /api/admin/categories/{category}/sub-categories | Add a sub-category |
+| PUT, DELETE | /api/admin/sub-categories/{id} | Rename or delete a sub-category |
+| GET, POST, PUT | /api/admin/interests | List all interests (including inactive), create and edit them |
+| POST, PUT, DELETE | /api/admin/transport-modes | Manage transport modes and their price per km |
+| POST, PUT, DELETE | /api/admin/complaint-reasons | Manage complaint reasons |
+
+- A category marks which trip types it serves (tourism, medical, educational); in medical and educational trips it can be the anchor chosen first when planning.
+- Records still in use cannot be deleted: categories and sub-categories used by providers or service templates, transport modes used by plans, and complaint reasons used by complaints.
+- Interests are deactivated instead of deleted, so saved answers are kept.
+
 ### Notifications
 
 Notifications are stored in the database and also sent by email.
