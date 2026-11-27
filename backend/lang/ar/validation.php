@@ -193,6 +193,11 @@ return [
         'trip_types' => 'أنواع الرحلات',
         'trip_types.*.trip_type' => 'نوع الرحلة',
         'trip_types.*.is_anchor' => 'التصنيف المحوري',
+        'short_name' => 'الاسم المختصر',
+        'question_text' => 'نص السؤال',
+        'is_active' => 'التفعيل',
+        'price_per_km' => 'سعر الكيلومتر',
+        'label' => 'السبب',
     ],
 
 ];
