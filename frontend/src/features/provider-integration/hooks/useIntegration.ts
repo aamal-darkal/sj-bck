@@ -8,7 +8,7 @@ import { integrationApi } from '../api/integrationApi'
 import {
   bookingConfigSchema,
   bookingConfigToValues,
-  buildIntegrationSchema,
+  integrationSchema,
   integrationToValues,
   removeTokenInput,
   valuesToIntegrationInput,
@@ -35,7 +35,7 @@ export function useIntegrationForm(integration: Integration | null, onSaved: (no
   const queryClient = useQueryClient()
   const [isEditingToken, setIsEditingToken] = useState(false)
   const form = useForm<IntegrationValues>({
-    resolver: zodResolver(buildIntegrationSchema(integration === null)),
+    resolver: zodResolver(integrationSchema),
     defaultValues: integrationToValues(integration),
   })
   const store = async (saved: Integration) => {

@@ -51,15 +51,19 @@ export function TokenField({ hasToken, isNew, showsField, error, input, onEdit, 
             </Button>
           </Stack>
         )}
-        {!hasToken && !isNew && <p>لا يوجد رمز محفوظ؛ تُرسل الطلبات دون ترويسة Authorization.</p>}
+        {!hasToken && !isNew && (
+          <Alert tone="warning">
+            لا يوجد رمز مصادقة محفوظ، لذلك تُرسل المنصة طلبات الحجز دون مصادقة. أضف رمزاً إن كان نظامك يطلبه، وشغّل «اختبار الاتصال» للتأكد من أنه يقبل الطلبات.
+          </Alert>
+        )}
         {showsField && (
           <Stack direction="row" gap={2} align="end">
             <TextField
-              label={hasToken ? 'رمز جديد' : 'الرمز'}
+              label={hasToken ? 'رمز جديد' : 'الرمز (اختياري)'}
               type="password"
               autoComplete="off"
               dir="ltr"
-              hint={hasToken ? 'يحلّ محل الرمز المحفوظ عند الحفظ.' : 'يُرسل في ترويسة Authorization: Bearer، ويُحفظ مشفّراً ولا يُعرض مجدداً.'}
+              hint={hasToken ? 'يحلّ محل الرمز المحفوظ عند الحفظ.' : 'يُرسل في ترويسة Authorization: Bearer، ويُحفظ مشفّراً ولا يُعرض مجدداً. اتركه فارغاً إن كان نظامك لا يطلب مصادقة.'}
               error={error}
               {...input}
             />
