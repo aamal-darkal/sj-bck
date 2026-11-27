@@ -10,6 +10,7 @@ import { ProviderRegisterPage } from '../features/provider/pages/ProviderRegiste
 import { ProviderStatusPage } from '../features/provider/pages/ProviderStatusPage'
 import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvidersPage'
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
+import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { AppLayout } from './layout/AppLayout'
 import { HomePage, NotFoundPage, ProviderHomePage } from './pages/placeholders'
 import { RequireApprovedProvider, RequireAuth, RequireGuest } from './routing/guards'
@@ -39,6 +40,10 @@ export const routes: RouteObject[] = [
             children: [{ path: 'provider', element: <ProviderHomePage /> }],
           },
         ],
+      },
+      {
+        element: <RequireAuth />,
+        children: [{ path: 'notifications', element: <NotificationsPage /> }],
       },
       {
         path: 'admin',

@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router'
 import { VerifyEmailBanner } from '../../features/auth/components/VerifyEmailBanner'
 import { useAuth } from '../../features/auth/hooks/AuthContext'
 import { useLogout } from '../../features/auth/hooks/useLogout'
+import { NotificationBell } from '../../features/notifications/components/NotificationBell'
 import type { Role } from '../../features/auth/types'
 import { Button } from '../../shared/ui'
 import styles from './AppLayout.module.css'
@@ -36,6 +37,7 @@ export function AppLayout() {
                   {item.label}
                 </NavLink>
               ))}
+              <NotificationBell className={styles.link} />
               <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
                 تسجيل الخروج
               </Button>
