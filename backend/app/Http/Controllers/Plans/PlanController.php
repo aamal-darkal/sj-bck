@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Plans\PlanRequest;
 use App\Http\Resources\PlanResource;
 use App\Models\Plan;
+use App\Services\CostCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -32,21 +33,21 @@ class PlanController extends Controller
     {
         $plan = $request->user()->plans()->create($request->validated());
 
-        return PlanResource::make(self::loadDetails($plan))->response()->setStatusCode(201);
+        return self::detailed($plan)->response()->setStatusCode(201);
     }
 
     public function show(Plan $plan): PlanResource
     {
         Gate::authorize('manage', $plan);
 
-        return PlanResource::make(self::loadDetails($plan));
+        return self::detailed($plan);
     }
 
     public function update(PlanRequest $request, Plan $plan): PlanResource
     {
         $plan->update($request->validated());
 
-        return PlanResource::make(self::loadDetails($plan));
+        return self::detailed($plan);
     }
 
     public function destroy(Plan $plan): Response
@@ -58,8 +59,15 @@ class PlanController extends Controller
         return response()->noContent();
     }
 
-    public static function loadDetails(Plan $plan): Plan
+    /**
+     * The plan with its items and a freshly calculated cost summary.
+     */
+    public static function detailed(Plan $plan): PlanResource
     {
-        return $plan->load(['transportMode', 'items.place', 'items.service.provider']);
+        $plan->resequenceItems();
+        $plan = $plan->fresh(['transportMode', 'items.place.workingHours', 'items.service.provider']);
+        $cost = app(CostCalculator::class)->recalculate($plan);
+
+        return PlanResource::make($plan->fresh(['transportMode', 'items.place', 'items.service.provider']))->withCost($cost);
     }
 }

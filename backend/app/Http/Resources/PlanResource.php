@@ -12,6 +12,21 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PlanResource extends JsonResource
 {
     /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $cost = null;
+
+    /**
+     * @param  array<string, mixed>  $cost  the summary from the cost calculator
+     */
+    public function withCost(array $cost): static
+    {
+        $this->cost = $cost;
+
+        return $this;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -35,6 +50,7 @@ class PlanResource extends JsonResource
             'cost_min' => $this->cost_min,
             'cost_max' => $this->cost_max,
             'items' => PlanItemResource::collection($this->whenLoaded('items')),
+            'cost' => $this->when($this->cost !== null, fn () => $this->cost),
         ];
     }
 }
