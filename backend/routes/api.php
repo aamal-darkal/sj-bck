@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\TokenController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Catalog;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Provider;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->name('auth.')->group(function () {
@@ -50,6 +51,12 @@ Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctu
     Route::patch('{notification}/read', [NotificationController::class, 'update'])->name('read');
     Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
 });
+
+Route::prefix('provider')->name('provider.')
+    ->middleware(['auth:sanctum', 'active', 'role:provider', 'provider.approved'])
+    ->group(function () {
+        Route::get('service-templates', [Provider\ServiceTemplateController::class, 'index'])->name('service-templates.index');
+    });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'role:admin'])->group(function () {
     Route::get('users', [UserController::class, 'index'])->name('users.index');
