@@ -40,6 +40,7 @@ export type Booking = {
   persons: number
   quoted_price: string
   external_reference: string | null
+  polling_stopped?: boolean
   can_cancel: boolean
   cancel_blocked_reason: string | null
   customer?: { name: string; email: string }

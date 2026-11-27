@@ -45,6 +45,9 @@ export function BookingPage() {
         {data && (
           <>
             {cancel.isError && <Alert tone="danger">{errorMessage(cancel.error)}</Alert>}
+            {data.polling_stopped && (
+              <Alert tone="warning">انتهى تاريخ الحجز دون ردّ نهائي من المزوّد، فتوقفت المنصة عن متابعة حالته. تواصل مع المزوّد مباشرة لمعرفة النتيجة.</Alert>
+            )}
             {data.status === 'failed' && <Alert tone="danger">تعذّر إرسال الطلب إلى المزوّد بعد عدة محاولات. يمكنك إرسال طلب جديد.</Alert>}
             <BookingDetails booking={data} />
             {data.can_cancel ? (

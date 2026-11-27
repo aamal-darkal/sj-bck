@@ -86,6 +86,22 @@ describe('my bookings', () => {
     expect(screen.queryByRole('button', { name: 'إلغاء الحجز' })).not.toBeInTheDocument()
   })
 
+  it('tells the tourist when status checks stopped after the booking ended', async () => {
+    mockApi([{ url: '/bookings/5', body: { data: { ...booking, polling_stopped: true } } }])
+    renderRoutes(routes, { path: '/bookings/5', auth })
+
+    expect(await screen.findByText(/فتوقفت المنصة عن متابعة حالته/)).toBeInTheDocument()
+    expect(screen.getByText('بانتظار تأكيد المزوّد')).toBeInTheDocument()
+  })
+
+  it('does not warn while status checks continue', async () => {
+    mockApi([{ url: '/bookings/5', body: { data: { ...booking, polling_stopped: false } } }])
+    renderRoutes(routes, { path: '/bookings/5', auth })
+
+    expect(await screen.findByText('VBP-123')).toBeInTheDocument()
+    expect(screen.queryByText(/فتوقفت المنصة عن متابعة حالته/)).not.toBeInTheDocument()
+  })
+
   it('tells the tourist when sending failed', async () => {
     mockApi([{ url: '/bookings/5', body: { data: { ...booking, status: 'failed', external_reference: null, can_cancel: false, cancel_blocked_reason: 'لا يمكن إلغاء هذا الحجز.' } } }])
     renderRoutes(routes, { path: '/bookings/5', auth })
