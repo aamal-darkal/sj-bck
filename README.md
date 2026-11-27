@@ -9,7 +9,7 @@ Graduation project, Al-Sham Private University, Faculty of Informatics Engineeri
 | Folder | Description | Stack |
 | --- | --- | --- |
 | backend/ | REST API, database, booking integration | PHP, Laravel, MySQL |
-| frontend/ | Responsive web app, Arabic RTL | React, TypeScript |
+| frontend/ | Responsive web app, Arabic RTL | React, TypeScript, Vite |
 
 ## Getting started
 
@@ -35,7 +35,41 @@ Seeded accounts use the password `password`. The admin account is `admin@smartjo
 
 In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`.
 
+### Frontend
+
+Requirements: Node.js 22+. Start the backend first; the dev server forwards `/api` to http://localhost:8000.
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+# VITE_THEME=a or b picks the visual theme
+npm run dev
+```
+
+The app runs at http://localhost:5173 (set the backend's `FRONTEND_URL` to this address so email links open the app).
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the tests |
+| `npm run build` | Type-check and build for production into `dist/` |
+| `npm run lint` | Lint the code |
+
+The code is organised by feature in `src/features/` (each with its `api/`, `hooks/`, `components/` and `pages/`), with shared code in `src/shared/` and routing in `src/app/`. All colors, fonts, sizes, radii and spacing are CSS variables in `src/shared/theme/tokens.css`, with one block per theme.
+
 ## Features
+
+### Web app pages
+
+| Who | Pages |
+| --- | --- |
+| Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, email verified |
+| Tourist | Home page; a banner offers to resend the email verification link |
+| Provider | Review status page (under review, rejected with the admin's note, or approved) |
+| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons) |
+| Signed-in users | Notifications, with an unread count in the header |
+
+Pages are protected by role: guests are sent to the login page, and providers whose account is not yet approved only reach their review status page.
 
 ### Authentication
 
