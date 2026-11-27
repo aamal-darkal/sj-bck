@@ -1,0 +1,131 @@
+import { z } from 'zod'
+import type { ServiceTemplate, TemplateField } from '../templates/types'
+import type { ServiceInput } from './api/providerServicesApi'
+import { pricingUnits, type FieldValue, type ProviderService } from './types'
+
+/** Form values: inputs hold strings, checkboxes hold booleans; values are keyed by field key. */
+export type ServiceFormValues = {
+  name: string
+  price: string
+  pricing_unit: string
+  latitude: string
+  longitude: string
+  estimated_duration_minutes: string
+  interest_ids: string[]
+  values: Record<string, string | boolean>
+}
+
+const decimal = /^\d+(\.\d{1,2})?$/
+const coordinate = /^-?\d{1,3}(\.\d+)?$/
+
+function isUrl(value: string): boolean {
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** One Zod rule per template field, matching the backend's checks for its data type. */
+function fieldRule(field: TemplateField): z.ZodType<string | boolean> {
+  if (field.data_type === 'boolean') {
+    return z.boolean()
+  }
+
+  const required = `حقل ${field.label} مطلوب.`
+  const checks: Record<string, [(value: string) => boolean, string]> = {
+    number: [(value) => !Number.isNaN(Number(value)), `يجب أن يكون ${field.label} رقماً.`],
+    date: [(value) => /^\d{4}-\d{2}-\d{2}$/.test(value), `يجب أن يكون ${field.label} تاريخاً صحيحاً.`],
+    time: [(value) => /^\d{2}:\d{2}$/.test(value), `يجب أن يكون ${field.label} وقتاً صحيحاً.`],
+    url: [isUrl, `يجب أن يكون ${field.label} رابطاً صحيحاً.`],
+    select: [(value) => (field.options ?? []).includes(value), `اختر قيمة صحيحة لـ ${field.label}.`],
+    text: [(value) => value.length <= 2000, `يجب ألا يتجاوز ${field.label} 2000 حرف.`],
+  }
+  const [isValid, message] = checks[field.data_type]
+
+  return z
+    .string()
+    .trim()
+    .refine((value) => !field.is_required || value !== '', required)
+    .refine((value) => value === '' || isValid(value), message)
+}
+
+export function buildServiceSchema(template: ServiceTemplate) {
+  const locationMessage = 'الموقع مطلوب لهذه الخدمة.'
+
+  return z
+    .object({
+      name: z.string().trim().min(1, 'حقل اسم الخدمة مطلوب.').max(255),
+      price: z.string().trim().regex(decimal, 'أدخل سعراً صحيحاً بمنزلتين عشريتين على الأكثر.'),
+      pricing_unit: z.enum(pricingUnits, 'يرجى اختيار وحدة التسعير.'),
+      latitude: z.string().trim().refine((value) => value === '' || coordinate.test(value), 'أدخل خط عرض صحيحاً.'),
+      longitude: z.string().trim().refine((value) => value === '' || coordinate.test(value), 'أدخل خط طول صحيحاً.'),
+      estimated_duration_minutes: z.string().trim().refine((value) => value === '' || /^\d+$/.test(value), 'أدخل عدد دقائق صحيحاً.'),
+      interest_ids: z.array(z.string()),
+      values: z.object(Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, fieldRule(field)]))),
+    })
+    .superRefine((values, context) => {
+      if (!template.requires_location) {
+        return
+      }
+
+      for (const key of ['latitude', 'longitude'] as const) {
+        if (values[key] === '') {
+          context.addIssue({ code: 'custom', path: [key], message: locationMessage })
+        }
+      }
+    })
+}
+
+function toFormValue(field: TemplateField, value: FieldValue | undefined): string | boolean {
+  if (field.data_type === 'boolean') {
+    return value === true
+  }
+
+  return value === null || value === undefined ? '' : String(value)
+}
+
+export function serviceToFormValues(
+  template: ServiceTemplate,
+  service: ProviderService | null,
+  defaultLocation: { latitude: string | null; longitude: string | null },
+): ServiceFormValues {
+  return {
+    name: service?.name ?? '',
+    price: service?.price ?? '',
+    pricing_unit: service?.pricing_unit ?? '',
+    latitude: service?.latitude ?? defaultLocation.latitude ?? '',
+    longitude: service?.longitude ?? defaultLocation.longitude ?? '',
+    estimated_duration_minutes: service?.estimated_duration_minutes?.toString() ?? '',
+    interest_ids: (service?.interest_ids ?? []).map(String),
+    values: Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, toFormValue(field, service?.values?.[field.field_key])])),
+  }
+}
+
+function toFieldValue(field: TemplateField, value: string | boolean | undefined): FieldValue {
+  if (typeof value === 'boolean') {
+    return value
+  }
+
+  if (value === undefined || value.trim() === '') {
+    return null
+  }
+
+  return field.data_type === 'number' ? Number(value) : value.trim()
+}
+
+const optionalNumber = (value: string): number | null => (value.trim() === '' ? null : Number(value))
+
+export function formValuesToInput(template: ServiceTemplate, values: ServiceFormValues): ServiceInput {
+  return {
+    name: values.name.trim(),
+    price: Number(values.price),
+    pricing_unit: values.pricing_unit as ServiceInput['pricing_unit'],
+    latitude: optionalNumber(values.latitude),
+    longitude: optionalNumber(values.longitude),
+    estimated_duration_minutes: optionalNumber(values.estimated_duration_minutes),
+    interest_ids: values.interest_ids.map(Number),
+    values: Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, toFieldValue(field, values.values[field.field_key])])),
+  }
+}

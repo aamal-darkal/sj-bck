@@ -11,7 +11,10 @@ type NavItem = { to: string; label: string }
 
 const navByRole: Record<Role, NavItem[]> = {
   tourist: [{ to: '/', label: 'الرئيسية' }],
-  provider: [{ to: '/provider', label: 'لوحة المزود' }],
+  provider: [
+    { to: '/provider', label: 'لوحة المزود' },
+    { to: '/provider/services', label: 'خدماتي' },
+  ],
   admin: [
     { to: '/admin/users', label: 'المستخدمون' },
     { to: '/admin/providers', label: 'المزودون' },
