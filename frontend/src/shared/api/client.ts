@@ -83,7 +83,9 @@ export function toApiError(error: unknown): ApiError {
     return new ApiError(statusMessages[422], status, fieldErrors, data)
   }
 
-  const serverMessage = serverExplainedStatuses.includes(status) ? data?.message : undefined
+  // A 429 with a reason comes from our own limiters, whose message is Arabic; the framework's default one is English.
+  const explainsItself = serverExplainedStatuses.includes(status) || (status === 429 && Boolean(data?.reason))
+  const serverMessage = explainsItself ? data?.message : undefined
   const message = serverMessage || statusMessages[status] || 'حدث خطأ في الخادم. يرجى المحاولة لاحقاً.'
 
   return new ApiError(message, status, {}, data)

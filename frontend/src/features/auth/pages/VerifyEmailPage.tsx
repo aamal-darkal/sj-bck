@@ -6,7 +6,7 @@ import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Alert, Button, Card, Page, Stack, TextField } from '../../../shared/ui'
 import { useAuth } from '../hooks/AuthContext'
 import { useLogout } from '../hooks/useLogout'
-import { useChangeEmailForm, useVerifyEmail, verificationErrorMessage } from '../hooks/useVerifyEmail'
+import { useChangeEmailForm, useVerifyEmail } from '../hooks/useVerifyEmail'
 
 export function VerifyEmailPage() {
   const { user } = useAuth()
@@ -36,7 +36,7 @@ export function VerifyEmailPage() {
             {isStillUnverified && <Alert tone="warning">لم يُؤكَّد بريدك بعد. افتح الرابط المرسل إليك، أو اطلب رابطاً جديداً.</Alert>}
             {check.isError && <Alert tone="danger">{errorMessage(check.error)}</Alert>}
             {resend.isSuccess && <Alert tone="success">{resend.data}</Alert>}
-            {resend.isError && <Alert tone="danger">{verificationErrorMessage(resend.error)}</Alert>}
+            {resend.isError && <Alert tone="danger">{errorMessage(resend.error)}</Alert>}
             {changeEmail.changedMessage && !isChangingEmail && <Alert tone="success">{changeEmail.changedMessage}</Alert>}
             <Stack direction="row" gap={3}>
               <Button loading={check.isPending} onClick={() => check.mutate()}>

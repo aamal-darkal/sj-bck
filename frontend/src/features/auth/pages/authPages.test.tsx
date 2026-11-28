@@ -161,4 +161,24 @@ describe('auth pages', () => {
 
     expect(await screen.findByText('صفحة التأكيد')).toBeInTheDocument()
   })
+
+  it('shows the registration rate-limit message from the server', async () => {
+    mockApi([
+      {
+        method: 'POST',
+        url: '/auth/register',
+        status: 429,
+        body: { message: 'محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.', reason: 'too_many_attempts' },
+      },
+    ])
+    renderRoutes(routes, { path: '/register' })
+
+    await userEvent.type(screen.getByLabelText('الاسم'), 'سارة أحمد')
+    await userEvent.type(screen.getByLabelText('البريد الإلكتروني'), 'sara@example.com')
+    await userEvent.type(screen.getByLabelText('كلمة المرور'), 'password1')
+    await userEvent.type(screen.getByLabelText('تأكيد كلمة المرور'), 'password1')
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الحساب' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.')
+  })
 })
