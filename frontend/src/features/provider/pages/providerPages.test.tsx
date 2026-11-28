@@ -73,6 +73,25 @@ describe('provider sign-up', () => {
     })
   })
 
+  it('shows the registration rate-limit message from the server', async () => {
+    mockApi([
+      { url: '/categories', body: { data: categories } },
+      {
+        method: 'POST',
+        url: '/auth/register/provider',
+        status: 429,
+        body: { message: 'محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.', reason: 'too_many_attempts' },
+      },
+    ])
+    renderRoutes(routes, { path: '/provider/register' })
+
+    await fillAccount()
+    await userEvent.selectOptions(await screen.findByLabelText('التصنيف الرئيسي'), '1')
+    await userEvent.click(screen.getByRole('button', { name: 'تسجيل' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.')
+  })
+
   it('requires a main category', async () => {
     mockApi([{ url: '/categories', body: { data: categories } }])
     renderRoutes(routes, { path: '/provider/register' })
