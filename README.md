@@ -36,7 +36,7 @@ The API runs at http://localhost:8000/api. Run the tests with `php artisan test`
 
 Seeded accounts use the password `password`. The admin account is `admin@smartjourney.test`.
 
-In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`.
+In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`. They are sent in Arabic, right to left; set `APP_NAME` in `.env` to the platform name shown in their salutation and footer. Their texts live in `lang/ar.json`.
 
 ### Virtual Booking Provider
 
@@ -89,7 +89,7 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page; both show the average rating and visitors' ratings by first name |
 | Tourist | Home page; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
 | Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list; "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
-| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
+| Admin | Users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
 | Signed-in users | Notifications, with an unread count in the header |
 
 Pages are protected by role: guests are sent to the login page, signed-in users whose email is not verified are sent to "verify your email" (public pages show them a banner linking to it, without the account menu, notifications, own rating or complaint form), and providers whose account is not yet approved only reach their review status page.
@@ -113,8 +113,9 @@ The API uses bearer tokens (Laravel Sanctum). Send `Authorization: Bearer <token
 
 - Roles: tourist, provider, admin. Blocked accounts cannot log in or use existing tokens.
 - Email verification: an account can log in before verifying its email, but every protected endpoint answers 403 with `reason: email_unverified` until it is verified. Only the current user, logout, resend and the email correction stay open. The verification link works without being logged in, and an expired, altered or foreign link redirects with `status=invalid`.
-- Resending the link and correcting the email share one limit: one a minute and six an hour per account (429 with `reason: verification_throttled`).
-- Changing an account's email always clears its verification. A verified email cannot be changed.
+- Sending a verification link (resend or email correction) is limited to one a minute and six an hour per account (429 with `reason: verification_throttled`). Only links actually sent count: a rejected correction (invalid, taken or unchanged email) or a failed send counts nothing, and two requests at the same moment cannot both send. Correction attempts themselves are limited to 10 a minute and 30 an hour (`reason: too_many_attempts`).
+- Registration (tourist and provider together) is limited to 5 a minute and 30 an hour per IP, with an Arabic 429 message (`reason: too_many_attempts`).
+- Changing an account's email always clears its verification and drops pending password reset links of the old address. A verified email cannot be changed.
 - Providers can log in while their account is under review, but provider features stay locked until an admin approves the account. Verification and review are separate: an unverified provider is first asked to verify the email, whatever the review status.
 - The seeded demo accounts, including the main admin, are verified; re-running the seeders verifies an existing main admin.
 
@@ -127,10 +128,15 @@ Admin-only endpoints under `/api/admin`:
 | GET | /api/admin/users | List users; filter by `role`, `status`, `search` (name or email) |
 | GET | /api/admin/users/{user} | User details with provider profile |
 | PATCH | /api/admin/users/{user}/status | Block or unblock a user (`status`: active, blocked) |
+| PATCH | /api/admin/users/{user}/role | Main admin only: promote a tourist (`role`: admin) or return an admin to tourist (`role`: tourist) |
 | GET | /api/admin/providers | List providers by `account_status` (pending by default) |
 | PATCH | /api/admin/providers/{provider}/review | Approve or reject a pending provider (`review_note` required on rejection) |
 
 - Blocking a user signs them out of every device. Admin accounts cannot be blocked.
+- The main admin is the seeded admin account (`users.is_main_admin`); no endpoint sets or changes that flag, and nobody can change the main admin's role or block it.
+- Only the main admin promotes or removes admins; other admins get 403 and keep every other admin permission. Promotion takes a verified, active tourist without an active booking (sending, pending, confirmed or cancel requested, ending today or later). Removal returns any other admin to tourist without blocking or deleting it. Each refusal answers 422 with its reason.
+- Both actions keep the account's data and sign it out everywhere, so it logs in again with the new role.
+- An admin cannot hide or restore the comment of their own rating, or resolve or reject their own complaint (403); another admin handles them.
 
 ### Catalog
 
@@ -377,3 +383,4 @@ Notifications are stored in the database and also sent by email.
 - Admins are notified when a new provider registers; providers are notified when their account is approved or rejected.
 - Tourists are notified when a booking changes status or a cancellation cannot be sent; providers are notified of new and cancelled bookings.
 - Admins are notified of new complaints; tourists are notified when their complaint is resolved or rejected.
+- When an admin goes back to tourist, their admin notifications (new providers, new complaints) are deleted; their own notifications and other admins' copies stay.
