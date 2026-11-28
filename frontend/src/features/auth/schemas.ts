@@ -30,6 +30,8 @@ export const registerTouristSchema = accountSchema.refine(passwordsMatch.check, 
 
 export const forgotPasswordSchema = z.object({ email })
 
+export const changeEmailSchema = z.object({ email })
+
 export const resetPasswordSchema = z
   .object({ password, password_confirmation: z.string() })
   .refine(passwordsMatch.check, passwordsMatch.params)
@@ -37,4 +39,5 @@ export const resetPasswordSchema = z
 export type LoginValues = z.infer<typeof loginSchema>
 export type RegisterTouristValues = z.infer<typeof registerTouristSchema>
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
+export type ChangeEmailValues = z.infer<typeof changeEmailSchema>
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>
