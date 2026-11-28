@@ -60,6 +60,7 @@ const service: ProviderService = {
   longitude: '36.2900000',
   estimated_duration_minutes: null,
   avg_rating: '4.50',
+  ratings_count: 4,
   is_visible: true,
   is_in_use: true,
   interest_ids: [7],
@@ -75,13 +76,15 @@ afterEach(() => {
 
 describe('my services', () => {
   it('lists services and offers deleting only unused ones', async () => {
-    mockApi([{ url: '/provider/services', body: { data: [service, { ...service, id: 10, name: 'جناح', is_in_use: false, is_visible: false }] } }])
+    mockApi([{ url: '/provider/services', body: { data: [service, { ...service, id: 10, name: 'جناح', is_in_use: false, is_visible: false, avg_rating: null, ratings_count: 0 }] } }])
     renderRoutes(routes, { path: '/provider/services', auth })
 
     const used = (await screen.findByRole('link', { name: 'غرفة مزدوجة' })).closest('tr')!
     const unused = screen.getByRole('link', { name: 'جناح' }).closest('tr')!
 
     expect(within(used).getByText('ظاهرة')).toBeInTheDocument()
+    expect(within(used).getByText('★ 4.50 (4)')).toBeInTheDocument()
+    expect(within(unused).getByText('لا توجد تقييمات')).toBeInTheDocument()
     expect(within(used).queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument()
     expect(within(unused).getByText('مخفية')).toBeInTheDocument()
     expect(within(unused).getByRole('button', { name: 'إظهار' })).toBeInTheDocument()
