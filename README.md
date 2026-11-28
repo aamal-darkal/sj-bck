@@ -381,3 +381,4 @@ Notifications are stored in the database and also sent by email.
 - Admins are notified when a new provider registers; providers are notified when their account is approved or rejected.
 - Tourists are notified when a booking changes status or a cancellation cannot be sent; providers are notified of new and cancelled bookings.
 - Admins are notified of new complaints; tourists are notified when their complaint is resolved or rejected.
+- When an admin goes back to tourist, their admin notifications (new providers, new complaints) are deleted; their own notifications and other admins' copies stay.
