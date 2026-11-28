@@ -34,7 +34,7 @@ export function ServiceDetailPage() {
               </Stack>
             </Card>
             <RatingsSection target={{ kind: 'service', id: data.id }} average={data.avg_rating} count={data.ratings_count} />
-            {user?.role === 'tourist' && (
+            {user?.role === 'tourist' && user.email_verified && (
               <Card>
                 {complaint === 'open' ? (
                   <ComplaintForm serviceId={data.id} serviceName={data.name} onFiled={() => setComplaint('sent')} onCancel={() => setComplaint('closed')} />

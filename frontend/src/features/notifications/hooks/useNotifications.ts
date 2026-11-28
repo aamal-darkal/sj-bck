@@ -24,7 +24,7 @@ export function useUnreadCount() {
   const query = useQuery({
     queryKey: [...notificationsKey, 1],
     queryFn: () => notificationsApi.list(1),
-    enabled: user !== null,
+    enabled: user?.email_verified === true,
     refetchInterval: 60_000,
   })
 

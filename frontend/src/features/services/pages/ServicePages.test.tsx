@@ -146,3 +146,16 @@ describe('service page ratings', () => {
     expect(screen.queryByRole('link', { name: 'سجّل الدخول' })).not.toBeInTheDocument()
   })
 })
+
+describe('service page for an unverified tourist', () => {
+  it('asks for verification instead of loading the own rating or offering a complaint', async () => {
+    const requests = mockService([{ url: '/services/9/my-rating', body: { data: mine } }])
+    renderRoutes(routes, { path: '/services/9', auth: makeAuth({ user: makeUser({ email_verified: false }) }) })
+
+    const section = await screen.findByRole('region', { name: 'التقييمات' })
+    expect(await within(section).findByText('نظيفة وهادئة')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'أكّد بريدك الإلكتروني' })).toHaveAttribute('href', '/verify-email')
+    expect(screen.queryByRole('button', { name: 'تقديم شكوى' })).not.toBeInTheDocument()
+    expect(requests.map((request) => request.url)).not.toContain('/services/9/my-rating')
+  })
+})

@@ -45,7 +45,16 @@ export function AppLayout() {
           Smart Journey
         </NavLink>
         <nav className={styles.nav} aria-label="القائمة الرئيسية">
-          {user ? (
+          {user && !user.email_verified ? (
+            <>
+              <NavLink to="/verify-email" className={styles.link}>
+                تأكيد البريد
+              </NavLink>
+              <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
+                تسجيل الخروج
+              </Button>
+            </>
+          ) : user ? (
             <>
               {navByRole[user.role].map((item) => (
                 <NavLink key={item.to} to={item.to} end className={styles.link}>
