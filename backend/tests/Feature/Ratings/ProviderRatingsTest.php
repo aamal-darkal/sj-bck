@@ -39,8 +39,8 @@ class ProviderRatingsTest extends TestCase
             ->assertJsonPath('data.0.comment', 'نظيفة')
             ->assertJsonPath('data.0.service.name', 'غرفة مزدوجة');
 
-        $this->assertStringNotContainsString($author->email, $response->getContent());
-        $this->assertStringNotContainsString('الأحمد', $response->getContent());
+        $this->assertStringNotContainsString($author->email, json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('الأحمد', json_encode($response->json(), JSON_UNESCAPED_UNICODE));
         $this->assertArrayNotHasKey('user_id', $response->json('data.0'));
     }
 
@@ -53,7 +53,7 @@ class ProviderRatingsTest extends TestCase
             ->assertJsonPath('data.0.comment', null)
             ->assertJsonPath('data.0.comment_hidden', true);
 
-        $this->assertStringNotContainsString('تعليق مخفي', $response->getContent());
+        $this->assertStringNotContainsString('تعليق مخفي', json_encode($response->json(), JSON_UNESCAPED_UNICODE));
     }
 
     public function test_ratings_can_be_filtered_by_one_of_the_providers_services(): void
