@@ -182,6 +182,8 @@ class BookingDeliveryTest extends TestCase
 
     public function test_polling_runs_every_five_minutes_in_the_first_hour_then_hourly_and_stops_at_a_final_status(): void
     {
+        $this->freezeTime();
+
         $this->providerAnswers('pending');
         $fresh = $this->booking('pending', ['created_at' => now()->subMinutes(20)]);
         $old = $this->booking('pending', ['created_at' => now()->subHours(2)]);
@@ -239,6 +241,8 @@ class BookingDeliveryTest extends TestCase
 
     public function test_an_answer_that_is_still_pending_on_the_last_day_keeps_polling_and_after_it_stops(): void
     {
+        $this->freezeTime();
+
         $this->providerAnswers('pending');
         $booking = $this->booking('pending', ['start_date' => today(), 'end_date' => today(), 'created_at' => now()->subHours(2)]);
 
@@ -253,6 +257,8 @@ class BookingDeliveryTest extends TestCase
 
     public function test_failed_status_checks_keep_the_status_and_polling_continues(): void
     {
+        $this->freezeTime();
+
         $booking = $this->booking('pending', ['created_at' => now()->subHours(3), 'next_poll_at' => now()->subMinute()]);
 
         (new PollBookingStatus($booking))->failed(new ProviderCallFailed('The provider answered HTTP 503.'));
