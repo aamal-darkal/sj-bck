@@ -21,6 +21,7 @@ import { TemplatesPage } from '../features/admin-templates/pages/TemplatesPage'
 import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvidersPage'
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
 import { AdminRatingsPage } from '../features/admin-ratings/pages/AdminRatingsPage'
+import { AdminComplaintPage, AdminComplaintsPage } from '../features/admin-complaints/pages/AdminComplaintPages'
 import { BookingPage, MyBookingsPage } from '../features/bookings/pages/BookingPages'
 import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPages'
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
@@ -93,6 +94,8 @@ export const routes: RouteObject[] = [
           { path: 'users', element: <AdminUsersPage /> },
           { path: 'providers', element: <AdminProvidersPage /> },
           { path: 'ratings', element: <AdminRatingsPage /> },
+          { path: 'complaints', element: <AdminComplaintsPage /> },
+          { path: 'complaints/:complaintId', element: <AdminComplaintPage /> },
           {
             path: 'catalog',
             element: <CatalogLayout />,

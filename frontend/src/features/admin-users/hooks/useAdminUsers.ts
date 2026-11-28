@@ -7,9 +7,9 @@ const usersKey = ['admin', 'users'] as const
 
 const initialFilters: UserFilters = { page: 1, role: '', status: '', search: '' }
 
-/** The users list with its filters; changing a filter goes back to the first page. */
-export function useAdminUsers() {
-  const [filters, setFilters] = useState<UserFilters>(initialFilters)
+/** The users list with its filters; changing a filter goes back to the first page. A search can come from a link. */
+export function useAdminUsers(initialSearch = '') {
+  const [filters, setFilters] = useState<UserFilters>({ ...initialFilters, search: initialSearch })
 
   const query = useQuery({
     queryKey: [...usersKey, filters],
