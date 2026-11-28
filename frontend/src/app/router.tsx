@@ -24,6 +24,7 @@ import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPa
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
 import { PlacesPage } from '../features/places/pages/PlacesPage'
 import { ServiceDetailPage } from '../features/services/pages/ServiceDetailPage'
+import { MyComplaintsPage } from '../features/complaints/pages/MyComplaintsPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { AppLayout } from './layout/AppLayout'
 import { HomePage, NotFoundPage } from './pages/placeholders'
@@ -79,6 +80,7 @@ export const routes: RouteObject[] = [
           { path: 'plans/:planId', element: <PlanPage /> },
           { path: 'bookings', element: <MyBookingsPage /> },
           { path: 'bookings/:bookingId', element: <BookingPage /> },
+          { path: 'complaints', element: <MyComplaintsPage /> },
         ],
       },
       {

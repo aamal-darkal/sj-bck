@@ -15,6 +15,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/places', label: 'الأماكن' },
     { to: '/plans', label: 'خططي' },
     { to: '/bookings', label: 'حجوزاتي' },
+    { to: '/complaints', label: 'شكاواي' },
   ],
   provider: [
     { to: '/provider', label: 'لوحة المزود' },
