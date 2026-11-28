@@ -9,6 +9,7 @@ use App\Models\Rating;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Moderation of rating comments. Hiding removes only the comment from what others see; the stars still count.
@@ -35,6 +36,8 @@ class RatingController extends Controller
 
     public function hide(Request $request, Rating $rating): AdminRatingResource
     {
+        Gate::authorize('moderate', $rating);
+
         abort_if($rating->comment === null, 409, 'لا يوجد تعليق لإخفائه.');
 
         if (! $rating->isHidden()) {
@@ -46,6 +49,8 @@ class RatingController extends Controller
 
     public function restore(Rating $rating): AdminRatingResource
     {
+        Gate::authorize('moderate', $rating);
+
         $rating->forceFill(['hidden_at' => null, 'hidden_by' => null])->save();
 
         return $this->present($rating);

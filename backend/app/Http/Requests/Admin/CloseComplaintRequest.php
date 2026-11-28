@@ -2,17 +2,19 @@
 
 namespace App\Http\Requests\Admin;
 
+use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * The admin note is shown to the tourist; rejecting needs one.
  */
 class CloseComplaintRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return true;
+        return Gate::inspect('handle', $this->route('complaint'));
     }
 
     /**
