@@ -97,21 +97,43 @@ describe('service page ratings', () => {
     expect(requests.some((request) => request.method === 'PUT')).toBe(false)
   })
 
-  it('shows the own hidden comment with a notice, and deletes the rating', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+  it('locks the comment and deletion while the admin keeps the comment hidden, but saves new stars', async () => {
     const requests = mockService([
       { url: '/services/9/my-rating', body: { data: mine } },
+      { method: 'PUT', url: '/services/9/my-rating', body: { data: { ...mine, stars: 4 } } },
+    ])
+    renderRoutes(routes, { path: '/services/9', auth: tourist })
+
+    const form = await screen.findByRole('form', { name: 'تقييمك' })
+    expect(within(form).getByText(/لا يمكنك تعديل التعليق أو حذف التقييم حتى يراجعه المدير/)).toBeInTheDocument()
+    expect(within(form).getByLabelText('تعليقك (اختياري)')).toHaveValue('تعليقي')
+    expect(within(form).getByLabelText('تعليقك (اختياري)')).toBeDisabled()
+    expect(within(form).getByRole('button', { name: 'حذف تقييمي' })).toBeDisabled()
+
+    await userEvent.selectOptions(within(form).getByLabelText('عدد النجوم'), '4')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ التعديل' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({ stars: 4 }))
+  })
+
+  it('edits and deletes a visible own rating', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockService([
+      { url: '/services/9/my-rating', body: { data: { ...mine, hidden_by_admin: false } } },
+      { method: 'PUT', url: '/services/9/my-rating', body: { data: { ...mine, hidden_by_admin: false, comment: 'تعليق جديد' } } },
       { method: 'DELETE', url: '/services/9/my-rating', status: 204 },
     ])
     renderRoutes(routes, { path: '/services/9', auth: tourist })
 
     const form = await screen.findByRole('form', { name: 'تقييمك' })
-    expect(within(form).getByText(/أخفى المدير تعليقك/)).toBeInTheDocument()
-    expect(within(form).getByLabelText('تعليقك (اختياري)')).toHaveValue('تعليقي')
-    expect(within(form).getByLabelText('عدد النجوم')).toHaveValue('2')
+    const comment = within(form).getByLabelText('تعليقك (اختياري)')
+    expect(comment).toBeEnabled()
+    await userEvent.clear(comment)
+    await userEvent.type(comment, 'تعليق جديد')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ التعديل' }))
+    await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({ stars: 2, comment: 'تعليق جديد' }))
 
     await userEvent.click(within(form).getByRole('button', { name: 'حذف تقييمي' }))
-
     await waitFor(() => expect(requests.some((request) => request.method === 'DELETE')).toBe(true))
   })
 
