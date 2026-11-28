@@ -74,6 +74,15 @@ class NotificationService
     }
 
     /**
+     * When an admin goes back to tourist, drop the admin notifications they received (new providers and
+     * complaints carry other users' details). Their own notifications and other admins' copies stay.
+     */
+    public function forgetAdminNotifications(User $user): void
+    {
+        $user->notifications()->whereIn('type', [NewProviderRegistered::TYPE, NewComplaintFiled::TYPE])->delete();
+    }
+
+    /**
      * @return Collection<int, User>
      */
     private function activeAdmins(): Collection
