@@ -37,7 +37,7 @@ function useRefreshRatings(target: RatingTarget) {
 export function useMyRatingForm(target: RatingTarget, current: OwnRating | null) {
   const refresh = useRefreshRatings(target)
   const form = useForm<RatingValues>({ resolver: zodResolver(ratingSchema), values: ratingToValues(current) })
-  const mutation = useMutation({ mutationFn: (values: RatingValues) => ratingsApi.save(target, valuesToRatingInput(values)), onSuccess: refresh })
+  const mutation = useMutation({ mutationFn: (values: RatingValues) => ratingsApi.save(target, valuesToRatingInput(values, current?.hidden_by_admin ?? false)), onSuccess: refresh })
 
   const submit = form.handleSubmit((values) => mutation.mutate(values, { onError: (error) => applyServerErrors(error, form.setError) }))
 
