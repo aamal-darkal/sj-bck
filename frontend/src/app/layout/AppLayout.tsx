@@ -21,6 +21,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/provider', label: 'لوحة المزود' },
     { to: '/provider/services', label: 'خدماتي' },
     { to: '/provider/bookings', label: 'الحجوزات' },
+    { to: '/provider/ratings', label: 'التقييمات' },
     { to: '/provider/integration', label: 'ربط الحجز' },
     { to: '/provider/profile', label: 'ملفي' },
   ],

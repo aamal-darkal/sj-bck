@@ -13,6 +13,7 @@ import { IntegrationPage } from '../features/provider-integration/pages/Integrat
 import { EditServicePage, NewServicePage } from '../features/provider-services/pages/ServiceEditorPages'
 import { ProviderServicesPage } from '../features/provider-services/pages/ProviderServicesPage'
 import { ProviderProfilePage } from '../features/provider-profile/pages/ProviderProfilePage'
+import { ProviderRatingsPage } from '../features/provider-ratings/pages/ProviderRatingsPage'
 import { ProviderRegisterPage } from '../features/provider/pages/ProviderRegisterPage'
 import { ProviderStatusPage } from '../features/provider/pages/ProviderStatusPage'
 import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEditorPage'
@@ -62,6 +63,7 @@ export const routes: RouteObject[] = [
               { path: 'provider/services/new', element: <NewServicePage /> },
               { path: 'provider/services/:serviceId', element: <EditServicePage /> },
               { path: 'provider/bookings', element: <ProviderBookingsPage /> },
+              { path: 'provider/ratings', element: <ProviderRatingsPage /> },
               { path: 'provider/integration', element: <IntegrationPage /> },
               { path: 'provider/bookings/:bookingId', element: <ProviderBookingPage /> },
             ],
