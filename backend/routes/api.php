@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ProviderReviewController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserRoleController;
 use App\Http\Controllers\Admin\UserStatusController;
 use App\Http\Controllers\Auth\CurrentUserController;
 use App\Http\Controllers\Auth\EmailController;
@@ -134,6 +135,7 @@ Route::prefix('admin')->name('admin.')->middleware(['account', 'role:admin'])->g
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::patch('users/{user}/status', [UserStatusController::class, 'update'])->name('users.status.update');
+    Route::patch('users/{user}/role', [UserRoleController::class, 'update'])->name('users.role.update');
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
     Route::patch('providers/{providerProfile}/review', [ProviderReviewController::class, 'update'])->name('providers.review.update');
     Route::get('ratings', [Admin\RatingController::class, 'index'])->name('ratings.index');

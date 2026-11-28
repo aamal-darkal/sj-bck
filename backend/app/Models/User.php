@@ -70,6 +70,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === 'admin' && $this->is_main_admin;
     }
 
+    /**
+     * A booking still held at the provider whose dates have not passed. As an admin the user could no longer
+     * cancel it, so such a tourist is not promoted.
+     */
+    public function hasActiveBooking(): bool
+    {
+        return $this->bookings()
+            ->whereIn('status', Booking::ACTIVE)
+            ->whereDate('end_date', '>=', today())
+            ->exists();
+    }
+
     public function isBlocked(): bool
     {
         return $this->status === 'blocked';
