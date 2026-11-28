@@ -30,7 +30,7 @@ function useSessionStart() {
 
   return ({ token, data: user }: AuthResponse) => {
     startSession(token, user)
-    navigate(from ?? homePath(user), { replace: true })
+    navigate(user.email_verified && from ? from : homePath(user), { replace: true })
   }
 }
 
@@ -106,10 +106,6 @@ export function useResetPasswordForm() {
     isPending: mutation.isPending,
     doneMessage: mutation.data,
   }
-}
-
-export function useResendVerification() {
-  return useMutation({ mutationFn: authApi.resendVerification })
 }
 
 /** After the verification link, reload the current user so the "verify your email" banner disappears. */

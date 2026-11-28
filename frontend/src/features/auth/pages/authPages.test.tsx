@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -17,6 +17,7 @@ const routes: RouteObject[] = [
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/banner', element: <VerifyEmailBanner /> },
+  { path: '/verify-email', element: <p>صفحة التأكيد</p> },
 ]
 
 describe('auth pages', () => {
@@ -137,13 +138,27 @@ describe('auth pages', () => {
     expect(screen.getByText('رابط إعادة التعيين غير صالح.')).toBeInTheDocument()
   })
 
-  it('lets an unverified user resend the verification link', async () => {
-    mockApi([{ method: 'POST', url: '/auth/email/verification-notification', body: { message: 'تم إرسال رابط التأكيد.' } }])
+  it('points an unverified user to the verify email page from the banner', () => {
     renderRoutes(routes, { path: '/banner', auth: makeAuth({ user: makeUser({ email_verified: false }) }) })
 
-    await userEvent.click(screen.getByRole('button', { name: 'إعادة إرسال الرابط' }))
+    expect(screen.getByRole('link', { name: 'تأكيد البريد' })).toHaveAttribute('href', '/verify-email')
+  })
 
-    await waitFor(() => expect(screen.getByText('تم إرسال رابط التأكيد.')).toBeInTheDocument())
-    expect(screen.queryByRole('button', { name: 'إعادة إرسال الرابط' })).not.toBeInTheDocument()
+  it('hides the banner for a verified user', () => {
+    renderRoutes(routes, { path: '/banner', auth: makeAuth({ user: makeUser() }) })
+
+    expect(screen.queryByRole('link', { name: 'تأكيد البريد' })).not.toBeInTheDocument()
+  })
+
+  it('opens the verify email page after logging in with an unverified email', async () => {
+    const tourist = makeUser({ email_verified: false })
+    mockApi([{ method: 'POST', url: '/auth/login', body: { data: tourist, token: 'token-2' } }])
+    renderRoutes(routes, { path: '/login', auth: makeAuth() })
+
+    await userEvent.type(screen.getByLabelText('البريد الإلكتروني'), 'sara@example.com')
+    await userEvent.type(screen.getByLabelText('كلمة المرور'), 'password')
+    await userEvent.click(screen.getByRole('button', { name: 'دخول' }))
+
+    expect(await screen.findByText('صفحة التأكيد')).toBeInTheDocument()
   })
 })

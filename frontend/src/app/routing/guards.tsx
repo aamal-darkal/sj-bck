@@ -18,8 +18,8 @@ export function RequireGuest() {
   return user ? <Navigate to={homePath(user)} replace /> : <Outlet />
 }
 
-/** Pages for signed-in users; with roles, only for those roles. */
-export function RequireAuth({ roles }: { roles?: Role[] }) {
+/** Pages for signed-in users with a verified email; with roles, only for those roles. */
+export function RequireAuth({ roles, allowUnverified = false }: { roles?: Role[]; allowUnverified?: boolean }) {
   const { user, isLoading } = useAuth()
   const location = useLocation()
 
@@ -29,6 +29,10 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+
+  if (!allowUnverified && !user.email_verified) {
+    return <Navigate to="/verify-email" replace />
   }
 
   if (roles && !roles.includes(user.role)) {

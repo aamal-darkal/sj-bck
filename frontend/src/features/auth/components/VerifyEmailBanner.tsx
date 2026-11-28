@@ -1,27 +1,19 @@
-import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Button, Stack } from '../../../shared/ui'
+import { Link, useLocation } from 'react-router'
+import { Alert } from '../../../shared/ui'
 import { useAuth } from '../hooks/AuthContext'
-import { useResendVerification } from '../hooks/useAuthForms'
 
+/** Shown on public pages to a signed-in user whose email is not verified yet. */
 export function VerifyEmailBanner() {
   const { user } = useAuth()
-  const resend = useResendVerification()
+  const { pathname } = useLocation()
 
-  if (!user || user.email_verified) {
+  if (!user || user.email_verified || pathname === '/verify-email') {
     return null
   }
 
   return (
     <Alert tone="warning">
-      <Stack direction="row" gap={3} align="center">
-        <span>{resend.data ?? 'يرجى تأكيد بريدك الإلكتروني من الرابط المرسل إليك.'}</span>
-        {resend.isError && <span>{errorMessage(resend.error)}</span>}
-        {!resend.isSuccess && (
-          <Button variant="secondary" loading={resend.isPending} onClick={() => resend.mutate()}>
-            إعادة إرسال الرابط
-          </Button>
-        )}
-      </Stack>
+      لم يُؤكَّد بريدك الإلكتروني بعد، ولا يمكنك استخدام حسابك قبل تأكيده. <Link to="/verify-email">تأكيد البريد</Link>
     </Alert>
   )
 }
