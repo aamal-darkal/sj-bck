@@ -15,6 +15,7 @@ export function makeUser(overrides: Partial<User> = {}): User {
     name: 'سارة أحمد',
     email: 'sara@example.com',
     role: 'tourist',
+    is_main_admin: false,
     status: 'active',
     email_verified: true,
     provider: null,

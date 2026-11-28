@@ -21,6 +21,8 @@ export type User = {
   name: string
   email: string
   role: Role
+  /** The one admin who may promote tourists to admin and remove admins. */
+  is_main_admin: boolean
   status: 'active' | 'blocked'
   email_verified: boolean
   provider?: ProviderProfile | null
