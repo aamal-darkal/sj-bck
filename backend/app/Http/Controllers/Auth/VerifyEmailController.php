@@ -6,22 +6,42 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class VerifyEmailController extends Controller
 {
     /**
-     * Verify the email from the signed link and redirect to the frontend.
+     * Verify the email from the signed link and redirect to the frontend with the result.
+     * The signature is checked before any lookup, so a bad link never reveals whether an account exists.
      */
-    public function __invoke(string $id, string $hash): RedirectResponse
+    public function __invoke(Request $request, string $id, string $hash): RedirectResponse
     {
-        $user = User::findOrFail($id);
+        if (! $request->hasValidSignature()) {
+            return $this->result('invalid');
+        }
 
-        abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
+        $user = User::find($id);
+
+        if (! $user || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+            return $this->result('invalid');
+        }
+
+        if ($user->hasVerifiedEmail()) {
+            return $this->result('already');
+        }
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
         }
 
-        return redirect()->away(config('app.frontend_url').'/email-verified');
+        return $this->result('success');
+    }
+
+    /**
+     * @param  'success'|'already'|'invalid'  $status
+     */
+    private function result(string $status): RedirectResponse
+    {
+        return redirect()->away(config('app.frontend_url').'/email-verified?'.http_build_query(['status' => $status]));
     }
 }

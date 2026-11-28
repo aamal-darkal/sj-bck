@@ -41,7 +41,7 @@ Route::prefix('auth')->name('auth.')->group(function () {
 });
 
 Route::get('auth/email/verify/{id}/{hash}', VerifyEmailController::class)
-    ->middleware(['signed', 'throttle:6,1'])
+    ->middleware('throttle:6,1')
     ->name('verification.verify');
 
 Route::name('catalog.')->group(function () {
