@@ -105,11 +105,17 @@ The API uses bearer tokens (Laravel Sanctum). Send `Authorization: Bearer <token
 | POST | /api/auth/logout | Revoke the current token |
 | GET | /api/auth/me | Current user, with provider profile and review status |
 | POST | /api/auth/email/verification-notification | Resend the email verification link |
+| PUT | /api/auth/email | Correct the email of an account that is not verified yet; a new link goes to the new address |
+| GET | /api/auth/email/verify/{id}/{hash} | Signed link from the email; redirects to the web app's `/email-verified?status=success\|already\|invalid` |
 | POST | /api/auth/forgot-password | Send a password reset link |
 | POST | /api/auth/reset-password | Set a new password with the emailed token |
 
 - Roles: tourist, provider, admin. Blocked accounts cannot log in or use existing tokens.
-- Providers can log in while their account is under review, but provider features stay locked until an admin approves the account.
+- Email verification: an account can log in before verifying its email, but every protected endpoint answers 403 with `reason: email_unverified` until it is verified. Only the current user, logout, resend and the email correction stay open. The verification link works without being logged in, and an expired, altered or foreign link redirects with `status=invalid`.
+- Resending the link and correcting the email share one limit: one a minute and six an hour per account (429 with `reason: verification_throttled`).
+- Changing an account's email always clears its verification. A verified email cannot be changed.
+- Providers can log in while their account is under review, but provider features stay locked until an admin approves the account. Verification and review are separate: an unverified provider is first asked to verify the email, whatever the review status.
+- The seeded demo accounts, including the main admin, are verified; re-running the seeders verifies an existing main admin.
 
 ### Administration
 
