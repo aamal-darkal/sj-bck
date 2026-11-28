@@ -173,8 +173,8 @@ class TouristRatingsTest extends TestCase
             ->assertJsonPath('data.0.author_first_name', 'عبد الله')
             ->assertJsonPath('data.0.comment', 'رائع');
 
-        $this->assertStringNotContainsString($author->email, $response->getContent());
-        $this->assertStringNotContainsString('الحسن', $response->getContent());
+        $this->assertStringNotContainsString($author->email, json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('الحسن', json_encode($response->json(), JSON_UNESCAPED_UNICODE));
         $this->assertArrayNotHasKey('user_id', $response->json('data.0'));
     }
 
