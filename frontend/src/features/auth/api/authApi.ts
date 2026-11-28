@@ -42,6 +42,10 @@ export const authApi = {
     const { data } = await api.post<{ message: string }>('/auth/reset-password', input)
     return data.message
   },
+  async updateEmail(email: string): Promise<{ data: User; message: string }> {
+    const { data } = await api.put<{ data: User; message: string }>('/auth/email', { email })
+    return data
+  },
   async resendVerification(): Promise<string> {
     const { data } = await api.post<{ message: string }>('/auth/email/verification-notification')
     return data.message
