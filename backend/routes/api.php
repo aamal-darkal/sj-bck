@@ -26,8 +26,8 @@ use App\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->name('auth.')->group(function () {
-    Route::post('register', [RegisteredUserController::class, 'store'])->name('register');
-    Route::post('register/provider', [RegisteredProviderController::class, 'store'])->name('register.provider');
+    Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:register')->name('register');
+    Route::post('register/provider', [RegisteredProviderController::class, 'store'])->middleware('throttle:register')->name('register.provider');
     Route::post('login', [TokenController::class, 'store'])->middleware('throttle:login')->name('login');
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
     Route::post('reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.store');
