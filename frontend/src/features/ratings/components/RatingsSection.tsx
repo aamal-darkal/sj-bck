@@ -24,7 +24,12 @@ export function RatingsSection({ target, average, count }: RatingsSectionProps) 
       <Stack gap={4}>
         <h2>التقييمات</h2>
         <p>{formatRating(average, count)}</p>
-        {user?.role === 'tourist' && <MyRatingForm target={target} />}
+        {user?.role === 'tourist' && user.email_verified && <MyRatingForm target={target} />}
+        {user?.role === 'tourist' && !user.email_verified && (
+          <p>
+            <Link to="/verify-email">أكّد بريدك الإلكتروني</Link> لتضيف تقييمك.
+          </p>
+        )}
         {!user && (
           <p>
             <Link to="/login">سجّل الدخول</Link> لتضيف تقييمك.

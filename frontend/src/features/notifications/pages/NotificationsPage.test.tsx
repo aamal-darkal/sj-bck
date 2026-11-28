@@ -80,4 +80,12 @@ describe('notifications', () => {
 
     expect(await screen.findByRole('link', { name: 'الإشعارات، 3 غير مقروءة' })).toHaveAttribute('href', '/notifications')
   })
+
+  it('does not ask for notifications while the email is unverified', async () => {
+    const requests = mockApi([{ url: '/notifications', body: { data: [unread], meta, unread_count: 3 } }])
+    renderRoutes(routes, { path: '/bell', auth: makeAuth({ user: makeUser({ email_verified: false }) }) })
+
+    expect(await screen.findByRole('link', { name: 'الإشعارات' })).toBeInTheDocument()
+    expect(requests).toHaveLength(0)
+  })
 })
