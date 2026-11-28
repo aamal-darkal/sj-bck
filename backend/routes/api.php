@@ -35,7 +35,7 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('logout', [TokenController::class, 'destroy'])->name('logout');
         Route::get('me', [CurrentUserController::class, 'show'])->name('me');
         Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-            ->middleware('throttle:6,1')
+            ->middleware('throttle:verification-email')
             ->name('verification.send');
     });
 });
