@@ -30,7 +30,7 @@ class UserManagementTest extends TestCase
 
     public function test_admin_can_search_users_by_name_or_email(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create(['name' => 'مدير الاختبار', 'email' => 'admin@example.com']);
         User::factory()->create(['name' => 'سارة أحمد', 'email' => 'sara@example.com']);
         User::factory()->create(['name' => 'خالد يوسف', 'email' => 'khaled@example.com']);
 
