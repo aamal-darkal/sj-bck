@@ -107,6 +107,8 @@ Route::prefix('provider')->name('provider.')
         Route::get('service-templates', [Provider\ServiceTemplateController::class, 'index'])->name('service-templates.index');
         Route::get('bookings', [Provider\BookingController::class, 'index'])->name('bookings.index');
         Route::get('bookings/{booking}', [Provider\BookingController::class, 'show'])->name('bookings.show');
+        Route::get('ratings', [Provider\RatingController::class, 'index'])->name('ratings.index');
+        Route::get('ratings/summary', [Provider\RatingController::class, 'summary'])->name('ratings.summary');
         Route::get('integration', [Provider\IntegrationController::class, 'show'])->name('integration.show');
         Route::put('integration', [Provider\IntegrationController::class, 'update'])->name('integration.update');
         Route::delete('integration', [Provider\IntegrationController::class, 'destroy'])->name('integration.destroy');
