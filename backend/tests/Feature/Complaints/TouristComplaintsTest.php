@@ -31,13 +31,15 @@ class TouristComplaintsTest extends TestCase
 
     public function test_a_tourist_files_a_complaint_about_a_service(): void
     {
-        $this->actingAs($this->tourist)->postJson(route('complaints.store'), $this->payload(['provider_id' => ProviderProfile::factory()->create()->id]))
+        $response = $this->actingAs($this->tourist)->postJson(route('complaints.store'), $this->payload(['provider_id' => ProviderProfile::factory()->create()->id]))
             ->assertCreated()
             ->assertJsonPath('data.status', 'open')
             ->assertJsonPath('data.service.id', $this->service->id)
             ->assertJsonPath('data.provider.id', $this->service->provider_id)
             ->assertJsonPath('data.reason.id', $this->reason->id)
             ->assertJsonPath('data.admin_note', null);
+
+        $this->assertStringNotContainsString($this->service->provider->user->email, $response->getContent());
 
         $complaint = Complaint::sole();
         $this->assertSame($this->service->provider_id, $complaint->provider_id);
@@ -112,7 +114,9 @@ class TouristComplaintsTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $own->id)
-            ->assertJsonPath('data.0.admin_note', 'تم التواصل مع المزوّد.');
+            ->assertJsonPath('data.0.admin_note', 'تم التواصل مع المزوّد.')
+            ->assertJsonMissingPath('data.0.provider.email')
+            ->assertJsonMissingPath('data.0.provider.user_id');
     }
 
     public function test_complaints_stay_listed_after_the_service_is_hidden(): void
