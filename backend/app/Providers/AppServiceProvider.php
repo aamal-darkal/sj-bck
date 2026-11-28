@@ -37,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
             'provider:'.$request->user()->providerProfile->id
         ));
 
+        RateLimiter::for('register', fn (Request $request): array => [
+            Limit::perMinute(5)->by('register:minute:'.$request->ip())->response(
+                fn (Request $request, array $headers) => $this->throttled('محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.', $headers)
+            ),
+            Limit::perHour(30)->by('register:hour:'.$request->ip())->response(
+                fn (Request $request, array $headers) => $this->throttled('محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد ساعة.', $headers)
+            ),
+        ]);
+
         RateLimiter::for('email-change-attempts', fn (Request $request): array => [
             Limit::perMinute(10)->by('email-change-attempts:minute:'.$request->user()->id)->response(
                 fn (Request $request, array $headers) => $this->throttled('محاولات كثيرة لتغيير البريد. حاول مجدداً بعد دقيقة.', $headers)
