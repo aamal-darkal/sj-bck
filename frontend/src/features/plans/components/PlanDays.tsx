@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Badge, Button, Card, Stack } from '../../../shared/ui'
 import { formatDate } from '../../../shared/utils/formatDate'
@@ -29,8 +30,20 @@ function LegLine({ leg }: { leg: PlanLeg }) {
   )
 }
 
-function itemName(item: PlanItem): string {
-  return item.place?.name ?? (item.service ? `${item.service.name} — ${item.service.provider_name ?? ''}` : itemTypeLabels[item.item_type])
+function itemName(item: PlanItem): ReactNode {
+  if (item.place) {
+    return <Link to={`/places/${item.place.id}`}>{item.place.name}</Link>
+  }
+
+  if (item.service) {
+    return (
+      <>
+        <Link to={`/services/${item.service.id}`}>{item.service.name}</Link> — {item.service.provider_name ?? ''}
+      </>
+    )
+  }
+
+  return itemTypeLabels[item.item_type]
 }
 
 function BookingAction({ item, onBook }: { item: PlanItem; onBook: (item: PlanItem) => void }) {

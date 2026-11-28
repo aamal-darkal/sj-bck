@@ -1,0 +1,126 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { RouteObject } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { OwnRating, PublicRating } from '../../ratings/types'
+import type { ServiceDetail } from '../types'
+import { ServiceDetailPage } from './ServiceDetailPage'
+
+const routes: RouteObject[] = [{ path: '/services/:serviceId', element: <ServiceDetailPage /> }]
+
+const meta = { current_page: 1, last_page: 1, per_page: 20, total: 2 }
+
+const room: ServiceDetail = {
+  id: 9,
+  name: 'غرفة مزدوجة',
+  template_name: 'غرفة فندقية',
+  provider_name: 'فندق الياسمين',
+  price: '40.00',
+  pricing_unit: 'per_night',
+  estimated_duration_minutes: null,
+  avg_rating: '4.50',
+  ratings_count: 2,
+}
+
+const ratings: PublicRating[] = [
+  { id: 1, stars: 5, comment: 'نظيفة وهادئة', comment_hidden: false, author_first_name: 'عبد الله', created_at: '2026-11-20T10:00:00Z', updated_at: '2026-11-20T10:00:00Z' },
+  { id: 2, stars: 4, comment: null, comment_hidden: true, author_first_name: 'ليلى', created_at: '2026-11-21T10:00:00Z', updated_at: '2026-11-21T10:00:00Z' },
+]
+
+const mine: OwnRating = { id: 3, stars: 2, comment: 'تعليقي', hidden_by_admin: true, created_at: '2026-11-22T10:00:00Z', updated_at: '2026-11-22T10:00:00Z' }
+
+const tourist = makeAuth({ user: makeUser() })
+
+function mockService(extra: Parameters<typeof mockApi>[0] = []) {
+  return mockApi([
+    { url: '/services/9', body: { data: room } },
+    { url: '/services/9/ratings', body: { data: ratings, meta } },
+    ...extra,
+  ])
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('service page ratings', () => {
+  it('shows the average, first names and hides moderated comments', async () => {
+    mockService()
+    renderRoutes(routes, { path: '/services/9' })
+
+    expect(await screen.findByRole('heading', { name: 'غرفة مزدوجة' })).toBeInTheDocument()
+    expect(screen.getByText('40.00 $ لليلة')).toBeInTheDocument()
+
+    const section = screen.getByRole('region', { name: 'التقييمات' })
+    expect(within(section).getByText('★ 4.50 (2)')).toBeInTheDocument()
+    expect(await within(section).findByText('نظيفة وهادئة')).toBeInTheDocument()
+    expect(within(section).getByRole('article', { name: 'تقييم عبد الله' })).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'تقييم ليلى' })).getByText('أخفى المدير هذا التعليق.')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'سجّل الدخول' })).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'تقييمك' })).not.toBeInTheDocument()
+  })
+
+  it('says when a service has no ratings yet', async () => {
+    mockApi([
+      { url: '/services/9', body: { data: { ...room, avg_rating: null, ratings_count: 0 } } },
+      { url: '/services/9/ratings', body: { data: [], meta: { ...meta, total: 0 } } },
+    ])
+    renderRoutes(routes, { path: '/services/9' })
+
+    expect(await screen.findByText('لا توجد تقييمات بعد.')).toBeInTheDocument()
+    expect(screen.getAllByText('لا توجد تقييمات').length).toBeGreaterThan(0)
+  })
+
+  it('lets a tourist add a rating, sending no comment when left empty', async () => {
+    const requests = mockService([
+      { url: '/services/9/my-rating', body: { data: null } },
+      { method: 'PUT', url: '/services/9/my-rating', body: { data: { ...mine, hidden_by_admin: false, stars: 5, comment: null } } },
+    ])
+    renderRoutes(routes, { path: '/services/9', auth: tourist })
+
+    const form = await screen.findByRole('form', { name: 'تقييمك' })
+    await userEvent.selectOptions(within(form).getByLabelText('عدد النجوم'), '5')
+    await userEvent.click(within(form).getByRole('button', { name: 'إرسال التقييم' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({ stars: 5, comment: null }))
+  })
+
+  it('asks for the stars before sending', async () => {
+    const requests = mockService([{ url: '/services/9/my-rating', body: { data: null } }])
+    renderRoutes(routes, { path: '/services/9', auth: tourist })
+
+    const form = await screen.findByRole('form', { name: 'تقييمك' })
+    await userEvent.click(within(form).getByRole('button', { name: 'إرسال التقييم' }))
+
+    expect(await within(form).findByText('اختر عدد النجوم.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'PUT')).toBe(false)
+  })
+
+  it('shows the own hidden comment with a notice, and deletes the rating', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockService([
+      { url: '/services/9/my-rating', body: { data: mine } },
+      { method: 'DELETE', url: '/services/9/my-rating', status: 204 },
+    ])
+    renderRoutes(routes, { path: '/services/9', auth: tourist })
+
+    const form = await screen.findByRole('form', { name: 'تقييمك' })
+    expect(within(form).getByText(/أخفى المدير تعليقك/)).toBeInTheDocument()
+    expect(within(form).getByLabelText('تعليقك (اختياري)')).toHaveValue('تعليقي')
+    expect(within(form).getByLabelText('عدد النجوم')).toHaveValue('2')
+
+    await userEvent.click(within(form).getByRole('button', { name: 'حذف تقييمي' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'DELETE')).toBe(true))
+  })
+
+  it('does not offer rating to providers', async () => {
+    mockService()
+    renderRoutes(routes, { path: '/services/9', auth: makeAuth({ user: makeUser({ role: 'provider' }) }) })
+
+    expect(await screen.findByText('نظيفة وهادئة')).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'تقييمك' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'سجّل الدخول' })).not.toBeInTheDocument()
+  })
+})
