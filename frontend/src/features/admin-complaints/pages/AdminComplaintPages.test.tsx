@@ -112,4 +112,18 @@ describe('admin complaints', () => {
 
     expect(await within(form).findByRole('alert')).toHaveTextContent('هذه الشكوى مغلقة بالفعل.')
   })
+
+  it('shows why an admin cannot handle their own complaint', async () => {
+    mockApi([
+      { url: '/admin/complaints/4', body: { data: complaint } },
+      { method: 'PATCH', url: '/admin/complaints/4', status: 403, body: { message: 'لا يمكنك معالجة شكوى قدّمتها بنفسك؛ يعالجها مدير آخر.' } },
+    ])
+    renderRoutes(routes, { path: '/admin/complaints/4', auth })
+
+    const form = await screen.findByRole('form', { name: 'إغلاق الشكوى' })
+    await userEvent.selectOptions(within(form).getByLabelText('النتيجة'), 'resolved')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ وإغلاق الشكوى' }))
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('لا يمكنك معالجة شكوى قدّمتها بنفسك؛ يعالجها مدير آخر.')
+  })
 })

@@ -59,4 +59,22 @@ describe('admin rating moderation', () => {
 
     await waitFor(() => expect(requests.some((request) => (request.params as { hidden?: string }).hidden === '1')).toBe(true))
   })
+
+  it('shows why an admin cannot moderate their own rating', async () => {
+    mockApi([
+      { url: '/admin/ratings', body: { data: [visible], meta } },
+      {
+        method: 'PATCH',
+        url: '/admin/ratings/1/hide',
+        status: 403,
+        body: { message: 'لا يمكنك مراجعة تعليق على تقييم كتبته بنفسك؛ يراجعه مدير آخر.' },
+      },
+    ])
+    renderRoutes(routes, { path: '/admin/ratings', auth })
+
+    const row = (await screen.findByText('كلام مسيء')).closest('tr')!
+    await userEvent.click(within(row).getByRole('button', { name: 'إخفاء التعليق' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('لا يمكنك مراجعة تعليق على تقييم كتبته بنفسك؛ يراجعه مدير آخر.')
+  })
 })
