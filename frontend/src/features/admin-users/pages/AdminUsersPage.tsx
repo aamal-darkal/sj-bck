@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Badge, Button, Page, Pagination, QueryState, Stack, Table, type Column } from '../../../shared/ui'
 import type { User } from '../../auth/types'
+import { EmailVerifiedBadge } from '../components/EmailVerifiedBadge'
 import { UserFiltersForm } from '../components/UserFiltersForm'
 import { useAdminUsers, useUpdateUserStatus } from '../hooks/useAdminUsers'
 import { roleLabels } from '../labels'
@@ -15,6 +16,7 @@ export function AdminUsersPage() {
   const columns: Column<User>[] = [
     { header: 'الاسم', cell: (user) => user.name },
     { header: 'البريد الإلكتروني', cell: (user) => user.email },
+    { header: 'تأكيد البريد', cell: (user) => <EmailVerifiedBadge verified={user.email_verified} /> },
     { header: 'الدور', cell: (user) => roleLabels[user.role] },
     {
       header: 'الحالة',

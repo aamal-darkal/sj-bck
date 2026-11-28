@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/api/ApiError'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Alert, Button, Card, Stack, TextAreaField } from '../../../shared/ui'
 import type { ProviderProfile } from '../../auth/types'
+import { EmailVerifiedBadge } from '../../admin-users/components/EmailVerifiedBadge'
 import { AccountStatusBadge } from '../../provider/components/AccountStatusBadge'
 import { useApproveProvider, useRejectProviderForm } from '../hooks/useAdminProviders'
 
@@ -38,6 +39,7 @@ export function ProviderReviewCard({ provider }: { provider: ProviderProfile }) 
         <Stack direction="row" gap={3} align="center">
           <h2>{provider.business_name}</h2>
           <AccountStatusBadge status={provider.account_status} />
+          {provider.user && <EmailVerifiedBadge verified={provider.user.email_verified} />}
         </Stack>
         <p>
           {provider.user?.name} — {provider.user?.email}

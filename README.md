@@ -84,14 +84,15 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 
 | Who | Pages |
 | --- | --- |
-| Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, email verified |
+| Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, the result of the email verification link (verified, already verified, or invalid or expired) |
+| Unverified accounts | "Verify your email": the address the link was sent to, resend the link (with the rate-limit message when asked too often), "I verified, continue" (tells the user if the email is still unverified), correct a mistyped email, and logout |
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page; both show the average rating and visitors' ratings by first name |
-| Tourist | Home page; a banner offers to resend the email verification link; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
+| Tourist | Home page; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
 | Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list; "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
-| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
+| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
 | Signed-in users | Notifications, with an unread count in the header |
 
-Pages are protected by role: guests are sent to the login page, and providers whose account is not yet approved only reach their review status page.
+Pages are protected by role: guests are sent to the login page, signed-in users whose email is not verified are sent to "verify your email" (public pages show them a banner linking to it, without the account menu, notifications, own rating or complaint form), and providers whose account is not yet approved only reach their review status page.
 
 ### Authentication
 
@@ -105,11 +106,17 @@ The API uses bearer tokens (Laravel Sanctum). Send `Authorization: Bearer <token
 | POST | /api/auth/logout | Revoke the current token |
 | GET | /api/auth/me | Current user, with provider profile and review status |
 | POST | /api/auth/email/verification-notification | Resend the email verification link |
+| PUT | /api/auth/email | Correct the email of an account that is not verified yet; a new link goes to the new address |
+| GET | /api/auth/email/verify/{id}/{hash} | Signed link from the email; redirects to the web app's `/email-verified?status=success\|already\|invalid` |
 | POST | /api/auth/forgot-password | Send a password reset link |
 | POST | /api/auth/reset-password | Set a new password with the emailed token |
 
 - Roles: tourist, provider, admin. Blocked accounts cannot log in or use existing tokens.
-- Providers can log in while their account is under review, but provider features stay locked until an admin approves the account.
+- Email verification: an account can log in before verifying its email, but every protected endpoint answers 403 with `reason: email_unverified` until it is verified. Only the current user, logout, resend and the email correction stay open. The verification link works without being logged in, and an expired, altered or foreign link redirects with `status=invalid`.
+- Resending the link and correcting the email share one limit: one a minute and six an hour per account (429 with `reason: verification_throttled`).
+- Changing an account's email always clears its verification. A verified email cannot be changed.
+- Providers can log in while their account is under review, but provider features stay locked until an admin approves the account. Verification and review are separate: an unverified provider is first asked to verify the email, whatever the review status.
+- The seeded demo accounts, including the main admin, are verified; re-running the seeders verifies an existing main admin.
 
 ### Administration
 
