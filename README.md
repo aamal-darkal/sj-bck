@@ -337,7 +337,7 @@ Any tourist can rate an active place or a visible service of an approved provide
 
 - The average and count are recalculated from the ratings on every change, while the place or service row is locked, so concurrent ratings stay consistent.
 - A place or service that is no longer available cannot be rated, but its author can still read and delete their rating.
-- An admin can hide a comment: it disappears from public and provider pages while the stars still count. Its author still sees it, marked as hidden, and it stays hidden after edits until an admin restores it.
+- An admin can hide a comment: it disappears from public and provider pages while the stars still count. Its author still sees it, marked as hidden; until an admin restores it, the author can change the stars but cannot edit the comment (422) or delete the rating (409).
 
 ### Complaints
 
