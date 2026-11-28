@@ -3,12 +3,16 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\Complaint;
 use App\Models\ProviderProfile;
 use App\Models\User;
 use App\Notifications\BookingReceived;
 use App\Notifications\BookingStatusChanged;
+use App\Notifications\ComplaintHandled;
+use App\Notifications\NewComplaintFiled;
 use App\Notifications\NewProviderRegistered;
 use App\Notifications\ProviderAccountReviewed;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Notification;
 
 class NotificationService
@@ -18,9 +22,23 @@ class NotificationService
      */
     public function notifyAdminsOfNewProvider(ProviderProfile $providerProfile): void
     {
-        $admins = User::query()->where('role', 'admin')->where('status', 'active')->get();
+        Notification::send($this->activeAdmins(), new NewProviderRegistered($providerProfile));
+    }
 
-        Notification::send($admins, new NewProviderRegistered($providerProfile));
+    /**
+     * Tell every active admin that a tourist filed a complaint.
+     */
+    public function notifyAdminsOfComplaint(Complaint $complaint): void
+    {
+        Notification::send($this->activeAdmins(), new NewComplaintFiled($complaint));
+    }
+
+    /**
+     * Tell the tourist that their complaint was resolved or rejected.
+     */
+    public function notifyTouristOfComplaint(Complaint $complaint): void
+    {
+        $complaint->user->notify(new ComplaintHandled($complaint));
     }
 
     /**
@@ -53,5 +71,13 @@ class NotificationService
     public function notifyProviderOfCancellation(Booking $booking): void
     {
         $booking->service->provider->user->notify(new BookingReceived($booking, 'cancelled'));
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function activeAdmins(): Collection
+    {
+        return User::query()->where('role', 'admin')->where('status', 'active')->get();
     }
 }
