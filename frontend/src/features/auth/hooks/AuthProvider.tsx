@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { onUnauthorized } from '../../../shared/api/client'
+import { onEmailUnverified, onUnauthorized } from '../../../shared/api/client'
 import { tokenStorage } from '../../../shared/api/tokenStorage'
 import { authApi } from '../api/authApi'
 import type { User } from '../types'
@@ -34,9 +34,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  /** The 403 already says the email is unverified, so the cached user is updated without asking the server again. */
+  const markEmailUnverified = useCallback(() => {
+    queryClient.setQueryData<User>(authKeys.me, (current) =>
+      current && current.email_verified ? { ...current, email_verified: false } : current,
+    )
+  }, [queryClient])
+
   useEffect(() => {
     onUnauthorized(endSession)
-  }, [endSession])
+    onEmailUnverified(markEmailUnverified)
+  }, [endSession, markEmailUnverified])
 
   const value = useMemo<AuthContextValue>(
     () => ({

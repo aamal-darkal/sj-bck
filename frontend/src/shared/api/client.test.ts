@@ -2,7 +2,7 @@ import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'ax
 import { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './ApiError'
-import { api, onUnauthorized } from './client'
+import { api, onEmailUnverified, onUnauthorized } from './client'
 import { tokenStorage } from './tokenStorage'
 
 const defaultAdapter = api.defaults.adapter
@@ -22,6 +22,7 @@ function respondWith(status: number, data: unknown): AxiosAdapter {
 afterEach(() => {
   api.defaults.adapter = defaultAdapter
   onUnauthorized(() => {})
+  onEmailUnverified(() => {})
 })
 
 describe('api client', () => {
@@ -84,6 +85,28 @@ describe('api client', () => {
 
     expect(tokenStorage.get()).toBeNull()
     expect(handler).toHaveBeenCalledOnce()
+  })
+
+  it('reports an unverified email and keeps the server message', async () => {
+    const handler = vi.fn()
+    onEmailUnverified(handler)
+    api.defaults.adapter = respondWith(403, { message: 'يرجى تأكيد بريدك الإلكتروني أولاً.', reason: 'email_unverified' })
+
+    const error = (await api.get('/plans').catch((caught: unknown) => caught)) as ApiError
+
+    expect(handler).toHaveBeenCalledOnce()
+    expect(error.status).toBe(403)
+    expect(error.message).toBe('يرجى تأكيد بريدك الإلكتروني أولاً.')
+  })
+
+  it('does not report an unverified email for other 403 answers', async () => {
+    const handler = vi.fn()
+    onEmailUnverified(handler)
+    api.defaults.adapter = respondWith(403, { message: 'حساب المزود قيد المراجعة.', account_status: 'pending' })
+
+    await api.get('/provider/services').catch(() => {})
+
+    expect(handler).not.toHaveBeenCalled()
   })
 
   it('gives an Arabic message when the server cannot be reached', async () => {

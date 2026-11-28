@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { api } from '../../../shared/api/client'
 import { tokenStorage } from '../../../shared/api/tokenStorage'
 import { createTestQueryClient, makeUser, mockApi } from '../../../test/render'
 import { useAuth } from './AuthContext'
@@ -16,6 +17,7 @@ function CurrentUser() {
   return (
     <>
       <p>{user ? user.name : 'guest'}</p>
+      {user && <p>{`${user.name} (${user.email_verified ? 'مؤكد' : 'غير مؤكد'})`}</p>}
       <button onClick={() => startSession('new-token', makeUser({ name: 'خالد' }))}>start</button>
     </>
   )
@@ -55,6 +57,24 @@ describe('AuthProvider', () => {
 
     expect(await screen.findByText('guest')).toBeInTheDocument()
     expect(tokenStorage.get()).toBeNull()
+  })
+
+  it('marks the user unverified from a 403 without asking for the user again', async () => {
+    tokenStorage.set('stored-token')
+    const requests = mockApi([
+      { url: '/auth/me', body: { data: makeUser({ name: 'سارة أحمد', email_verified: true }) } },
+      { url: '/plans', status: 403, body: { message: 'يرجى تأكيد بريدك الإلكتروني أولاً.', reason: 'email_unverified' } },
+    ])
+    renderProvider()
+    expect(await screen.findByText('سارة أحمد (مؤكد)')).toBeInTheDocument()
+
+    await act(async () => {
+      await api.get('/plans').catch(() => {})
+      await api.get('/plans').catch(() => {})
+    })
+
+    expect(await screen.findByText('سارة أحمد (غير مؤكد)')).toBeInTheDocument()
+    expect(requests.filter((request) => request.url === '/auth/me')).toHaveLength(1)
   })
 
   it('starts a session with a new token and user', async () => {
