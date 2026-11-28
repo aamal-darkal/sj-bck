@@ -22,6 +22,11 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
+     * Words that start a compound first name.
+     */
+    private const NAME_PREFIXES = ['عبد', 'أبو', 'ابو', 'أبي', 'أم', 'ام'];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -37,6 +42,20 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isBlocked(): bool
     {
         return $this->status === 'blocked';
+    }
+
+    /**
+     * The first name only, keeping compound Arabic names such as "عبد الله" or "أبو بكر" together.
+     */
+    public function firstName(): string
+    {
+        $words = preg_split('/\s+/u', trim($this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [''];
+
+        if (count($words) > 1 && in_array($words[0], self::NAME_PREFIXES, true)) {
+            return $words[0].' '.$words[1];
+        }
+
+        return $words[0];
     }
 
     /**
