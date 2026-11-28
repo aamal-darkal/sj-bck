@@ -11,6 +11,8 @@ use Illuminate\Notifications\Notification;
 
 class NewComplaintFiled extends Notification implements ShouldQueue
 {
+    public const TYPE = 'complaint.filed';
+
     use Queueable;
 
     public function __construct(public Complaint $complaint) {}
@@ -35,7 +37,7 @@ class NewComplaintFiled extends Notification implements ShouldQueue
 
     public function databaseType(User $notifiable): string
     {
-        return 'complaint.filed';
+        return self::TYPE;
     }
 
     public function toMail(User $notifiable): MailMessage

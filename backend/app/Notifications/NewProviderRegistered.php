@@ -11,6 +11,8 @@ use Illuminate\Notifications\Notification;
 
 class NewProviderRegistered extends Notification implements ShouldQueue
 {
+    public const TYPE = 'provider.registered';
+
     use Queueable;
 
     public function __construct(public ProviderProfile $providerProfile) {}
@@ -35,7 +37,7 @@ class NewProviderRegistered extends Notification implements ShouldQueue
 
     public function databaseType(User $notifiable): string
     {
-        return 'provider.registered';
+        return self::TYPE;
     }
 
     public function toMail(User $notifiable): MailMessage
