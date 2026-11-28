@@ -87,10 +87,11 @@ class RatingSeeder extends Seeder
     private function refreshAverages(): void
     {
         foreach ([PublicPlace::class, Service::class] as $model) {
-            $model::withAvg('ratings', 'stars')->get()->each(function (PublicPlace|Service $item): void {
-                $item->avg_rating = round((float) $item->ratings_avg_stars, 2);
-                $item->offsetUnset('ratings_avg_stars');
-                $item->save();
+            $model::withAvg('ratings', 'stars')->withCount('ratings')->get()->each(function (PublicPlace|Service $item): void {
+                $item->newQuery()->whereKey($item->getKey())->update([
+                    'avg_rating' => round((float) $item->ratings_avg_stars, 2),
+                    'ratings_count' => $item->getAttribute('ratings_count'),
+                ]);
             });
         }
     }

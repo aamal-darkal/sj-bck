@@ -32,6 +32,7 @@ class Service extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'avg_rating' => 'decimal:2',
+            'ratings_count' => 'integer',
             'is_visible' => 'boolean',
         ];
     }
@@ -99,7 +100,7 @@ class Service extends Model
      */
     public function scopeWithUsage(Builder $query): void
     {
-        $usedBy = collect(['bookings', 'ratings', 'plan_items', 'plan_commitments'])
+        $usedBy = collect(['bookings', 'ratings', 'complaints', 'plan_items', 'plan_commitments'])
             ->map(fn (string $table): string => "exists (select 1 from {$table} where {$table}.service_id = services.id)")
             ->implode(' or ');
 

@@ -33,6 +33,7 @@ class PublicPlace extends Model
             'entry_price' => 'decimal:2',
             'is_outdoor' => 'boolean',
             'avg_rating' => 'decimal:2',
+            'ratings_count' => 'integer',
             'is_active' => 'boolean',
         ];
     }
