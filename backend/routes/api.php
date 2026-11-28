@@ -59,7 +59,7 @@ Route::get('services/{service}', [ServiceController::class, 'show'])->name('serv
 Route::get('places/{place}/ratings', [Ratings\PlaceRatingController::class, 'index'])->name('places.ratings.index');
 Route::get('services/{service}/ratings', [Ratings\ServiceRatingController::class, 'index'])->name('services.ratings.index');
 
-Route::middleware(['auth:sanctum', 'active', 'role:tourist'])->group(function () {
+Route::middleware(['account', 'role:tourist'])->group(function () {
     Route::apiResource('plans', Plans\PlanController::class);
     Route::post('plans/{plan}/items', [Plans\PlanItemController::class, 'store'])->name('plans.items.store');
     Route::put('plan-items/{plan_item}', [Plans\PlanItemController::class, 'update'])->name('plan-items.update');
@@ -84,14 +84,14 @@ Route::middleware(['auth:sanctum', 'active', 'role:tourist'])->group(function ()
     Route::post('complaints', [ComplaintController::class, 'store'])->middleware('throttle:5,60')->name('complaints.store');
 });
 
-Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {
+Route::prefix('notifications')->name('notifications.')->middleware('account')->group(function () {
     Route::get('/', [NotificationController::class, 'index'])->name('index');
     Route::patch('{notification}/read', [NotificationController::class, 'update'])->name('read');
     Route::post('read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
 });
 
 Route::prefix('provider')->name('provider.')
-    ->middleware(['auth:sanctum', 'active', 'role:provider'])
+    ->middleware(['account', 'role:provider'])
     ->group(function () {
         Route::get('profile', [Provider\ProfileController::class, 'show'])->name('profile.show');
         Route::put('profile', [Provider\ProfileController::class, 'update'])->name('profile.update');
@@ -105,7 +105,7 @@ Route::prefix('provider')->name('provider.')
     });
 
 Route::prefix('provider')->name('provider.')
-    ->middleware(['auth:sanctum', 'active', 'role:provider', 'provider.approved'])
+    ->middleware(['account', 'role:provider', 'provider.approved'])
     ->group(function () {
         Route::get('service-templates', [Provider\ServiceTemplateController::class, 'index'])->name('service-templates.index');
         Route::get('bookings', [Provider\BookingController::class, 'index'])->name('bookings.index');
@@ -127,7 +127,7 @@ Route::prefix('provider')->name('provider.')
             ->shallow();
     });
 
-Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'role:admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['account', 'role:admin'])->group(function () {
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::patch('users/{user}/status', [UserStatusController::class, 'update'])->name('users.status.update');
