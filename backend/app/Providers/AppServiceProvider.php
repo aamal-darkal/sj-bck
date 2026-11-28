@@ -4,9 +4,12 @@ namespace App\Providers;
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -54,6 +57,13 @@ class AppServiceProvider extends ServiceProvider
                 fn (Request $request, array $headers) => $this->throttled('محاولات كثيرة لتغيير البريد. حاول مجدداً بعد ساعة.', $headers)
             ),
         ]);
+
+        VerifyEmail::toMailUsing(fn (User $user, string $url): MailMessage => (new MailMessage)
+            ->subject(Lang::get('Verify your email address'))
+            ->line(Lang::get('Please click the button below to verify your email address.'))
+            ->action(Lang::get('Verify Email Address'), $url)
+            ->line(Lang::get('This verification link will expire in :count minutes.', ['count' => config('auth.verification.expire', 60)]))
+            ->line(Lang::get('If you did not create an account, no further action is required.')));
 
         ResetPassword::createUrlUsing(fn (User $user, string $token): string => config('app.frontend_url')
             .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()]));
