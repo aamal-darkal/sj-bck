@@ -20,6 +20,7 @@ import { TemplateEditorPage } from '../features/admin-templates/pages/TemplateEd
 import { TemplatesPage } from '../features/admin-templates/pages/TemplatesPage'
 import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvidersPage'
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
+import { AdminRatingsPage } from '../features/admin-ratings/pages/AdminRatingsPage'
 import { BookingPage, MyBookingsPage } from '../features/bookings/pages/BookingPages'
 import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPages'
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
@@ -91,6 +92,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'users', element: <AdminUsersPage /> },
           { path: 'providers', element: <AdminProvidersPage /> },
+          { path: 'ratings', element: <AdminRatingsPage /> },
           {
             path: 'catalog',
             element: <CatalogLayout />,
