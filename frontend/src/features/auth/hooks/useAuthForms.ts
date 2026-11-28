@@ -108,11 +108,14 @@ export function useResetPasswordForm() {
   }
 }
 
-/** After the verification link, reload the current user so the "verify your email" banner disappears. */
+/** After the verification link, reload the current user (when signed in) so the account opens up. */
 export function useRefreshCurrentUser() {
   const queryClient = useQueryClient()
+  const isSignedIn = useAuth().user !== null
 
   useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: authKeys.me })
-  }, [queryClient])
+    if (isSignedIn) {
+      void queryClient.invalidateQueries({ queryKey: authKeys.me })
+    }
+  }, [queryClient, isSignedIn])
 }
