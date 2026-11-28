@@ -7,6 +7,7 @@ import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
+import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
 import { ProviderDashboardPage } from '../features/provider/pages/ProviderDashboardPage'
 import { ProviderBookingPage, ProviderBookingsPage } from '../features/provider-bookings/pages/ProviderBookingPages'
 import { IntegrationPage } from '../features/provider-integration/pages/IntegrationPage'
@@ -71,6 +72,10 @@ export const routes: RouteObject[] = [
             ],
           },
         ],
+      },
+      {
+        element: <RequireAuth allowUnverified />,
+        children: [{ path: 'verify-email', element: <VerifyEmailPage /> }],
       },
       {
         element: <RequireAuth />,
