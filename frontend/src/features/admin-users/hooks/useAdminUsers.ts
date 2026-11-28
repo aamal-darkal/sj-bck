@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { errorMessage, isApiError } from '../../../shared/api/ApiError'
 import type { User } from '../../auth/types'
 import { adminUsersApi, type UserFilters } from '../api/adminUsersApi'
 
@@ -32,4 +33,18 @@ export function useUpdateUserStatus() {
     mutationFn: ({ user, status }: { user: User; status: User['status'] }) => adminUsersApi.updateStatus(user.id, status),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: usersKey }),
   })
+}
+
+export function useUpdateUserRole() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ user, role }: { user: User; role: 'admin' | 'tourist' }) => adminUsersApi.updateRole(user.id, role),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: usersKey }),
+  })
+}
+
+/** A refused role change explains itself on the "role" field (422) or in the message (403). */
+export function roleChangeError(error: unknown): string {
+  return (isApiError(error) && error.fieldErrors.role) || errorMessage(error)
 }

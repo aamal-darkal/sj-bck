@@ -1,13 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
-import { describe, expect, it } from 'vitest'
-import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { acceptConfirm, makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
 import { AdminUsersPage } from './AdminUsersPage'
 
 const routes: RouteObject[] = [{ path: '/admin/users', element: <AdminUsersPage /> }]
 
 const admin = makeAuth({ user: makeUser({ role: 'admin' }) })
+const mainAdmin = makeAuth({ user: makeUser({ id: 1, role: 'admin', is_main_admin: true }) })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 const meta = { current_page: 1, last_page: 1, per_page: 20, total: 2 }
 
 const tourist = makeUser({ id: 2, name: 'سارة أحمد', email: 'sara@example.com' })
@@ -72,5 +77,87 @@ describe('admin users page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'حظر' }))
 
     expect(await screen.findByText('لا يمكن تغيير حالة حساب مدير.')).toBeInTheDocument()
+  })
+
+  it('offers promotion and removal only to the main admin, never on the main admin row', async () => {
+    const main = makeUser({ id: 1, name: 'مدير النظام', email: 'admin@example.com', role: 'admin', is_main_admin: true })
+    mockApi([{ url: '/admin/users', body: { data: [tourist, otherAdmin, main], meta: { ...meta, total: 3 } } }])
+    renderRoutes(routes, { path: '/admin/users', auth: makeAuth({ user: main }) })
+
+    const touristRow = (await screen.findByText('sara@example.com')).closest('tr')!
+    const adminRow = screen.getByText('boss@example.com').closest('tr')!
+    const mainRow = screen.getByText('admin@example.com').closest('tr')!
+
+    expect(within(touristRow).getByRole('button', { name: 'ترقية إلى مدير' })).toBeInTheDocument()
+    expect(within(adminRow).getByRole('button', { name: 'إزالة صلاحية المدير' })).toBeInTheDocument()
+    expect(within(mainRow).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(mainRow).getByText('المدير الرئيسي')).toBeInTheDocument()
+  })
+
+  it('shows no role buttons to an ordinary admin', async () => {
+    mockApi([{ url: '/admin/users', body: { data: [tourist, otherAdmin], meta } }])
+    renderRoutes(routes, { path: '/admin/users', auth: admin })
+
+    await screen.findByText('sara@example.com')
+
+    expect(screen.queryByRole('button', { name: 'ترقية إلى مدير' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'إزالة صلاحية المدير' })).not.toBeInTheDocument()
+  })
+
+  it('promotes a tourist after confirmation and reloads the list', async () => {
+    const requests = mockApi([
+      { url: '/admin/users', body: { data: [tourist], meta } },
+      { method: 'PATCH', url: '/admin/users/2/role', body: { data: { ...tourist, role: 'admin' } } },
+    ])
+    renderRoutes(routes, { path: '/admin/users', auth: mainAdmin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'ترقية إلى مدير' }))
+    expect(screen.getByRole('dialog', { name: 'ترقية «سارة أحمد» إلى مدير؟ سيُسجَّل خروجه من كل الأجهزة.' })).toBeInTheDocument()
+    await acceptConfirm()
+
+    await waitFor(() => expect(requests.filter((request) => request.url === '/admin/users')).toHaveLength(2))
+    expect(requests.find((request) => request.method === 'PATCH')?.data).toEqual({ role: 'admin' })
+  })
+
+  it('removes an admin after confirmation', async () => {
+    const requests = mockApi([
+      { url: '/admin/users', body: { data: [otherAdmin], meta } },
+      { method: 'PATCH', url: '/admin/users/3/role', body: { data: { ...otherAdmin, role: 'tourist' } } },
+    ])
+    renderRoutes(routes, { path: '/admin/users', auth: mainAdmin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'إزالة صلاحية المدير' }))
+    await acceptConfirm()
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'PATCH')?.data).toEqual({ role: 'tourist' }))
+  })
+
+  it('sends nothing when the confirmation is cancelled', async () => {
+    const requests = mockApi([{ url: '/admin/users', body: { data: [tourist], meta } }])
+    renderRoutes(routes, { path: '/admin/users', auth: mainAdmin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'ترقية إلى مدير' }))
+    await userEvent.click(screen.getByRole('button', { name: 'تراجع' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(requests.filter((request) => request.method === 'PATCH')).toHaveLength(0)
+  })
+
+  it('shows why a promotion was refused', async () => {
+    mockApi([
+      { url: '/admin/users', body: { data: [tourist], meta } },
+      {
+        method: 'PATCH',
+        url: '/admin/users/2/role',
+        status: 422,
+        body: { errors: { role: ['لا يمكن ترقية سائح لديه حجز نشط، لأنه لن يستطيع إلغاءه بعد أن يصبح مديراً.'] } },
+      },
+    ])
+    renderRoutes(routes, { path: '/admin/users', auth: mainAdmin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'ترقية إلى مدير' }))
+    await acceptConfirm()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('لا يمكن ترقية سائح لديه حجز نشط، لأنه لن يستطيع إلغاءه بعد أن يصبح مديراً.')
   })
 })
