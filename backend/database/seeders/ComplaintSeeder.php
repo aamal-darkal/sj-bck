@@ -40,6 +40,7 @@ class ComplaintSeeder extends Seeder
             foreach (self::STATUSES as $status => $count) {
                 for ($number = 0; $number < $count; $number++, $index++) {
                     $provider = $providers[$index * 5 % count($providers)];
+                    $services = $provider->services()->publiclyVisible()->orderBy('id')->pluck('id');
                     $reasonCode = $reasonCodes[$index % count($reasonCodes)];
                     $sentAt = now()->subDays(3 + $index);
 
@@ -52,7 +53,7 @@ class ComplaintSeeder extends Seeder
                     $factory->create([
                         'user_id' => $tourists[$index % $tourists->count()]->id,
                         'provider_id' => $provider->id,
-                        'service_id' => $index % 3 === 0 ? null : $provider->services()->orderBy('id')->value('id'),
+                        'service_id' => $services[$index % $services->count()],
                         'reason_id' => $reasonIds[$reasons[$reasonCode]],
                         'text' => $texts['complaints'][$reasonCode][intdiv($index, count($reasonCodes))],
                         'created_at' => $sentAt,

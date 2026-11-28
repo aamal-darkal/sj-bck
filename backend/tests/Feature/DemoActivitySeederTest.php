@@ -7,6 +7,7 @@ use App\Models\Complaint;
 use App\Models\GroupTrip;
 use App\Models\PublicPlace;
 use App\Models\Rating;
+use App\Models\Service;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,6 +104,8 @@ class DemoActivitySeederTest extends TestCase
         $average = $place->ratings->sum('stars') / $place->ratings->count();
 
         $this->assertSame(number_format($average, 2), $place->avg_rating);
+        $this->assertSame($place->ratings->count(), $place->ratings_count);
+        $this->assertSame(Rating::count(), (int) PublicPlace::sum('ratings_count') + (int) Service::sum('ratings_count'));
     }
 
     public function test_handled_complaints_have_an_admin_and_a_note(): void
@@ -112,6 +115,7 @@ class DemoActivitySeederTest extends TestCase
         $this->assertSame(['open' => 6, 'rejected' => 4, 'resolved' => 5], Complaint::pluck('status')->countBy()->sortKeys()->all());
         $this->assertSame(0, Complaint::where('status', '!=', 'open')->where(fn ($query) => $query->whereNull('handled_by')->orWhereNull('admin_note'))->count());
         $this->assertSame(0, Complaint::where('status', 'open')->whereNotNull('handled_by')->count());
+        $this->assertSame(0, Complaint::whereHas('service', fn ($query) => $query->whereColumn('services.provider_id', '!=', 'complaints.provider_id'))->count());
     }
 
     public function test_production_seeding_skips_demo_data(): void

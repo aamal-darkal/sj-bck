@@ -73,7 +73,7 @@ class ServiceController extends Controller
     {
         Gate::authorize('manage', $service);
 
-        abort_if($service->isInUse(), 409, 'لا يمكن حذف الخدمة لأن لها حجوزات أو تقييمات أو تظهر في خطط رحلات. يمكنك إخفاؤها بدلاً من ذلك.');
+        abort_if($service->isInUse(), 409, 'لا يمكن حذف الخدمة لأن لها حجوزات أو تقييمات أو شكاوى أو تظهر في خطط رحلات. يمكنك إخفاؤها بدلاً من ذلك.');
 
         $service->delete();
 

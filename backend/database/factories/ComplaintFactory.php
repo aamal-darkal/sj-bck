@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Complaint;
 use App\Models\ComplaintReason;
-use App\Models\ProviderProfile;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -22,12 +22,17 @@ class ComplaintFactory extends Factory
     {
         return [
             'user_id' => User::factory()->tourist(),
-            'provider_id' => ProviderProfile::factory(),
-            'service_id' => null,
+            'service_id' => Service::factory(),
+            'provider_id' => fn (array $attributes) => Service::findOrFail($attributes['service_id'])->provider_id,
             'reason_id' => ComplaintReason::factory(),
             'text' => 'مستوى الخدمة أقل من الوصف.',
             'status' => 'open',
         ];
+    }
+
+    public function forService(Service $service): static
+    {
+        return $this->state(['service_id' => $service->id, 'provider_id' => $service->provider_id]);
     }
 
     public function resolvedBy(User $admin): static

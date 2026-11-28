@@ -30,7 +30,8 @@ class ServiceResource extends JsonResource
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'estimated_duration_minutes' => $this->estimated_duration_minutes,
-            'avg_rating' => $this->avg_rating,
+            'avg_rating' => $this->ratings_count > 0 ? $this->avg_rating : null,
+            'ratings_count' => $this->ratings_count,
             'is_visible' => $this->is_visible,
             'bookable' => $this->when(
                 $this->relationLoaded('bookingConfig') && $this->relationLoaded('provider') && $this->provider->relationLoaded('integration'),
