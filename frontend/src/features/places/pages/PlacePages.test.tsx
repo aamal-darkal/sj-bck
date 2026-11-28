@@ -27,6 +27,7 @@ const citadel: Place = {
   entry_price: '3.00',
   is_outdoor: true,
   avg_rating: '4.40',
+  ratings_count: 5,
   is_active: true,
   main_image_url: 'http://localhost:8000/uploads/places/damascus-citadel/1.jpg',
   interests: [{ id: 2, short_name: 'تاريخ' }],
@@ -66,7 +67,20 @@ describe('places list', () => {
     const card = (await screen.findByRole('link', { name: 'قلعة دمشق' })).closest('div')!
     expect(card).toHaveTextContent('الدخول 3 $')
     expect(card).toHaveTextContent('ساعة و15 دقيقة')
-    expect(card).toHaveTextContent('★ 4.40')
+    expect(card).toHaveTextContent('★ 4.40 (5)')
+  })
+
+  it('says a place has no ratings instead of showing zero stars', async () => {
+    mockApi([
+      { url: '/places', body: { data: [{ ...citadel, avg_rating: null, ratings_count: 0 }], meta } },
+      { url: '/governorates', body: { data: [] } },
+      { url: '/interests', body: { data: [] } },
+    ])
+    renderRoutes(routes, { path: '/places' })
+
+    const card = (await screen.findByRole('link', { name: 'قلعة دمشق' })).closest('div')!
+    expect(card).toHaveTextContent('لا توجد تقييمات')
+    expect(card).not.toHaveTextContent('★')
   })
 
   it('sends the chosen filters', async () => {

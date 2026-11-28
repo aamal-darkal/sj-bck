@@ -28,6 +28,7 @@ const citadel: Place = {
   entry_price: '3.00',
   is_outdoor: true,
   avg_rating: '4.40',
+  ratings_count: 5,
   is_active: true,
   main_image_url: 'http://x/1.jpg',
   interests: [],
