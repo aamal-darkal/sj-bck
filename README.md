@@ -204,6 +204,8 @@ Then set `OSRM_URL=http://localhost:5000`. Re-run the first three commands after
 | GET | /api/services | Visible services of approved providers; filters `category_id`, `sub_category_id`, `search`, and `near=lat,lng` with `radius_km` |
 | GET | /api/services/{service} | A service with its template values |
 
+Services and places include `avg_rating` and `ratings_count`; `avg_rating` is `null` until the first rating.
+
 ### Public places
 
 Public endpoints (no login), active places only:
@@ -279,7 +281,7 @@ Endpoints for approved providers under `/api/provider`; a provider reaches only 
 
 - A service is created from a template available to the provider; the template cannot change afterwards. Field values are sent as `values: {field_key: value}` and checked against the template's required fields and data types.
 - Price is in USD with a pricing unit (per night, per person, per session, per day, fixed). A location is required when the template asks for one. Services can be tagged with active interests.
-- A service with bookings, ratings or a place in tourists' plans cannot be deleted, only hidden.
+- A service with bookings, ratings, complaints or a place in tourists' plans cannot be deleted, only hidden.
 - Periods are `commitment` (appointments, classes) or `free` (breaks, holidays): weekly (0 = Saturday … 6 = Friday), a date range, or weekly within a range, with a time window. Periods of the same kind on one service may not overlap.
 
 ### Booking integration settings
@@ -320,6 +322,39 @@ Tourists send booking requests for services linked to a booking system; the prov
 - Provider tokens are stored encrypted and never returned by the API.
 - The request body holds the fields the service's booking settings ask for; the optional `customer_phone` is the tourist's primary phone contact and is left out when they have none.
 
+### Ratings
+
+Any tourist can rate an active place or a visible service of an approved provider, no booking needed (many services are booked outside the platform): 1–5 stars and an optional comment of up to 1000 characters, one rating per place or service, which they can edit or delete.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/places/{place}/ratings, /api/services/{service}/ratings | Public ratings, newest first, with the author's first name only |
+| GET, PUT, DELETE | /api/places/{place}/my-rating, /api/services/{service}/my-rating | The tourist's own rating: read, create or update (`stars`, `comment`), delete |
+| GET | /api/provider/ratings | Ratings of the provider's services (`service_id` filter) |
+| GET | /api/provider/ratings/summary | Average, count and stars distribution per service |
+| GET | /api/admin/ratings | Rating comments (`hidden` filter) |
+| PATCH | /api/admin/ratings/{rating}/hide, /restore | Hide or restore a comment |
+
+- The average and count are recalculated from the ratings on every change, while the place or service row is locked, so concurrent ratings stay consistent.
+- A place or service that is no longer available cannot be rated, but its author can still read and delete their rating.
+- An admin can hide a comment: it disappears from public and provider pages while the stars still count. Its author still sees it, marked as hidden, and it stays hidden after edits until an admin restores it.
+
+### Complaints
+
+Tourists complain about a service to the platform admin; providers do not see complaints.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/complaints | The tourist's complaints with the admin's note |
+| POST | /api/complaints | File a complaint: `service_id`, `reason_id`, `text` (up to 255 characters); 5 an hour |
+| GET | /api/admin/complaints | All complaints (`status` and `provider_id` filters) |
+| GET | /api/admin/complaints/{complaint} | A complaint with the tourist, the service and the provider's account |
+| PATCH | /api/admin/complaints/{complaint} | Resolve or reject an open complaint (`status`, `admin_note` up to 1000 characters, required to reject) |
+
+- The service must be publicly visible; the provider is taken from it. Complaints stay listed if the service is hidden later.
+- Statuses: `open` → `resolved` or `rejected`, once. A complaint already closed (also by another admin at the same time) answers 409.
+- The admin's note is shown to the tourist. Any action against the provider goes through user and provider management.
+
 ### Notifications
 
 Notifications are stored in the database and also sent by email.
@@ -332,3 +367,4 @@ Notifications are stored in the database and also sent by email.
 
 - Admins are notified when a new provider registers; providers are notified when their account is approved or rejected.
 - Tourists are notified when a booking changes status or a cancellation cannot be sent; providers are notified of new and cancelled bookings.
+- Admins are notified of new complaints; tourists are notified when their complaint is resolved or rejected.
