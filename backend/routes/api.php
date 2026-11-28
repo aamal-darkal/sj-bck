@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\TokenController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Catalog;
+use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\Plans;
@@ -79,6 +80,8 @@ Route::middleware(['auth:sanctum', 'active', 'role:tourist'])->group(function ()
     Route::get('services/{service}/my-rating', [Ratings\ServiceRatingController::class, 'show'])->name('services.my-rating.show');
     Route::put('services/{service}/my-rating', [Ratings\ServiceRatingController::class, 'update'])->name('services.my-rating.update');
     Route::delete('services/{service}/my-rating', [Ratings\ServiceRatingController::class, 'destroy'])->name('services.my-rating.destroy');
+    Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+    Route::post('complaints', [ComplaintController::class, 'store'])->middleware('throttle:5,60')->name('complaints.store');
 });
 
 Route::prefix('notifications')->name('notifications.')->middleware(['auth:sanctum', 'active'])->group(function () {
