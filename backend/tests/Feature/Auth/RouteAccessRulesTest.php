@@ -21,6 +21,7 @@ class RouteAccessRulesTest extends TestCase
      * Signed-in routes that an unverified account must still reach.
      */
     private const VERIFICATION_EXEMPT = [
+        'auth.email.update',
         'auth.logout',
         'auth.me',
         'auth.verification.send',
