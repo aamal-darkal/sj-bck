@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ComplaintController extends Controller
 {
-    private const RELATIONS = ['user', 'service', 'provider', 'reason', 'handler'];
+    private const RELATIONS = ['user', 'service', 'provider.user', 'reason', 'handler'];
 
     public function index(IndexComplaintsRequest $request): AnonymousResourceCollection
     {
