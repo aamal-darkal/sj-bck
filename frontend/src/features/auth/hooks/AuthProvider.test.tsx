@@ -18,6 +18,7 @@ function CurrentUser() {
     <>
       <p>{user ? user.name : 'guest'}</p>
       {user && <p>{`${user.name} (${user.email_verified ? 'مؤكد' : 'غير مؤكد'})`}</p>}
+      {user?.is_main_admin && <p>المدير الرئيسي</p>}
       <button onClick={() => startSession('new-token', makeUser({ name: 'خالد' }))}>start</button>
     </>
   )
@@ -47,6 +48,15 @@ describe('AuthProvider', () => {
     renderProvider()
 
     expect(await screen.findByText('سارة أحمد')).toBeInTheDocument()
+  })
+
+  it('keeps whether the current user is the main admin', async () => {
+    tokenStorage.set('stored-token')
+    mockApi([{ url: '/auth/me', body: { data: makeUser({ name: 'مدير النظام', role: 'admin', is_main_admin: true }) } }])
+
+    renderProvider()
+
+    expect(await screen.findByText('المدير الرئيسي')).toBeInTheDocument()
   })
 
   it('becomes a guest when the stored token is rejected', async () => {
