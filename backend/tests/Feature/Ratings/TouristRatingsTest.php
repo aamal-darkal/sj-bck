@@ -197,8 +197,8 @@ class TouristRatingsTest extends TestCase
             ->assertJsonPath('data.0.comment', null)
             ->assertJsonPath('data.0.comment_hidden', true);
 
-        $this->actingAs($this->tourist)->putJson(route('services.my-rating.update', $service), ['stars' => 3, 'comment' => 'تعليق معدّل'])
-            ->assertJsonPath('data.comment', 'تعليق معدّل')
+        $this->actingAs($this->tourist)->getJson(route('services.my-rating.show', $service))
+            ->assertJsonPath('data.comment', 'تعليق مسيء')
             ->assertJsonPath('data.hidden_by_admin', true);
 
         $this->assertNotNull($rating->fresh()->hidden_at);

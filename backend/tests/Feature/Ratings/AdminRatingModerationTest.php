@@ -67,20 +67,70 @@ class AdminRatingModerationTest extends TestCase
         $this->getJson(route('services.show', $this->service))->assertJsonPath('data.avg_rating', '3.50');
     }
 
-    public function test_the_author_is_told_and_an_edit_stays_hidden(): void
+    public function test_the_author_still_sees_the_hidden_comment(): void
     {
-        $this->actingAs($this->admin)->patchJson(route('admin.ratings.hide', $this->rating))->assertOk();
+        $this->hide();
 
         $this->actingAs($this->rating->user)->getJson(route('services.my-rating.show', $this->service))
             ->assertJsonPath('data.comment', 'كلام مسيء')
             ->assertJsonPath('data.hidden_by_admin', true);
+    }
 
-        foreach (['تعليق جديد', null, 'كلام مسيء'] as $comment) {
+    public function test_a_hidden_comment_cannot_be_edited(): void
+    {
+        $this->hide();
+
+        foreach (['تعليق جديد', null, ''] as $comment) {
             $this->actingAs($this->rating->user)->putJson(route('services.my-rating.update', $this->service), ['stars' => 4, 'comment' => $comment])
-                ->assertJsonPath('data.hidden_by_admin', true);
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['comment' => 'أخفى المدير تعليقك']);
         }
 
+        $rating = $this->rating->fresh();
+        $this->assertSame(['كلام مسيء', 5], [$rating->comment, $rating->stars]);
+        $this->assertNotNull($rating->hidden_at);
+    }
+
+    public function test_the_stars_of_a_hidden_rating_can_still_change(): void
+    {
+        $this->hide();
+
+        $this->actingAs($this->rating->user)->putJson(route('services.my-rating.update', $this->service), ['stars' => 4])
+            ->assertOk()
+            ->assertJsonPath('data.stars', 4)
+            ->assertJsonPath('data.comment', 'كلام مسيء')
+            ->assertJsonPath('data.hidden_by_admin', true);
+        $this->actingAs($this->rating->user)->putJson(route('services.my-rating.update', $this->service), ['stars' => 2, 'comment' => 'كلام مسيء'])
+            ->assertOk()
+            ->assertJsonPath('data.hidden_by_admin', true);
+
+        $this->assertSame(['2.00', 2], [$this->service->fresh()->avg_rating, $this->service->fresh()->ratings_count]);
         $this->assertStringNotContainsString('كلام مسيء', json_encode($this->getJson(route('services.ratings.index', $this->service))->json(), JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_a_rating_with_a_hidden_comment_cannot_be_deleted(): void
+    {
+        $this->hide();
+
+        $this->actingAs($this->rating->user)->deleteJson(route('services.my-rating.destroy', $this->service))->assertConflict();
+
+        $this->assertModelExists($this->rating);
+        $this->assertSame(2, $this->service->fresh()->ratings_count);
+    }
+
+    public function test_restoring_allows_editing_and_deleting_again(): void
+    {
+        $this->hide();
+        $this->actingAs($this->admin)->patchJson(route('admin.ratings.restore', $this->rating))->assertOk();
+
+        $this->actingAs($this->rating->user)->putJson(route('services.my-rating.update', $this->service), ['stars' => 3, 'comment' => 'تعليق مهذّب'])
+            ->assertOk()
+            ->assertJsonPath('data.comment', 'تعليق مهذّب')
+            ->assertJsonPath('data.hidden_by_admin', false);
+        $this->actingAs($this->rating->user)->deleteJson(route('services.my-rating.destroy', $this->service))->assertNoContent();
+
+        $this->assertModelMissing($this->rating);
+        $this->assertSame(1, $this->service->fresh()->ratings_count);
     }
 
     public function test_restoring_shows_the_comment_again(): void
@@ -121,5 +171,10 @@ class AdminRatingModerationTest extends TestCase
             ->assertJsonPath('data.0.id', $visible->id);
 
         $this->actingAs($this->admin)->getJson(route('admin.ratings.index'))->assertJsonCount(2, 'data');
+    }
+
+    private function hide(): void
+    {
+        $this->actingAs($this->admin)->patchJson(route('admin.ratings.hide', $this->rating))->assertOk();
     }
 }
