@@ -20,4 +20,15 @@ class UserPolicy
             ? Response::deny('لا يمكن تغيير حالة حساب مدير.')
             : Response::allow();
     }
+
+    /**
+     * Only the main admin may promote tourists to admin or remove admins. Which accounts qualify is
+     * checked by the request, so the answer can explain each refusal.
+     */
+    public function changeRole(User $actor): Response
+    {
+        return $actor->isMainAdmin()
+            ? Response::allow()
+            : Response::deny('فقط المدير الرئيسي يستطيع تغيير صلاحيات المدراء.');
+    }
 }
