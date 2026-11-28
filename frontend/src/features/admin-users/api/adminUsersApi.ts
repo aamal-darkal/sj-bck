@@ -16,6 +16,11 @@ export const adminUsersApi = {
     })
     return data
   },
+  /** Main admin only: promote a tourist (admin) or return an admin to tourist. */
+  async updateRole(userId: number, role: 'admin' | 'tourist'): Promise<User> {
+    const { data } = await api.patch<Resource<User>>(`/admin/users/${userId}/role`, { role })
+    return data.data
+  },
   async updateStatus(userId: number, status: User['status']): Promise<User> {
     const { data } = await api.patch<Resource<User>>(`/admin/users/${userId}/status`, { status })
     return data.data
