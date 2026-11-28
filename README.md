@@ -85,10 +85,10 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | Who | Pages |
 | --- | --- |
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, email verified |
-| Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits |
-| Tourist | Home page; a banner offers to resend the email verification link; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation |
-| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list |
-| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images) |
+| Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page; both show the average rating and visitors' ratings by first name |
+| Tourist | Home page; a banner offers to resend the email verification link; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
+| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list; "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
+| Admin | Users (search, filter, block and unblock), provider review (approve, or reject with a note), catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
 | Signed-in users | Notifications, with an unread count in the header |
 
 Pages are protected by role: guests are sent to the login page, and providers whose account is not yet approved only reach their review status page.
@@ -206,6 +206,8 @@ Then set `OSRM_URL=http://localhost:5000`. Re-run the first three commands after
 | GET | /api/services | Visible services of approved providers; filters `category_id`, `sub_category_id`, `search`, and `near=lat,lng` with `radius_km` |
 | GET | /api/services/{service} | A service with its template values |
 
+Services and places include `avg_rating` and `ratings_count`; `avg_rating` is `null` until the first rating.
+
 ### Public places
 
 Public endpoints (no login), active places only:
@@ -281,7 +283,7 @@ Endpoints for approved providers under `/api/provider`; a provider reaches only 
 
 - A service is created from a template available to the provider; the template cannot change afterwards. Field values are sent as `values: {field_key: value}` and checked against the template's required fields and data types.
 - Price is in USD with a pricing unit (per night, per person, per session, per day, fixed). A location is required when the template asks for one. Services can be tagged with active interests.
-- A service with bookings, ratings or a place in tourists' plans cannot be deleted, only hidden.
+- A service with bookings, ratings, complaints or a place in tourists' plans cannot be deleted, only hidden.
 - Periods are `commitment` (appointments, classes) or `free` (breaks, holidays): weekly (0 = Saturday … 6 = Friday), a date range, or weekly within a range, with a time window. Periods of the same kind on one service may not overlap.
 
 ### Booking integration settings
@@ -322,6 +324,39 @@ Tourists send booking requests for services linked to a booking system; the prov
 - Provider tokens are stored encrypted and never returned by the API.
 - The request body holds the fields the service's booking settings ask for; the optional `customer_phone` is the tourist's primary phone contact and is left out when they have none.
 
+### Ratings
+
+Any tourist can rate an active place or a visible service of an approved provider, no booking needed (many services are booked outside the platform): 1–5 stars and an optional comment of up to 1000 characters, one rating per place or service, which they can edit or delete.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/places/{place}/ratings, /api/services/{service}/ratings | Public ratings, newest first, with the author's first name only |
+| GET, PUT, DELETE | /api/places/{place}/my-rating, /api/services/{service}/my-rating | The tourist's own rating: read, create or update (`stars`, `comment`), delete |
+| GET | /api/provider/ratings | Ratings of the provider's services (`service_id` filter) |
+| GET | /api/provider/ratings/summary | Average, count and stars distribution per service |
+| GET | /api/admin/ratings | Rating comments (`hidden` filter) |
+| PATCH | /api/admin/ratings/{rating}/hide, /restore | Hide or restore a comment |
+
+- The average and count are recalculated from the ratings on every change, while the place or service row is locked, so concurrent ratings stay consistent.
+- A place or service that is no longer available cannot be rated, but its author can still read and delete their rating.
+- An admin can hide a comment: it disappears from public and provider pages while the stars still count. Its author still sees it, marked as hidden, and it stays hidden after edits until an admin restores it.
+
+### Complaints
+
+Tourists complain about a service to the platform admin; providers do not see complaints.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/complaints | The tourist's complaints with the admin's note |
+| POST | /api/complaints | File a complaint: `service_id`, `reason_id`, `text` (up to 255 characters); 5 an hour |
+| GET | /api/admin/complaints | All complaints (`status` and `provider_id` filters) |
+| GET | /api/admin/complaints/{complaint} | A complaint with the tourist, the service and the provider's account |
+| PATCH | /api/admin/complaints/{complaint} | Resolve or reject an open complaint (`status`, `admin_note` up to 1000 characters, required to reject) |
+
+- The service must be publicly visible; the provider is taken from it. Complaints stay listed if the service is hidden later.
+- Statuses: `open` → `resolved` or `rejected`, once. A complaint already closed (also by another admin at the same time) answers 409.
+- The admin's note is shown to the tourist. Any action against the provider goes through user and provider management.
+
 ### Notifications
 
 Notifications are stored in the database and also sent by email.
@@ -334,3 +369,4 @@ Notifications are stored in the database and also sent by email.
 
 - Admins are notified when a new provider registers; providers are notified when their account is approved or rejected.
 - Tourists are notified when a booking changes status or a cancellation cannot be sent; providers are notified of new and cancelled bookings.
+- Admins are notified of new complaints; tourists are notified when their complaint is resolved or rejected.

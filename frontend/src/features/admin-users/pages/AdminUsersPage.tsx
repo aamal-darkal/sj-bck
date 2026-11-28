@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Badge, Button, Page, Pagination, QueryState, Stack, Table, type Column } from '../../../shared/ui'
 import type { User } from '../../auth/types'
@@ -6,7 +7,8 @@ import { useAdminUsers, useUpdateUserStatus } from '../hooks/useAdminUsers'
 import { roleLabels } from '../labels'
 
 export function AdminUsersPage() {
-  const { query, filters, applyFilters, goToPage } = useAdminUsers()
+  const [searchParams] = useSearchParams()
+  const { query, filters, applyFilters, goToPage } = useAdminUsers(searchParams.get('search') ?? '')
   const updateStatus = useUpdateUserStatus()
   const users = query.data?.data ?? []
 
