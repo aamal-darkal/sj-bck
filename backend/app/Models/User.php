@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password'])]
@@ -27,13 +28,20 @@ class User extends Authenticatable implements MustVerifyEmail
     private const NAME_PREFIXES = ['عبد', 'أبو', 'ابو', 'أبي', 'أم', 'ام'];
 
     /**
-     * A changed email is never trusted as verified, whichever code path changes it.
+     * A changed email is never trusted as verified, and pending password resets of the old address are dropped,
+     * whichever code path changes it.
      */
     protected static function booted(): void
     {
         static::updating(function (User $user): void {
             if ($user->isDirty('email') && ! $user->isDirty('email_verified_at')) {
                 $user->email_verified_at = null;
+            }
+        });
+
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('email')) {
+                DB::table(config('auth.passwords.users.table'))->where('email', $user->getOriginal('email'))->delete();
             }
         });
     }

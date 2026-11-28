@@ -5,7 +5,9 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -151,5 +153,38 @@ class EmailChangeTest extends TestCase
         $user->update(['name' => 'اسم جديد']);
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_changing_the_email_drops_pending_password_resets_of_the_old_address(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'typo@example.com']);
+        $token = Password::createToken($user);
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'typo@example.com']);
+
+        $this->actingAs($user)->putJson(route('auth.email.update'), ['email' => 'sara@example.com'])->assertOk();
+
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'typo@example.com']);
+
+        $newcomer = User::factory()->create(['email' => 'typo@example.com']);
+
+        $this->postJson(route('auth.password.store'), [
+            'token' => $token,
+            'email' => 'typo@example.com',
+            'password' => 'new-password1',
+            'password_confirmation' => 'new-password1',
+        ])->assertUnprocessable();
+
+        $this->assertTrue(Hash::check('password', $newcomer->fresh()->password));
+    }
+
+    public function test_other_password_resets_are_kept(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'typo@example.com']);
+        $other = User::factory()->create(['email' => 'other@example.com']);
+        Password::createToken($other);
+
+        $this->actingAs($user)->putJson(route('auth.email.update'), ['email' => 'sara@example.com'])->assertOk();
+
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'other@example.com']);
     }
 }
