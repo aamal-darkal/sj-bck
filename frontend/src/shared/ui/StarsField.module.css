@@ -1,0 +1,42 @@
+.stars {
+  display: flex;
+  width: fit-content;
+}
+
+.star {
+  position: relative;
+  padding-inline: var(--space-1);
+  color: var(--color-border);
+  font-size: var(--font-size-2xl);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.star input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.star:has(:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  border-radius: var(--radius-sm);
+}
+
+/* The chosen star and those before it. */
+.star:has(:checked),
+.star:has(~ .star :checked) {
+  color: var(--color-star);
+}
+
+/* While pointing, the stars show the rating a click would give. */
+.stars:hover .star {
+  color: var(--color-border);
+}
+
+.stars .star:hover,
+.stars .star:has(~ .star:hover) {
+  color: var(--color-star);
+}

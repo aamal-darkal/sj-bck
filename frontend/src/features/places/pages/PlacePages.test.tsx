@@ -152,6 +152,24 @@ describe('place details', () => {
     expect(within(gallery).getByText(/Smart Journey team/)).toBeInTheDocument()
   })
 
+  it('shows the place ratings', async () => {
+    mockApi([
+      { url: '/places/3', body: { data: citadel } },
+      {
+        url: '/places/3/ratings',
+        body: {
+          data: [{ id: 1, stars: 4, comment: 'إطلالة جميلة', comment_hidden: false, author_first_name: 'مروان', created_at: '2026-11-20T10:00:00Z', updated_at: '2026-11-20T10:00:00Z' }],
+          meta: { ...meta, total: 1 },
+        },
+      },
+    ])
+    renderRoutes(routes, { path: '/places/3' })
+
+    const section = await screen.findByRole('region', { name: 'التقييمات' })
+    expect(within(section).getByText('★ 4.40 (5)')).toBeInTheDocument()
+    expect(await within(section).findByText('إطلالة جميلة')).toBeInTheDocument()
+  })
+
   it('says when a place is always open', async () => {
     mockApi([{ url: '/places/3', body: { data: { ...citadel, is_always_open: true, working_hours: [] } } }])
     renderRoutes(routes, { path: '/places/3' })

@@ -16,6 +16,7 @@
   --color-primary: #424242;
   --color-primary-hover: #212121;
   --color-on-primary: #ffffff;
+  --color-star: #f5a623;
   --color-danger: #8e1c1c;
   --color-danger-bg: #f7e4e4;
   --color-success: #1f5f2c;
@@ -33,6 +34,7 @@
   --font-size-md: 1rem;
   --font-size-lg: 1.25rem;
   --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
   --font-weight-regular: 400;
   --font-weight-bold: 700;
   --line-height: 1.6;

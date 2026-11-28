@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { Badge, Card, Page, QueryState, Stack } from '../../../shared/ui'
 import { formatRating } from '../../../shared/utils/formatRating'
+import { RatingsSection } from '../../ratings/components/RatingsSection'
 import { OpeningHours } from '../components/OpeningHours'
 import { PlaceGallery } from '../components/PlaceGallery'
 import { formatDuration, formatEntryPrice } from '../format'
@@ -43,6 +44,7 @@ export function PlaceDetailPage() {
                 <PlaceGallery images={data.images ?? []} placeName={data.name} />
               </Stack>
             )}
+            <RatingsSection target={{ kind: 'place', id: data.id }} average={data.avg_rating} count={data.ratings_count} />
           </Stack>
         )}
       </QueryState>

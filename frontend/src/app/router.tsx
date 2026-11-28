@@ -23,6 +23,7 @@ import { BookingPage, MyBookingsPage } from '../features/bookings/pages/BookingP
 import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPages'
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
 import { PlacesPage } from '../features/places/pages/PlacesPage'
+import { ServiceDetailPage } from '../features/services/pages/ServiceDetailPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { AppLayout } from './layout/AppLayout'
 import { HomePage, NotFoundPage } from './pages/placeholders'
@@ -36,6 +37,7 @@ export const routes: RouteObject[] = [
       { path: 'email-verified', element: <EmailVerifiedPage /> },
       { path: 'places', element: <PlacesPage /> },
       { path: 'places/:placeId', element: <PlaceDetailPage /> },
+      { path: 'services/:serviceId', element: <ServiceDetailPage /> },
       {
         element: <RequireGuest />,
         children: [
