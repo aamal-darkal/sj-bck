@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Badge, Button, Card, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
+import { formatRating } from '../../../shared/utils/formatRating'
 import { useGovernorates } from '../../places/hooks/usePlaces'
 import type { Place } from '../../places/types'
 import { PlaceForm } from '../components/PlaceForm'
@@ -18,7 +19,7 @@ export function AdminPlacesPage() {
   const columns: Column<Place>[] = [
     { header: 'المكان', cell: (place) => <Link to={String(place.id)}>{place.name}</Link> },
     { header: 'المحافظة', cell: (place) => place.governorate_name },
-    { header: 'التقييم', cell: (place) => place.avg_rating },
+    { header: 'التقييم', cell: (place) => formatRating(place.avg_rating, place.ratings_count) },
     { header: 'الحالة', cell: (place) => (place.is_active ? <Badge tone="success">مفعّل</Badge> : <Badge tone="warning">غير مفعّل</Badge>) },
     {
       header: 'الإجراءات',
