@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ProviderReviewController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserStatusController;
 use App\Http\Controllers\Auth\CurrentUserController;
+use App\Http\Controllers\Auth\EmailController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -37,6 +38,9 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
             ->middleware('throttle:verification-email')
             ->name('verification.send');
+        Route::put('email', [EmailController::class, 'update'])
+            ->middleware('throttle:verification-email')
+            ->name('email.update');
     });
 });
 
