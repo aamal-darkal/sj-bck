@@ -6,9 +6,11 @@ use App\Http\Requests\Complaints\StoreComplaintRequest;
 use App\Http\Resources\ComplaintResource;
 use App\Models\Complaint;
 use App\Models\Service;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The tourist's complaints about services; they go to the admin only.
@@ -32,7 +34,7 @@ class ComplaintController extends Controller
     /**
      * A complaint about a publicly visible service; its provider is taken from the service.
      */
-    public function store(StoreComplaintRequest $request): JsonResponse
+    public function store(StoreComplaintRequest $request, NotificationService $notifications): JsonResponse
     {
         $service = Service::query()->publiclyVisible()->find($request->validated('service_id')) ?? abort(404);
 
@@ -45,6 +47,9 @@ class ComplaintController extends Controller
             'status' => 'open',
         ]);
 
-        return ComplaintResource::make($complaint->load(['service', 'provider', 'reason']))->response()->setStatusCode(201);
+        $complaint->load(['service', 'provider', 'reason']);
+        DB::afterCommit(fn () => $notifications->notifyAdminsOfComplaint($complaint));
+
+        return ComplaintResource::make($complaint)->response()->setStatusCode(201);
     }
 }

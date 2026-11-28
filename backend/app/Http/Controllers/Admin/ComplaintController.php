@@ -7,8 +7,10 @@ use App\Http\Requests\Admin\CloseComplaintRequest;
 use App\Http\Requests\Admin\IndexComplaintsRequest;
 use App\Http\Resources\AdminComplaintResource;
 use App\Models\Complaint;
+use App\Services\NotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Complaints from tourists about services. Any action against the provider goes through provider management.
@@ -37,9 +39,9 @@ class ComplaintController extends Controller
 
     /**
      * Resolve or reject an open complaint. The status changes only while it is still open,
-     * so of two concurrent requests only one succeeds; the other gets 409.
+     * so of two concurrent requests only one succeeds and notifies the tourist; the other gets 409.
      */
-    public function update(CloseComplaintRequest $request, Complaint $complaint): AdminComplaintResource
+    public function update(CloseComplaintRequest $request, Complaint $complaint, NotificationService $notifications): AdminComplaintResource
     {
         $closed = Complaint::query()
             ->whereKey($complaint->id)
@@ -52,6 +54,9 @@ class ComplaintController extends Controller
 
         abort_if($closed === 0, 409, 'هذه الشكوى مغلقة بالفعل.');
 
-        return AdminComplaintResource::make($complaint->fresh(self::RELATIONS));
+        $complaint = $complaint->fresh(self::RELATIONS);
+        DB::afterCommit(fn () => $notifications->notifyTouristOfComplaint($complaint));
+
+        return AdminComplaintResource::make($complaint);
     }
 }
