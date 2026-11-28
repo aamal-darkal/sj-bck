@@ -21,6 +21,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            'is_main_admin' => $this->isMainAdmin(),
             'status' => $this->status,
             'email_verified' => $this->hasVerifiedEmail(),
             'provider' => ProviderProfileResource::make($this->whenLoaded('providerProfile')),
