@@ -59,4 +59,12 @@ class UserFactory extends Factory
     {
         return $this->state(['role' => 'admin']);
     }
+
+    /**
+     * The main admin, who alone may promote tourists and remove admins.
+     */
+    public function mainAdmin(): static
+    {
+        return $this->state(['role' => 'admin', 'is_main_admin' => true]);
+    }
 }

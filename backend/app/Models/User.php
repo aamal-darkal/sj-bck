@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
+use LogicException;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -29,11 +30,15 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * A changed email is never trusted as verified, and pending password resets of the old address are dropped,
-     * whichever code path changes it.
+     * whichever code path changes it. The main admin's flag, role and status never change.
      */
     protected static function booted(): void
     {
         static::updating(function (User $user): void {
+            if ($user->getOriginal('is_main_admin') && $user->isDirty(['is_main_admin', 'role', 'status'])) {
+                throw new LogicException('The main admin keeps its flag, role and status.');
+            }
+
             if ($user->isDirty('email') && ! $user->isDirty('email_verified_at')) {
                 $user->email_verified_at = null;
             }
@@ -56,7 +61,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_main_admin' => 'boolean',
         ];
+    }
+
+    public function isMainAdmin(): bool
+    {
+        return $this->role === 'admin' && $this->is_main_admin;
     }
 
     public function isBlocked(): bool
