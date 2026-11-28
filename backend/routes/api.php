@@ -130,6 +130,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'active', 'r
     Route::patch('users/{user}/status', [UserStatusController::class, 'update'])->name('users.status.update');
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
     Route::patch('providers/{providerProfile}/review', [ProviderReviewController::class, 'update'])->name('providers.review.update');
+    Route::get('ratings', [Admin\RatingController::class, 'index'])->name('ratings.index');
+    Route::patch('ratings/{rating}/hide', [Admin\RatingController::class, 'hide'])->name('ratings.hide');
+    Route::patch('ratings/{rating}/restore', [Admin\RatingController::class, 'restore'])->name('ratings.restore');
 
     Route::apiResource('categories', Admin\CategoryController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('categories.sub-categories', Admin\SubCategoryController::class)
