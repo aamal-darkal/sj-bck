@@ -119,4 +119,15 @@ describe('api client', () => {
     expect(error.status).toBeNull()
     expect(error.message).toContain('تعذّر الاتصال بالخادم')
   })
+
+  it('keeps the Arabic message of our own rate limits and hides the framework one', async () => {
+    api.defaults.adapter = respondWith(429, { message: 'محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.', reason: 'too_many_attempts' })
+    const ours = (await api.post('/auth/register').catch((caught: unknown) => caught)) as ApiError
+
+    api.defaults.adapter = respondWith(429, { message: 'Too Many Attempts.' })
+    const framework = (await api.post('/auth/login').catch((caught: unknown) => caught)) as ApiError
+
+    expect(ours.message).toBe('محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.')
+    expect(framework.message).toBe('طلبات كثيرة. يرجى المحاولة بعد قليل.')
+  })
 })

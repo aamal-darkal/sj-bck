@@ -3,25 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { homePath } from '../../../app/routing/homePath'
-import { errorMessage, isApiError } from '../../../shared/api/ApiError'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
 import { authApi } from '../api/authApi'
 import { changeEmailSchema, type ChangeEmailValues } from '../schemas'
 import type { User } from '../types'
 import { authKeys } from './authKeys'
-
-/** The rate-limit answer carries its own Arabic message (one link a minute, six an hour). */
-export function verificationErrorMessage(error: unknown): string {
-  if (isApiError(error) && error.status === 429) {
-    const data = error.data as { message?: string; reason?: string } | null
-
-    if (data?.reason === 'verification_throttled' && data.message) {
-      return data.message
-    }
-  }
-
-  return errorMessage(error)
-}
 
 /** Resend the link, or check with the server whether the email was verified meanwhile. */
 export function useVerifyEmail() {
@@ -55,14 +41,7 @@ export function useChangeEmailForm(onChanged: () => void) {
       form.reset()
       onChanged()
     },
-    onError: (error) => {
-      if (isApiError(error) && error.status === 429) {
-        form.setError('root.server', { type: 'server', message: verificationErrorMessage(error) })
-        return
-      }
-
-      applyServerErrors(error, form.setError)
-    },
+    onError: (error) => applyServerErrors(error, form.setError),
   })
 
   return {
