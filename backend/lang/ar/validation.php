@@ -206,6 +206,12 @@ return [
         'interest_ids' => 'الاهتمامات',
         'interest_ids.*' => 'الاهتمام',
         'values' => 'قيم الحقول',
+        'stars' => 'عدد النجوم',
+        'comment' => 'التعليق',
+        'service_id' => 'الخدمة',
+        'reason_id' => 'سبب الشكوى',
+        'text' => 'نص الشكوى',
+        'admin_note' => 'ملاحظة المدير',
     ],
 
 ];
