@@ -25,6 +25,18 @@ describe('admin users page', () => {
     expect(within(adminRow).queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('shows whether each account has a verified email', async () => {
+    const unverified = makeUser({ id: 6, name: 'رامي سعيد', email: 'rami@example.com', email_verified: false })
+    mockApi([{ url: '/admin/users', body: { data: [tourist, unverified], meta } }])
+    renderRoutes(routes, { path: '/admin/users', auth: admin })
+
+    const verifiedRow = (await screen.findByText('sara@example.com')).closest('tr')!
+    const unverifiedRow = screen.getByText('rami@example.com').closest('tr')!
+
+    expect(within(verifiedRow).getByText('البريد مؤكد')).toBeInTheDocument()
+    expect(within(unverifiedRow).getByText('البريد غير مؤكد')).toBeInTheDocument()
+  })
+
   it('sends the filters and resets to the first page', async () => {
     const requests = mockApi([{ url: '/admin/users', body: { data: [tourist], meta } }])
     renderRoutes(routes, { path: '/admin/users', auth: admin })

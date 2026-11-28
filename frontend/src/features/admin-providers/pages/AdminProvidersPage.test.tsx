@@ -65,4 +65,19 @@ describe('admin providers page', () => {
       }),
     )
   })
+
+  it('shows whether each provider account has a verified email', async () => {
+    const unverifiedProvider: ProviderProfile = {
+      ...pendingProvider,
+      id: 8,
+      business_name: 'مطعم الشام',
+      user: makeUser({ id: 5, email: 'food@example.com', role: 'provider', email_verified: false }),
+    }
+    mockApi([{ url: '/admin/providers', body: { data: [pendingProvider, unverifiedProvider], meta: { ...meta, total: 2 } } }])
+    renderRoutes(routes, { path: '/admin/providers', auth: admin })
+
+    expect(await screen.findByText('مطعم الشام')).toBeInTheDocument()
+    expect(screen.getByText('البريد مؤكد')).toBeInTheDocument()
+    expect(screen.getByText('البريد غير مؤكد')).toBeInTheDocument()
+  })
 })
