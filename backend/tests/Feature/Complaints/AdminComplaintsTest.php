@@ -57,6 +57,7 @@ class AdminComplaintsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.user.name', $this->complaint->user->name)
             ->assertJsonPath('data.provider.user_id', $this->complaint->provider->user_id)
+            ->assertJsonPath('data.provider.email', $this->complaint->provider->user->email)
             ->assertJsonPath('data.service.id', $this->complaint->service_id)
             ->assertJsonPath('data.reason.label', $this->complaint->reason->label);
     }
