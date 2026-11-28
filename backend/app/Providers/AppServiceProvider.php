@@ -37,12 +37,12 @@ class AppServiceProvider extends ServiceProvider
             'provider:'.$request->user()->providerProfile->id
         ));
 
-        RateLimiter::for('verification-email', fn (Request $request): array => [
-            Limit::perMinute(1)->by('verification-email:minute:'.$request->user()->id)->response(
-                fn (Request $request, array $headers) => $this->verificationThrottled('يمكنك طلب رابط تأكيد جديد بعد دقيقة.', $headers)
+        RateLimiter::for('email-change-attempts', fn (Request $request): array => [
+            Limit::perMinute(10)->by('email-change-attempts:minute:'.$request->user()->id)->response(
+                fn (Request $request, array $headers) => $this->throttled('محاولات كثيرة لتغيير البريد. حاول مجدداً بعد دقيقة.', $headers)
             ),
-            Limit::perHour(6)->by('verification-email:hour:'.$request->user()->id)->response(
-                fn (Request $request, array $headers) => $this->verificationThrottled('طلبت روابط تأكيد كثيرة. حاول مجدداً بعد ساعة.', $headers)
+            Limit::perHour(30)->by('email-change-attempts:hour:'.$request->user()->id)->response(
+                fn (Request $request, array $headers) => $this->throttled('محاولات كثيرة لتغيير البريد. حاول مجدداً بعد ساعة.', $headers)
             ),
         ]);
 
@@ -53,8 +53,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * @param  array<string, string|int>  $headers
      */
-    private function verificationThrottled(string $message, array $headers): JsonResponse
+    private function throttled(string $message, array $headers): JsonResponse
     {
-        return response()->json(['message' => $message, 'reason' => 'verification_throttled'], 429, $headers);
+        return response()->json(['message' => $message, 'reason' => 'too_many_attempts'], 429, $headers);
     }
 }
