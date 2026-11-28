@@ -5,6 +5,7 @@ import { tokenStorage } from './tokenStorage'
 type LaravelErrorBody = {
   message?: string
   errors?: Record<string, string[]>
+  reason?: string
 }
 
 const statusMessages: Record<number, string> = {
@@ -24,6 +25,13 @@ let unauthorizedHandler: () => void = () => {}
 /** Registers what happens when the API answers 401 (the auth state logs the user out). */
 export function onUnauthorized(handler: () => void): void {
   unauthorizedHandler = handler
+}
+
+let emailUnverifiedHandler: () => void = () => {}
+
+/** Registers what happens when the API refuses a request because the email is not verified yet. */
+export function onEmailUnverified(handler: () => void): void {
+  emailUnverifiedHandler = handler
 }
 
 /** The single HTTP client for the backend API. All requests go through it. */
@@ -61,6 +69,10 @@ export function toApiError(error: unknown): ApiError {
   if (status === 401 && tokenStorage.get()) {
     tokenStorage.clear()
     unauthorizedHandler()
+  }
+
+  if (status === 403 && data?.reason === 'email_unverified') {
+    emailUnverifiedHandler()
   }
 
   if (status === 422) {
