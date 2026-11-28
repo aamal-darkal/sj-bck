@@ -26,7 +26,8 @@ export type Place = {
   estimated_duration_minutes: number | null
   entry_price: string | null
   is_outdoor: boolean
-  avg_rating: string
+  avg_rating: string | null
+  ratings_count: number
   is_active: boolean
   main_image_url: string | null
   distance_km?: number
