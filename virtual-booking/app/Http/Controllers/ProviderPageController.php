@@ -7,15 +7,19 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * The page of one hosted provider: its look, and the login form until its own staff are logged in.
+ * The page of one hosted provider: its look, and either the login form or, for its own logged-in staff,
+ * its own booking requests.
  */
 class ProviderPageController extends Controller
 {
     public function show(Provider $provider): View
     {
+        $loggedIn = Auth::guard('provider')->id() === $provider->id;
+
         return view('provider.show', [
             'provider' => $provider,
-            'loggedIn' => Auth::guard('provider')->id() === $provider->id,
+            'loggedIn' => $loggedIn,
+            'bookings' => $loggedIn ? $provider->bookings()->latest('id')->simplePaginate(30) : null,
         ]);
     }
 }

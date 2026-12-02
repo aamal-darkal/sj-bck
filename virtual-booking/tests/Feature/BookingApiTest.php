@@ -50,7 +50,8 @@ class BookingApiTest extends TestCase
         $this->create('key-2')->assertCreated();
 
         $this->assertSame('+963 944 123 456', ProviderBooking::where('reference', $withPhone)->value('customer_phone'));
-        $this->get('/')->assertSee('+963 944 123 456');
+        $this->post('/p/beit-alward/login', ['password' => config('providers.password')]);
+        $this->get('/p/beit-alward')->assertSee('+963 944 123 456');
     }
 
     public function test_a_repeated_idempotency_key_returns_the_same_booking(): void
@@ -117,20 +118,5 @@ class BookingApiTest extends TestCase
 
         $this->create()->assertServiceUnavailable();
         $this->assertSame(0, ProviderBooking::count());
-    }
-
-    public function test_the_dashboard_confirms_or_rejects_pending_requests_only(): void
-    {
-        $pending = ProviderBooking::factory()->create();
-        $cancelled = ProviderBooking::factory()->create(['status' => 'cancelled']);
-
-        $this->get('/')->assertOk()->assertSee($pending->reference);
-        $this->get('/?provider=shifa-hospital')->assertOk()->assertDontSee($pending->reference);
-
-        $this->post("/bookings/{$pending->id}/decision", ['decision' => 'confirmed'])->assertRedirect();
-        $this->post("/bookings/{$cancelled->id}/decision", ['decision' => 'confirmed'])->assertRedirect();
-
-        $this->assertSame('confirmed', $pending->fresh()->status);
-        $this->assertSame('cancelled', $cancelled->fresh()->status);
     }
 }

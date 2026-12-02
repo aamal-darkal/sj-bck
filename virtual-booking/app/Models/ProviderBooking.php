@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 /**
  * A booking request received by one of the hosted providers. It stays "pending" until someone confirms
- * or rejects it on the dashboard; the customer side may cancel it while it is pending or confirmed.
+ * or rejects it on its provider's page; the customer side may cancel it while it is pending or confirmed.
  */
 #[Fillable([
     'reference', 'provider_code', 'service_code', 'idempotency_key', 'customer_name', 'customer_email', 'customer_phone',
