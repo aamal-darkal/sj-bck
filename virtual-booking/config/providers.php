@@ -29,6 +29,14 @@ return [
     'providers' => $providers,
 
     /*
+     * Base values the ProviderSeeder resets to: the API token of each provider (VBP_TOKEN_{CODE}, default
+     * vbp-demo-{code}) and the one password every provider logs in with (VBP_PASSWORD).
+     * Change the password before any public deployment.
+     */
+    'tokens' => array_map(fn (array $provider): string => $provider['token'], $providers),
+    'password' => env('VBP_PASSWORD', 'vbp-demo-password'),
+
+    /*
      * Simulation for demos: a delay before every API answer, and a share of API requests (0–100)
      * answered with 503 as if the system were down.
      */
