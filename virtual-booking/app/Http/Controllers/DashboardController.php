@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Provider;
 use App\Models\ProviderBooking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
-        $providers = config('providers.providers');
+        $providers = Provider::query()->orderBy('id')->pluck('name', 'slug')->all();
         $provider = array_key_exists((string) $request->query('provider'), $providers) ? $request->query('provider') : null;
 
         $bookings = ProviderBooking::query()

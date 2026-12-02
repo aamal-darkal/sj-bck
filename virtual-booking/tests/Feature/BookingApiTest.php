@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ProviderBooking;
+use Database\Seeders\ProviderSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -10,6 +11,13 @@ use Tests\TestCase;
 class BookingApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(ProviderSeeder::class);
+    }
 
     private function payload(array $changes = []): array
     {

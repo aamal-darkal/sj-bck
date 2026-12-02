@@ -6,6 +6,7 @@ use Database\Factories\ProviderBookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
@@ -30,6 +31,14 @@ class ProviderBooking extends Model
             'start_date' => 'date',
             'end_date' => 'date',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Provider, $this>
+     */
+    public function provider(): BelongsTo
+    {
+        return $this->belongsTo(Provider::class, 'provider_code', 'slug');
     }
 
     public static function newReference(): string
