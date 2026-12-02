@@ -2,7 +2,7 @@
 
 A stand-in for the providers' own booking systems, used by Smart Journey in development and the demo. Setup and settings are described in the root README.
 
-Each hosted provider is reached under `/providers/{code}` with `Authorization: Bearer {token}` (by default `vbp-demo-{code}`):
+Each hosted provider is reached under `/providers/{code}` with `Authorization: Bearer {token}` (by default `vbp-demo-{code}`). Providers, their tokens (stored as hashes) and the login password are in the `providers` table, filled by `php artisan db:seed --class=ProviderSeeder`; running it again resets tokens and the password to their base values (`VBP_TOKEN_{CODE}`, `VBP_PASSWORD`, default `vbp-demo-password`). A token only works under its own provider's path, and a provider can only see its own bookings (another provider's reference answers 404).
 
 | Method | Path | Answer |
 | --- | --- | --- |
@@ -10,4 +10,4 @@ Each hosted provider is reached under `/providers/{code}` with `Authorization: B
 | GET | /providers/{code}/bookings/{reference} | `{reference, status}` |
 | POST | /providers/{code}/bookings/{reference}/cancel | `{reference, status}` (409 for a rejected booking) |
 
-The request body has `customer_name`, `customer_email`, `start_date`, `end_date`, `persons` and an optional `customer_phone`. Statuses are `pending`, `confirmed`, `rejected` and `cancelled`; requests are confirmed or rejected on the page at `/`.
+The request body has `customer_name`, `customer_email`, `start_date`, `end_date`, `persons` and an optional `customer_phone`. Statuses are `pending`, `confirmed`, `rejected` and `cancelled`; requests are confirmed or rejected by the provider's staff on its page at `/p/{code}` after logging in (`/` lists the providers and shows no bookings). Failed logins are limited to 5 per minute per provider and IP address; change the shared password before any public deployment.
