@@ -16,13 +16,12 @@ class ProviderBookingsTest extends TestCase
     {
         parent::setUp();
 
-        config(['providers.password' => 'shared-password']);
         $this->seed(ProviderSeeder::class);
     }
 
     private function loginAs(string $slug): void
     {
-        $this->post("/p/{$slug}/login", ['password' => 'shared-password'])->assertRedirect("/p/{$slug}");
+        $this->post("/p/{$slug}/login", ['password' => ProviderSeeder::PASSWORD])->assertRedirect("/p/{$slug}");
     }
 
     private function decide(string $slug, ProviderBooking $booking, string $decision = 'confirmed'): TestResponse

@@ -12,17 +12,14 @@ class ProviderLoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PASSWORD = 'shared-password';
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        config(['providers.password' => self::PASSWORD]);
         $this->seed(ProviderSeeder::class);
     }
 
-    private function login(string $slug, string $password = self::PASSWORD): TestResponse
+    private function login(string $slug, string $password = ProviderSeeder::PASSWORD): TestResponse
     {
         return $this->post("/p/{$slug}/login", ['password' => $password]);
     }
@@ -47,7 +44,7 @@ class ProviderLoginTest extends TestCase
     public function test_an_unknown_provider_page_is_not_found(): void
     {
         $this->get('/p/unknown')->assertNotFound();
-        $this->post('/p/unknown/login', ['password' => self::PASSWORD])->assertNotFound();
+        $this->post('/p/unknown/login', ['password' => ProviderSeeder::PASSWORD])->assertNotFound();
     }
 
     public function test_the_right_password_logs_in_and_regenerates_the_session_id(): void

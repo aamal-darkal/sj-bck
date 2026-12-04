@@ -50,7 +50,7 @@ class BookingApiTest extends TestCase
         $this->create('key-2')->assertCreated();
 
         $this->assertSame('+963 944 123 456', ProviderBooking::where('reference', $withPhone)->value('customer_phone'));
-        $this->post('/p/beit-alward/login', ['password' => config('providers.password')]);
+        $this->post('/p/beit-alward/login', ['password' => ProviderSeeder::PASSWORD]);
         $this->get('/p/beit-alward')->assertSee('+963 944 123 456');
     }
 

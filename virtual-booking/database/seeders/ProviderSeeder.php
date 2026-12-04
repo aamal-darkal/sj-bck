@@ -7,6 +7,9 @@ use Illuminate\Database\Seeder;
 
 class ProviderSeeder extends Seeder
 {
+    /** The demo password every provider logs in with. Change it before any public deployment. */
+    public const PASSWORD = 'password';
+
     /**
      * The hosted providers, keyed by the slug the platform's integrations use in their base URL.
      *
@@ -27,8 +30,8 @@ class ProviderSeeder extends Seeder
     }
 
     /**
-     * Create or update every provider. The token and the password are always reset to their base values
-     * (the .env overrides, or the documented defaults), so running the seeder again restores them.
+     * Create or update every provider. The token (vbp-demo-{slug}) and the password are always reset to
+     * these demo values, so running the seeder again restores them.
      */
     public function run(): void
     {
@@ -37,8 +40,8 @@ class ProviderSeeder extends Seeder
                 'name' => $details['name'],
                 'image' => "images/providers/{$slug}.svg",
                 'accent_color' => $details['accent_color'],
-                'token_hash' => Provider::hashToken(config("providers.tokens.{$slug}", "vbp-demo-{$slug}")),
-                'password' => config('providers.password'),
+                'token_hash' => Provider::hashToken("vbp-demo-{$slug}"),
+                'password' => self::PASSWORD,
             ]);
         }
     }
