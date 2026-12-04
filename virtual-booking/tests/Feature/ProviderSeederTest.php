@@ -50,27 +50,14 @@ class ProviderSeederTest extends TestCase
         }
     }
 
-    public function test_all_providers_share_the_configured_password_stored_hashed(): void
+    public function test_all_providers_share_the_demo_password_stored_hashed(): void
     {
-        config(['providers.password' => 'shared-secret']);
         $this->seed(ProviderSeeder::class);
 
         foreach (Provider::all() as $provider) {
-            $this->assertNotSame('shared-secret', $provider->password);
-            $this->assertTrue(Hash::check('shared-secret', $provider->password));
+            $this->assertNotSame('password', $provider->password);
+            $this->assertTrue(Hash::check('password', $provider->password));
         }
-    }
-
-    public function test_overrides_from_the_configuration_are_used(): void
-    {
-        config(['providers.tokens.sham-smile' => 'custom-token', 'providers.password' => 'custom-password']);
-        $this->seed(ProviderSeeder::class);
-
-        $provider = Provider::where('slug', 'sham-smile')->firstOrFail();
-
-        $this->assertSame(Provider::hashToken('custom-token'), $provider->token_hash);
-        $this->assertTrue(Hash::check('custom-password', $provider->password));
-        $this->assertSame(Provider::hashToken('vbp-demo-khuta-sham'), Provider::where('slug', 'khuta-sham')->value('token_hash'));
     }
 
     public function test_seeding_again_resets_changed_tokens_passwords_and_looks(): void
@@ -87,7 +74,7 @@ class ProviderSeederTest extends TestCase
         $this->assertSame('فندق بيت الورد الدمشقي', $provider->name);
         $this->assertSame('#8a2c3b', $provider->accent_color);
         $this->assertSame(Provider::hashToken('vbp-demo-beit-alward'), $provider->token_hash);
-        $this->assertTrue(Hash::check(config('providers.password'), $provider->password));
+        $this->assertTrue(Hash::check('password', $provider->password));
     }
 
     private function contrastWithWhite(string $hex): float

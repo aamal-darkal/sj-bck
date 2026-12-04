@@ -58,20 +58,6 @@ class ProviderApiTest extends TestCase
         $this->withToken('vbp-demo-dar-alshahba')->getJson('/providers/beit-alward/bookings/VBP-X')->assertUnauthorized();
     }
 
-    public function test_a_token_override_applies_after_seeding_and_the_old_token_stops_working(): void
-    {
-        config(['providers.tokens.beit-alward' => 'custom-token']);
-        $this->seed(ProviderSeeder::class);
-
-        $this->withToken('custom-token')->getJson('/providers/beit-alward/bookings/VBP-X')->assertNotFound();
-        $this->withToken('vbp-demo-beit-alward')->getJson('/providers/beit-alward/bookings/VBP-X')->assertUnauthorized();
-    }
-
-    public function test_the_configured_token_codes_are_the_seeded_providers(): void
-    {
-        $this->assertEqualsCanonicalizing(array_keys(ProviderSeeder::providers()), array_keys(config('providers.tokens')));
-    }
-
     public function test_a_provider_cannot_query_or_cancel_another_providers_booking(): void
     {
         $other = ProviderBooking::factory()->create(['provider_code' => 'shifa-hospital', 'status' => 'confirmed']);
