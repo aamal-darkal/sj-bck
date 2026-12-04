@@ -55,8 +55,8 @@ An installation made before the provider pages existed needs `php artisan migrat
 
 - The backend reaches it at `VIRTUAL_BOOKING_URL` (default http://127.0.0.1:8001). Set it before seeding, since the seeded integrations store this address.
 - Open http://127.0.0.1:8001 and choose a provider, or go straight to `/p/{code}` (for example `/p/beit-alward`). Each provider page has its name, logo and color, and a login: after logging in, a provider sees only its own booking requests and confirms or rejects the pending ones, as it would in its own system. Another provider's booking is never shown or reachable.
-- All providers log in with one password, `vbp-demo-password` by default; set `VBP_PASSWORD` in `.env` before seeding to change it, and always change it before any public deployment. Failed logins are limited to 5 per minute per provider and IP address.
-- API tokens are stored as hashes and are never shown. They are `vbp-demo-{code}` by default (the value the backend's seeded integrations use); set `VBP_TOKEN_{CODE}` (dashes as underscores, for example `VBP_TOKEN_BEIT_ALWARD`) before seeding to change one, and change the provider's token in its integration settings to match.
+- All providers log in with one password, `password`. It is fixed in `virtual-booking/database/seeders/ProviderSeeder.php`: change it there, and run the provider seeder again, before any public deployment. Failed logins are limited to 5 per minute per provider and IP address.
+- API tokens are stored as hashes and are never shown. Each is `vbp-demo-{code}`, the value the backend's seeded integrations use.
 - `VBP_DELAY_MS` delays every answer and `VBP_FAILURE_RATE` (0–100) answers that share of requests with 503, to show slow or failing providers.
 - Run its tests with `php artisan test`.
 
