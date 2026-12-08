@@ -31,4 +31,31 @@ describe('app layout', () => {
     expect(screen.getByRole('link', { name: 'الإشعارات' })).toBeInTheDocument()
     await waitFor(() => expect(requests.map((request) => request.url)).toContain('/notifications'))
   })
+
+  it('shows the group trips entry only to approved providers whose category offers them', async () => {
+    const category = (offers: boolean) => ({ url: '/categories', body: { data: [{ id: 5, name: 'مكتب سياحي', offers_group_trips: offers, trip_types: [], sub_categories: [] }] } })
+    const provider = (accountStatus: 'approved' | 'pending') =>
+      makeAuth({
+        user: makeUser({
+          role: 'provider',
+          provider: { id: 1, main_category_id: 5, business_name: 'مكتب الشام', description: '', account_status: accountStatus, review_note: null },
+        }),
+      })
+
+    mockApi([notifications, category(true)])
+    const office = renderRoutes(routes, { auth: provider('approved') })
+    expect(await screen.findByRole('link', { name: 'الرحلات الجماعية' })).toHaveAttribute('href', '/provider/group-trips')
+    office.unmount()
+
+    mockApi([notifications, category(false)])
+    const other = renderRoutes(routes, { auth: provider('approved') })
+    await waitFor(() => expect(screen.getByRole('link', { name: 'خدماتي' })).toBeInTheDocument())
+    expect(screen.queryByRole('link', { name: 'الرحلات الجماعية' })).not.toBeInTheDocument()
+    other.unmount()
+
+    const requests = mockApi([notifications, category(true)])
+    renderRoutes(routes, { auth: provider('pending') })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(requests.map((request) => request.url)).not.toContain('/categories')
+  })
 })

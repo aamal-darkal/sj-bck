@@ -10,6 +10,7 @@ import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
 import { ProviderDashboardPage } from '../features/provider/pages/ProviderDashboardPage'
 import { ProviderBookingPage, ProviderBookingsPage } from '../features/provider-bookings/pages/ProviderBookingPages'
+import { EditGroupTripPage, NewGroupTripPage, OfficeGroupTripPage, OfficeGroupTripsPage } from '../features/provider-group-trips/pages/OfficeGroupTripPages'
 import { IntegrationPage } from '../features/provider-integration/pages/IntegrationPage'
 import { EditServicePage, NewServicePage } from '../features/provider-services/pages/ServiceEditorPages'
 import { ProviderServicesPage } from '../features/provider-services/pages/ProviderServicesPage'
@@ -68,6 +69,10 @@ export const routes: RouteObject[] = [
               { path: 'provider/services', element: <ProviderServicesPage /> },
               { path: 'provider/services/new', element: <NewServicePage /> },
               { path: 'provider/services/:serviceId', element: <EditServicePage /> },
+              { path: 'provider/group-trips', element: <OfficeGroupTripsPage /> },
+              { path: 'provider/group-trips/new', element: <NewGroupTripPage /> },
+              { path: 'provider/group-trips/:tripId', element: <OfficeGroupTripPage /> },
+              { path: 'provider/group-trips/:tripId/edit', element: <EditGroupTripPage /> },
               { path: 'provider/bookings', element: <ProviderBookingsPage /> },
               { path: 'provider/ratings', element: <ProviderRatingsPage /> },
               { path: 'provider/integration', element: <IntegrationPage /> },
