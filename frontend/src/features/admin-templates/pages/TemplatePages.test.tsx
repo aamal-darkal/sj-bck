@@ -20,9 +20,10 @@ const categories: Category[] = [
     id: 1,
     name: 'فندق',
     trip_types: [],
+    offers_group_trips: false,
     sub_categories: [{ id: 11, category_id: 1, name: 'شقق فندقية' }],
   },
-  { id: 2, name: 'مطعم', trip_types: [], sub_categories: [] },
+  { id: 2, name: 'مطعم', offers_group_trips: false, trip_types: [], sub_categories: [] },
 ]
 
 const roomType: TemplateField = {

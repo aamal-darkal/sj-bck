@@ -29,7 +29,7 @@ const profile: FullProfile = {
   images: [],
 }
 
-const categories = [{ id: 1, name: 'فندق', trip_types: [], sub_categories: [{ id: 11, category_id: 1, name: 'فندق تراثي' }, { id: 12, category_id: 1, name: 'شقق' }] }]
+const categories = [{ id: 1, name: 'فندق', offers_group_trips: false, trip_types: [], sub_categories: [{ id: 11, category_id: 1, name: 'فندق تراثي' }, { id: 12, category_id: 1, name: 'شقق' }] }]
 
 function mockProfile(current: FullProfile = profile, extra: Parameters<typeof mockApi>[0] = []) {
   return mockApi([

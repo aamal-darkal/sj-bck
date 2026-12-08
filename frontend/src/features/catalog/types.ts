@@ -20,6 +20,8 @@ export type CategoryTripType = {
 export type Category = {
   id: number
   name: string
+  /** Providers of this category (tourism offices) may publish group trips. */
+  offers_group_trips: boolean
   trip_types: CategoryTripType[]
   sub_categories: SubCategory[]
 }

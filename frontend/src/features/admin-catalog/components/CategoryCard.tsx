@@ -26,6 +26,7 @@ export function CategoryCard({ category, onEdit }: CategoryCardProps) {
               {tripType.is_anchor ? ' (محوري)' : ''}
             </Badge>
           ))}
+          {category.offers_group_trips && <Badge tone="success">رحلات جماعية</Badge>}
         </Stack>
 
         <Stack direction="row" gap={2}>
