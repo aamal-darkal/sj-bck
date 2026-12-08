@@ -44,11 +44,11 @@ class BookingStatusChanged extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('تحديث على حجزك')
             ->line($this->message())
-            ->action('عرض الحجز', config('app.frontend_url').'/bookings/'.$this->booking->id);
+            ->action('عرض الحجز', config('app.frontend_url').$this->bookingPath());
     }
 
     /**
-     * @return array{message: string, booking_id: int, status: string}
+     * @return array{message: string, booking_id: int, status: string, group_trip_id: int|null}
      */
     public function toArray(User $notifiable): array
     {
@@ -56,7 +56,18 @@ class BookingStatusChanged extends Notification implements ShouldQueue
             'message' => $this->message(),
             'booking_id' => $this->booking->id,
             'status' => $this->booking->status,
+            'group_trip_id' => $this->booking->group_trip_id,
         ];
+    }
+
+    /**
+     * A tourist's booking has its own page; an office booking for a group trip is shown on the trip's page.
+     */
+    private function bookingPath(): string
+    {
+        return $this->booking->group_trip_id
+            ? '/provider/group-trips/'.$this->booking->group_trip_id
+            : '/bookings/'.$this->booking->id;
     }
 
     private function message(): string

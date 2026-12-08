@@ -138,6 +138,10 @@ Route::prefix('provider')->name('provider.')
         Route::apiResource('group-trips', Provider\GroupTripController::class)->parameters(['group-trips' => 'trip']);
         Route::patch('group-trips/{trip}/status', [Provider\GroupTripStatusController::class, 'update'])->name('group-trips.status.update');
         Route::get('group-trips/{trip}/registrations', [Provider\GroupTripRegistrationController::class, 'index'])->name('group-trips.registrations.index');
+        Route::get('group-trips/{trip}/bookings', [Provider\GroupTripBookingController::class, 'index'])->name('group-trips.bookings.index');
+        Route::post('group-trips/{trip}/bookings', [Provider\GroupTripBookingController::class, 'store'])->name('group-trips.bookings.store');
+        Route::get('group-trips/{trip}/bookings/{booking}', [Provider\GroupTripBookingController::class, 'show'])->name('group-trips.bookings.show');
+        Route::post('group-trips/{trip}/bookings/{booking}/cancel', [Provider\GroupTripBookingController::class, 'cancel'])->name('group-trips.bookings.cancel');
         Route::post('group-trips/{trip}/cancel', [Provider\GroupTripCancellationController::class, 'store'])->name('group-trips.cancel');
         Route::apiResource('services.periods', Provider\ServicePeriodController::class)
             ->only(['store', 'update', 'destroy'])

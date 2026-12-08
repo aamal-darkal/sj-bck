@@ -24,6 +24,7 @@ class IndexServicesRequest extends FormRequest
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'sub_category_id' => ['nullable', 'integer', 'exists:sub_categories,id'],
             'search' => ['nullable', 'string', 'max:100'],
+            'bookable' => ['nullable', 'boolean'],
             ...$this->nearRules(),
         ];
     }
