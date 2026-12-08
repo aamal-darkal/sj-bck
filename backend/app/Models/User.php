@@ -128,6 +128,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<GroupTripRegistration, $this>
+     */
+    public function groupTripRegistrations(): HasMany
+    {
+        return $this->hasMany(GroupTripRegistration::class);
+    }
+
+    /**
      * @return HasMany<Rating, $this>
      */
     public function ratings(): HasMany

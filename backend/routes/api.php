@@ -19,6 +19,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Catalog;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\GroupTripController;
+use App\Http\Controllers\GroupTripRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\Plans;
@@ -88,6 +89,10 @@ Route::middleware(['account', 'role:tourist'])->group(function () {
     Route::get('services/{service}/my-rating', [Ratings\ServiceRatingController::class, 'show'])->name('services.my-rating.show');
     Route::put('services/{service}/my-rating', [Ratings\ServiceRatingController::class, 'update'])->name('services.my-rating.update');
     Route::delete('services/{service}/my-rating', [Ratings\ServiceRatingController::class, 'destroy'])->name('services.my-rating.destroy');
+    Route::get('group-trip-registrations', [GroupTripRegistrationController::class, 'index'])->name('group-trip-registrations.index');
+    Route::get('group-trips/{trip}/my-registration', [GroupTripRegistrationController::class, 'show'])->name('group-trips.my-registration.show');
+    Route::put('group-trips/{trip}/my-registration', [GroupTripRegistrationController::class, 'update'])->name('group-trips.my-registration.update');
+    Route::delete('group-trips/{trip}/my-registration', [GroupTripRegistrationController::class, 'destroy'])->name('group-trips.my-registration.destroy');
     Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::post('complaints', [ComplaintController::class, 'store'])->middleware('throttle:5,60')->name('complaints.store');
 });
@@ -132,6 +137,7 @@ Route::prefix('provider')->name('provider.')
             ->name('services.visibility.update');
         Route::apiResource('group-trips', Provider\GroupTripController::class)->parameters(['group-trips' => 'trip']);
         Route::patch('group-trips/{trip}/status', [Provider\GroupTripStatusController::class, 'update'])->name('group-trips.status.update');
+        Route::get('group-trips/{trip}/registrations', [Provider\GroupTripRegistrationController::class, 'index'])->name('group-trips.registrations.index');
         Route::post('group-trips/{trip}/cancel', [Provider\GroupTripCancellationController::class, 'store'])->name('group-trips.cancel');
         Route::apiResource('services.periods', Provider\ServicePeriodController::class)
             ->only(['store', 'update', 'destroy'])
