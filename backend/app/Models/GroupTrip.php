@@ -54,6 +54,41 @@ class GroupTrip extends Model
     }
 
     /**
+     * Trips of approved offices whose account is active.
+     *
+     * @param  Builder<GroupTrip>  $query
+     */
+    public function scopePubliclyVisible(Builder $query): void
+    {
+        $query->whereHas('provider', fn (Builder $provider) => $provider
+            ->where('account_status', 'approved')
+            ->whereHas('user', fn (Builder $user) => $user->where('status', 'active')));
+    }
+
+    /**
+     * Trips with the given shown status (open, full or closed), matching currentStatus() for trips that are not cancelled.
+     *
+     * @param  Builder<GroupTrip>  $query
+     */
+    public function scopeWhereCurrentStatus(Builder $query, string $status): void
+    {
+        $registered = '(select coalesce(sum(persons), 0) from group_trip_registrations'
+            .' where group_trip_registrations.trip_id = group_trips.id and group_trip_registrations.status = \'registered\')';
+
+        $query->whereNull('cancelled_at')->where(function (Builder $query) use ($status, $registered): void {
+            if ($status === 'closed') {
+                $query->where('status', 'closed')->orWhereDate('start_date', '<=', today());
+
+                return;
+            }
+
+            $query->where('status', '!=', 'closed')
+                ->whereDate('start_date', '>', today())
+                ->whereRaw($registered.($status === 'full' ? ' >= capacity' : ' < capacity'));
+        });
+    }
+
+    /**
      * Load the number of registered persons as registered_persons.
      *
      * @param  Builder<GroupTrip>  $query

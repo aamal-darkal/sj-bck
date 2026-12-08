@@ -18,6 +18,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Catalog;
 use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\GroupTripController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\Plans;
@@ -55,6 +56,9 @@ Route::name('catalog.')->group(function () {
     Route::get('governorates', [Catalog\GovernorateController::class, 'index'])->name('governorates.index');
     Route::get('complaint-reasons', [Catalog\ComplaintReasonController::class, 'index'])->name('complaint-reasons.index');
 });
+
+Route::get('group-trips', [GroupTripController::class, 'index'])->name('group-trips.index');
+Route::get('group-trips/{trip}', [GroupTripController::class, 'show'])->whereNumber('trip')->name('group-trips.show');
 
 Route::get('places', [PlaceController::class, 'index'])->name('places.index');
 Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
