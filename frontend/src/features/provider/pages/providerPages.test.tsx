@@ -14,8 +14,8 @@ const routes: RouteObject[] = [
 ]
 
 const categories = [
-  { id: 1, name: 'فندق', trip_types: [], sub_categories: [{ id: 11, category_id: 1, name: 'فندق تراثي' }] },
-  { id: 2, name: 'مشفى', trip_types: [], sub_categories: [{ id: 21, category_id: 2, name: 'مشفى عيون' }] },
+  { id: 1, name: 'فندق', offers_group_trips: false, trip_types: [], sub_categories: [{ id: 11, category_id: 1, name: 'فندق تراثي' }] },
+  { id: 2, name: 'مشفى', offers_group_trips: false, trip_types: [], sub_categories: [{ id: 21, category_id: 2, name: 'مشفى عيون' }] },
 ]
 
 function profile(overrides: Partial<ProviderProfile> = {}): ProviderProfile {

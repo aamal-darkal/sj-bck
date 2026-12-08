@@ -2,7 +2,7 @@ import { api } from '../../../shared/api/client'
 import type { Resource } from '../../../shared/api/types'
 import type { Category, CategoryTripType, ComplaintReason, Interest, SubCategory, TransportMode } from '../../catalog/types'
 
-export type CategoryInput = { name: string; trip_types: CategoryTripType[] }
+export type CategoryInput = { name: string; offers_group_trips: boolean; trip_types: CategoryTripType[] }
 export type InterestInput = Omit<Interest, 'id'>
 export type TransportModeInput = { name: string; price_per_km: number }
 export type ComplaintReasonInput = Omit<ComplaintReason, 'id'>

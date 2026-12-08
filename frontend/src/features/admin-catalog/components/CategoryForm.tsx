@@ -32,6 +32,7 @@ export function CategoryForm({ category, onDone }: CategoryFormProps) {
             {errors.tourism?.message && <Alert tone="danger">{errors.tourism.message}</Alert>}
           </Stack>
         </fieldset>
+        <CheckboxField label="يمكن لمزودي هذا التصنيف نشر رحلات جماعية (مكاتب سياحية)" {...form.register('offers_group_trips')} />
         <FormActions isEditing={category !== null} isPending={isPending} onCancel={onDone} />
       </Stack>
     </form>

@@ -6,6 +6,7 @@ const name = z.string().trim().min(1, 'حقل الاسم مطلوب.').max(255, 
 export const categorySchema = z
   .object({
     name,
+    offers_group_trips: z.boolean(),
     tourism: z.boolean(),
     medical: z.boolean(),
     educational: z.boolean(),

@@ -22,6 +22,7 @@ afterEach(() => {
 const hospital: Category = {
   id: 3,
   name: 'مشفى',
+  offers_group_trips: false,
   trip_types: [{ trip_type: 'medical', is_anchor: true }],
   sub_categories: [{ id: 31, category_id: 3, name: 'مشفى عيون' }],
 }
@@ -43,6 +44,7 @@ describe('categories page', () => {
     await waitFor(() =>
       expect(requests.find((request) => request.method === 'POST')?.data).toEqual({
         name: 'مشفى',
+        offers_group_trips: false,
         trip_types: [
           { trip_type: 'tourism', is_anchor: false },
           { trip_type: 'medical', is_anchor: true },
@@ -81,6 +83,40 @@ describe('categories page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'حفظ التعديل' }))
 
     await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toMatchObject({ name: 'مشفى تخصصي' }))
+  })
+
+  it('marks a category that publishes group trips and shows it on the card', async () => {
+    const office: Category = { ...hospital, id: 4, name: 'مكتب سياحي', offers_group_trips: true, trip_types: [{ trip_type: 'tourism', is_anchor: false }], sub_categories: [] }
+    const requests = mockApi([
+      { url: '/categories', body: { data: [office] } },
+      { method: 'PUT', url: '/admin/categories/4', body: { data: office } },
+    ])
+    renderRoutes(routes, { path: '/categories', auth: admin })
+
+    expect(await screen.findByText('رحلات جماعية')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'تعديل التصنيف' }))
+    const flag = screen.getByLabelText(/نشر رحلات جماعية/)
+    expect(flag).toBeChecked()
+
+    await userEvent.click(flag)
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ التعديل' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toMatchObject({ offers_group_trips: false }))
+  })
+
+  it('shows the refusal when the flag is removed from a category whose providers have trips', async () => {
+    const office: Category = { ...hospital, id: 4, name: 'مكتب سياحي', offers_group_trips: true }
+    mockApi([
+      { url: '/categories', body: { data: [office] } },
+      { method: 'PUT', url: '/admin/categories/4', status: 409, body: { message: 'لا يمكن إلغاء رحلات المجموعات لهذا التصنيف لأن لدى مزوديه رحلات منشورة.' } },
+    ])
+    renderRoutes(routes, { path: '/categories', auth: admin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'تعديل التصنيف' }))
+    await userEvent.click(screen.getByLabelText(/نشر رحلات جماعية/))
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ التعديل' }))
+
+    expect(await screen.findByText('لا يمكن إلغاء رحلات المجموعات لهذا التصنيف لأن لدى مزوديه رحلات منشورة.')).toBeInTheDocument()
   })
 
   it('explains why a category in use cannot be deleted', async () => {
