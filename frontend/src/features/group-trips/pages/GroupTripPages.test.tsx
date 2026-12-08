@@ -1,0 +1,143 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { RouteObject } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { GroupTrip, GroupTripRegistration } from '../types'
+import { GroupTripPage, GroupTripsPage, MyGroupTripsPage } from './GroupTripPages'
+
+const routes: RouteObject[] = [
+  { path: '/group-trips', element: <GroupTripsPage /> },
+  { path: '/group-trips/:tripId', element: <GroupTripPage /> },
+  { path: '/my-group-trips', element: <MyGroupTripsPage /> },
+]
+
+const tourist = makeAuth({ user: makeUser() })
+
+const trip: GroupTrip = {
+  id: 4,
+  title: 'رحلة تدمر',
+  program: 'يوم كامل في المدينة الأثرية.',
+  start_date: '2027-02-10',
+  end_date: '2027-02-11',
+  price: '45.00',
+  capacity: 20,
+  registered_persons: 8,
+  seats_left: 12,
+  status: 'open',
+  has_started: false,
+  cancelled_at: null,
+  cancellation_reason: null,
+  provider: { id: 2, business_name: 'مكتب الشام' },
+}
+
+const registration: GroupTripRegistration = {
+  id: 9,
+  trip_id: 4,
+  persons: 2,
+  price_per_person: '45.00',
+  total_price: '90.00',
+  status: 'registered',
+  registered_at: '2027-01-01T10:00:00+00:00',
+  trip,
+}
+
+const meta = { current_page: 1, last_page: 1, per_page: 20, total: 3 }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('group trips list', () => {
+  it('lists open, full and closed trips and filters by status', async () => {
+    const requests = mockApi([
+      {
+        url: '/group-trips',
+        body: {
+          data: [trip, { ...trip, id: 5, title: 'رحلة ممتلئة', status: 'full', seats_left: 0 }, { ...trip, id: 6, title: 'رحلة مغلقة', status: 'closed' }],
+          meta,
+        },
+      },
+    ])
+    renderRoutes(routes, { path: '/group-trips' })
+
+    expect(await screen.findByRole('link', { name: 'رحلة تدمر' })).toBeInTheDocument()
+    expect(screen.getByText('مكتملة', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText('التسجيل مغلق', { selector: 'span' })).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('الحالة'), 'full')
+    await userEvent.click(screen.getByRole('button', { name: 'تطبيق' }))
+
+    await waitFor(() => expect(requests.some((request) => (request.params as { status?: string }).status === 'full')).toBe(true))
+  })
+})
+
+describe('group trip page', () => {
+  it('lets a tourist register with a number of persons', async () => {
+    const requests = mockApi([
+      { url: '/group-trips/4', body: { data: trip } },
+      { url: '/group-trips/4/my-registration', body: { data: null } },
+      { method: 'PUT', url: '/group-trips/4/my-registration', body: { data: registration } },
+    ])
+    renderRoutes(routes, { path: '/group-trips/4', auth: tourist })
+
+    expect(await screen.findByText('يوم كامل في المدينة الأثرية.')).toBeInTheDocument()
+    const persons = await screen.findByLabelText('عدد الأشخاص')
+    await userEvent.clear(persons)
+    await userEvent.type(persons, '2')
+    await userEvent.click(screen.getByRole('button', { name: 'تسجيل' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({ persons: 2 }))
+  })
+
+  it('shows the registration with its total and cancels it after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockApi([
+      { url: '/group-trips/4', body: { data: trip } },
+      { url: '/group-trips/4/my-registration', body: { data: registration } },
+      { method: 'DELETE', url: '/group-trips/4/my-registration', body: { data: { ...registration, status: 'cancelled' } } },
+    ])
+    renderRoutes(routes, { path: '/group-trips/4', auth: tourist })
+
+    expect(await screen.findByText(/مسجّل: 2 أشخاص × 45.00 \$ = 90.00 \$/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إلغاء التسجيل' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'DELETE')).toBe(true))
+  })
+
+  it('offers no registration on a full trip, and asks guests to sign in', async () => {
+    mockApi([
+      { url: '/group-trips/4', body: { data: { ...trip, status: 'full', seats_left: 0 } } },
+      { url: '/group-trips/4/my-registration', body: { data: null } },
+    ])
+    const { unmount } = renderRoutes(routes, { path: '/group-trips/4', auth: tourist })
+
+    expect(await screen.findByText('التسجيل غير متاح حالياً في هذه الرحلة.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'تسجيل' })).not.toBeInTheDocument()
+    unmount()
+
+    renderRoutes(routes, { path: '/group-trips/4' })
+    expect(await screen.findByRole('link', { name: 'سجّل الدخول' })).toBeInTheDocument()
+  })
+
+  it('shows the reason when the office cancelled the trip', async () => {
+    mockApi([
+      { url: '/group-trips/4', body: { data: { ...trip, status: 'cancelled', cancellation_reason: 'ظروف طارئة' } } },
+      { url: '/group-trips/4/my-registration', body: { data: null } },
+    ])
+    renderRoutes(routes, { path: '/group-trips/4', auth: tourist })
+
+    expect(await screen.findByText(/ظروف طارئة/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'تسجيل' })).not.toBeInTheDocument()
+  })
+})
+
+describe('my group trips', () => {
+  it('lists the tourist registrations with their totals', async () => {
+    mockApi([{ url: '/group-trip-registrations', body: { data: [registration] } }])
+    renderRoutes(routes, { path: '/my-group-trips', auth: tourist })
+
+    expect(await screen.findByRole('link', { name: 'رحلة تدمر' })).toBeInTheDocument()
+    expect(screen.getByText('90.00 $')).toBeInTheDocument()
+  })
+})

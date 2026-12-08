@@ -13,8 +13,10 @@ const navByRole: Record<Role, NavItem[]> = {
   tourist: [
     { to: '/', label: 'الرئيسية' },
     { to: '/places', label: 'الأماكن' },
+    { to: '/group-trips', label: 'الرحلات الجماعية' },
     { to: '/plans', label: 'خططي' },
     { to: '/bookings', label: 'حجوزاتي' },
+    { to: '/my-group-trips', label: 'رحلاتي الجماعية' },
     { to: '/complaints', label: 'شكاواي' },
   ],
   provider: [
@@ -70,6 +72,9 @@ export function AppLayout() {
             <>
               <NavLink to="/places" className={styles.link}>
                 الأماكن
+              </NavLink>
+              <NavLink to="/group-trips" className={styles.link}>
+                الرحلات الجماعية
               </NavLink>
               <NavLink to="/login" className={styles.link}>
                 تسجيل الدخول
