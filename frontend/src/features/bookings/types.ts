@@ -34,6 +34,8 @@ export type Booking = {
   status: BookingStatus
   service: { id: number; name: string; provider_name: string | null; pricing_unit: string }
   plan_item_id: number | null
+  /** Set on bookings an office made for one of its group trips. */
+  group_trip_id?: number | null
   plan_id?: number | null
   start_date: string
   end_date: string

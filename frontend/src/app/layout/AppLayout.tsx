@@ -4,6 +4,7 @@ import { useAuth } from '../../features/auth/hooks/AuthContext'
 import { useLogout } from '../../features/auth/hooks/useLogout'
 import { NotificationBell } from '../../features/notifications/components/NotificationBell'
 import type { Role } from '../../features/auth/types'
+import { useOffersGroupTrips } from '../../features/provider-group-trips/hooks/useOfficeGroupTrips'
 import { Button } from '../../shared/ui'
 import styles from './AppLayout.module.css'
 
@@ -39,6 +40,8 @@ const navByRole: Record<Role, NavItem[]> = {
 export function AppLayout() {
   const { user } = useAuth()
   const logout = useLogout()
+  const offersGroupTrips = useOffersGroupTrips(user)
+  const officeLinks: NavItem[] = offersGroupTrips ? [{ to: '/provider/group-trips', label: 'الرحلات الجماعية' }] : []
 
   return (
     <div className={styles.shell}>
@@ -58,7 +61,7 @@ export function AppLayout() {
             </>
           ) : user ? (
             <>
-              {navByRole[user.role].map((item) => (
+              {[...navByRole[user.role], ...(user.role === 'provider' ? officeLinks : [])].map((item) => (
                 <NavLink key={item.to} to={item.to} end className={styles.link}>
                   {item.label}
                 </NavLink>
