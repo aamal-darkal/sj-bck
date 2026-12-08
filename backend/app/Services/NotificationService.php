@@ -4,11 +4,15 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Complaint;
+use App\Models\GroupTrip;
+use App\Models\GroupTripRegistration;
 use App\Models\ProviderProfile;
 use App\Models\User;
 use App\Notifications\BookingReceived;
 use App\Notifications\BookingStatusChanged;
 use App\Notifications\ComplaintHandled;
+use App\Notifications\GroupTripCancelled;
+use App\Notifications\GroupTripRegistrationChanged;
 use App\Notifications\NewComplaintFiled;
 use App\Notifications\NewProviderRegistered;
 use App\Notifications\ProviderAccountReviewed;
@@ -71,6 +75,26 @@ class NotificationService
     public function notifyProviderOfCancellation(Booking $booking): void
     {
         $booking->service->provider->user->notify(new BookingReceived($booking, 'cancelled'));
+    }
+
+    /**
+     * Tell the office that a tourist registered for its trip or cancelled their registration.
+     *
+     * @param  'registered'|'cancelled'  $event
+     */
+    public function notifyOfficeOfRegistration(GroupTripRegistration $registration, string $event): void
+    {
+        $registration->trip->provider->user->notify(new GroupTripRegistrationChanged($registration, $event));
+    }
+
+    /**
+     * Tell every registered tourist that the office cancelled the trip.
+     */
+    public function notifyRegistrantsOfTripCancellation(GroupTrip $trip): void
+    {
+        $registrants = User::query()->whereIn('id', $trip->registrations()->where('status', 'registered')->select('user_id'))->get();
+
+        Notification::send($registrants, new GroupTripCancelled($trip));
     }
 
     /**

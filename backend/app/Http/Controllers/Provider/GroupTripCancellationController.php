@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Provider\CancelGroupTripRequest;
 use App\Http\Resources\GroupTripResource;
 use App\Models\GroupTrip;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 
 class GroupTripCancellationController extends Controller
 {
+    public function __construct(private NotificationService $notifications) {}
+
     /**
-     * Cancel a trip that has no active bookings; with active bookings the office can only close registration.
+     * Cancel a trip that has no active bookings and tell its registrants; with active bookings the office can only close registration.
      */
     public function store(CancelGroupTripRequest $request, GroupTrip $trip): GroupTripResource
     {
@@ -26,6 +29,8 @@ class GroupTripCancellationController extends Controller
                 'cancellation_reason' => $request->validated('reason'),
             ]);
         });
+
+        $this->notifications->notifyRegistrantsOfTripCancellation($trip->fresh());
 
         return GroupTripResource::make(GroupTrip::query()->withSeats()->findOrFail($trip->id));
     }

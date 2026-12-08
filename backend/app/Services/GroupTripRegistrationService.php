@@ -17,17 +17,22 @@ use Illuminate\Validation\ValidationException;
  */
 class GroupTripRegistrationService
 {
+    public function __construct(private NotificationService $notifications) {}
+
     /**
      * Register, change the number of persons of, or re-activate the user's registration.
      */
     public function save(User $user, GroupTrip $trip, int $persons): GroupTripRegistration
     {
-        return DB::transaction(function () use ($user, $trip, $persons): GroupTripRegistration {
+        $isNewRegistration = false;
+
+        $registration = DB::transaction(function () use ($user, $trip, $persons, &$isNewRegistration): GroupTripRegistration {
             $locked = GroupTrip::query()->lockForUpdate()->findOrFail($trip->id);
             $this->assertChangeable($locked);
 
             $registration = $locked->registrations()->where('user_id', $user->id)->lockForUpdate()->first();
             $isRegistered = $registration?->status === 'registered';
+            $isNewRegistration = ! $isRegistered;
 
             if (! $isRegistered || $persons > $registration->persons) {
                 abort_if($locked->status === 'closed', 409, 'التسجيل في هذه الرحلة مغلق.');
@@ -59,11 +64,17 @@ class GroupTripRegistrationService
 
             return $registration;
         });
+
+        if ($isNewRegistration) {
+            $this->notifications->notifyOfficeOfRegistration($registration, 'registered');
+        }
+
+        return $registration;
     }
 
     public function cancel(User $user, GroupTrip $trip): GroupTripRegistration
     {
-        return DB::transaction(function () use ($user, $trip): GroupTripRegistration {
+        $registration = DB::transaction(function () use ($user, $trip): GroupTripRegistration {
             $locked = GroupTrip::query()->lockForUpdate()->findOrFail($trip->id);
             $this->assertChangeable($locked);
 
@@ -74,6 +85,10 @@ class GroupTripRegistrationService
 
             return $registration;
         });
+
+        $this->notifications->notifyOfficeOfRegistration($registration, 'cancelled');
+
+        return $registration;
     }
 
     /**
