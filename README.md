@@ -34,6 +34,8 @@ php artisan schedule:work
 
 The API runs at http://localhost:8000/api. Run the tests with `php artisan test`.
 
+`php artisan migrate` also flags the tourism office category for group trips, so an existing database needs no extra step.
+
 Seeded accounts use the password `password`. The admin account is `admin@smartjourney.test`.
 
 In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`. They are sent in Arabic, right to left; set `APP_NAME` in `.env` to the platform name shown in their salutation and footer. Their texts live in `lang/ar.json`.
@@ -90,10 +92,11 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | --- | --- |
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, the result of the email verification link (verified, already verified, or invalid or expired) |
 | Unverified accounts | "Verify your email": the address the link was sent to, resend the link (with the rate-limit message when asked too often), "I verified, continue" (tells the user if the email is still unverified), correct a mistyped email, and logout |
+| Everyone | Group trips: the list of trips of tourism offices (open, full and closed ones, filtered by status, with search) and a trip page with its program, dates, price per person and free seats |
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page; both show the average rating and visitors' ratings by first name |
-| Tourist | Home page; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
-| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list; "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
-| Admin | Users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types and sub-categories, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
+| Tourist | Home page; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; register for group trips with a number of persons (1 to 10), see the total, change it or cancel until the day before the trip, and follow them in "my group trips"; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
+| Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list; for tourism offices, "group trips": publish, edit, close or reopen registration, cancel (with a reason) or delete a trip, see its registrants with their phone and email, and book services of other providers for the trip (one form and one list, with cancellation); "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
+| Admin | Users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types, sub-categories and a mark for categories that publish group trips, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
 | Signed-in users | Notifications, with an unread count in the header |
 
 Pages are protected by role: guests are sent to the login page, signed-in users whose email is not verified are sent to "verify your email" (public pages show them a banner linking to it, without the account menu, notifications, own rating or complaint form), and providers whose account is not yet approved only reach their review status page.
@@ -158,7 +161,7 @@ Admin endpoints under `/api/admin`:
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| POST, PUT, DELETE | /api/admin/categories | Manage categories and the trip types they serve |
+| POST, PUT, DELETE | /api/admin/categories | Manage categories, the trip types they serve and `offers_group_trips` (providers of such a category, tourism offices, may publish group trips) |
 | POST | /api/admin/categories/{category}/sub-categories | Add a sub-category |
 | PUT, DELETE | /api/admin/sub-categories/{id} | Rename or delete a sub-category |
 | GET, POST, PUT | /api/admin/interests | List all interests (including inactive), create and edit them |
@@ -166,6 +169,7 @@ Admin endpoints under `/api/admin`:
 | POST, PUT, DELETE | /api/admin/complaint-reasons | Manage complaint reasons |
 
 - A category marks which trip types it serves (tourism, medical, educational); in medical and educational trips it can be the anchor chosen first when planning.
+- `offers_group_trips` is on for the tourism office category (set by the migration and the seeder). Turning it off is refused with 409 while any provider of that category has a group trip.
 - Records still in use cannot be deleted: categories and sub-categories used by providers or service templates, transport modes used by plans, and complaint reasons used by complaints.
 - Interests are deactivated instead of deleted, so saved answers are kept.
 
@@ -339,6 +343,34 @@ Tourists send booking requests for services linked to a booking system; the prov
 - Provider tokens are stored encrypted and never returned by the API.
 - The request body holds the fields the service's booking settings ask for; the optional `customer_phone` is the tourist's primary phone contact and is left out when they have none.
 
+### Group trips
+
+Tourism offices publish group trips with dates, a price per person (in USD, no payment on the platform) and a capacity. Tourists register with a number of persons; the office books the services of the trip through the same booking flow tourists use.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/group-trips | Trips of approved, active offices (`status` = open, full or closed, `from`, `to`, `search`), soonest first, with `seats_left` |
+| GET | /api/group-trips/{trip} | One trip |
+| GET | /api/group-trip-registrations | The tourist's active registrations |
+| GET, PUT, DELETE | /api/group-trips/{trip}/my-registration | The tourist's registration: read, register or change `persons` (1 to 10), cancel |
+| GET, POST | /api/provider/group-trips | The office's trips; publish one (`title`, `program`, `start_date`, `end_date`, `price`, `capacity`) |
+| GET, PUT, DELETE | /api/provider/group-trips/{trip} | Read, edit or delete the office's own trip |
+| PATCH | /api/provider/group-trips/{trip}/status | Close registration or reopen it (`status` = closed or open) |
+| POST | /api/provider/group-trips/{trip}/cancel | Cancel a trip with a `reason` |
+| GET | /api/provider/group-trips/{trip}/registrations | Registrants: name, email, primary phone, persons and price |
+| GET, POST | /api/provider/group-trips/{trip}/bookings | The trip's bookings; book a service for it (`service_id`, `start_date`, `end_date`, `persons`; answers 202) |
+| GET | /api/provider/group-trips/{trip}/bookings/{booking} | One of them, with its status history |
+| POST | /api/provider/group-trips/{trip}/bookings/{booking}/cancel | Cancel one |
+
+- Only providers whose category has `offers_group_trips` and whose account is approved can publish trips (403 otherwise); an office reaches only its own trips (404 for another's). Public routes never return registrant data.
+- The shown status is `open`, `full` (no seats left), `closed` (registration closed by the office, or the trip started) or `cancelled`. Full and closed trips stay in the public list; cancelled and finished ones do not.
+- Registration is immediate while seats remain. Seats are counted under a lock on the trip, so two tourists cannot take the last seats together. A closed trip takes no new persons, but a registered tourist can still lower the number or cancel, until the day before the trip starts.
+- Price rule: each registration keeps the price per person it was made at. Changing the number of persons keeps that price. Cancelling and registering again reuses the same registration and takes the trip's current price.
+- A trip cannot be edited once it started or was cancelled. Its capacity cannot go below the persons already registered, and its dates are fixed once anyone registered or a booking exists. A trip with registrations or bookings cannot be deleted.
+- An office cannot cancel a trip while it has active bookings (409); it can only close registration, which notifies nobody. A trip without active bookings can be cancelled with a reason, and its registrants are notified.
+- Office bookings use visible, bookable services of other providers, with dates inside the trip, not in the past, for 1 to 500 persons. The booking belongs to the office's account, and its status notifications link to the trip page.
+- Known limitation (version 2): the quote of a `per_night` service ignores the number of persons, so booking many people into one room service is priced as one room. The office booking form shows a warning; the pricing is unchanged.
+
 ### Ratings
 
 Any tourist can rate an active place or a visible service of an approved provider, no booking needed (many services are booked outside the platform): 1–5 stars and an optional comment of up to 1000 characters, one rating per place or service, which they can edit or delete.
@@ -384,5 +416,6 @@ Notifications are stored in the database and also sent by email.
 
 - Admins are notified when a new provider registers; providers are notified when their account is approved or rejected.
 - Tourists are notified when a booking changes status or a cancellation cannot be sent; providers are notified of new and cancelled bookings.
+- Offices are notified in the app when a tourist registers for or cancels a registration in one of their trips; registered tourists are notified (app and email) when the office cancels a trip. Closing or editing a trip notifies nobody.
 - Admins are notified of new complaints; tourists are notified when their complaint is resolved or rejected.
 - When an admin goes back to tourist, their admin notifications (new providers, new complaints) are deleted; their own notifications and other admins' copies stay.
