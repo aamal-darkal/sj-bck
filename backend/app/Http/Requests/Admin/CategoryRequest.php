@@ -21,6 +21,7 @@ class CategoryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('categories', 'name')->ignore($this->route('category'))],
+            'offers_group_trips' => ['sometimes', 'boolean'],
             'trip_types' => ['required', 'array', 'min:1'],
             'trip_types.*.trip_type' => ['required', 'in:tourism,medical,educational', 'distinct'],
             'trip_types.*.is_anchor' => ['required', 'boolean'],

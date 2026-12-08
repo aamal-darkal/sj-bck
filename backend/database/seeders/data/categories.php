@@ -3,9 +3,10 @@
 /**
  * Main categories with their trip types and sub categories. Keys are internal codes used by other data files.
  *
+ * `offers_group_trips` marks the categories whose providers may publish group trips.
  * `trip_types` maps a trip type to its `is_anchor` flag (anchor = the entity chosen in the first planning stage).
  *
- * @return array<string, array{name: string, trip_types: array<string, bool>, sub_categories: array<string, string>}>
+ * @return array<string, array{name: string, offers_group_trips?: bool, trip_types: array<string, bool>, sub_categories: array<string, string>}>
  */
 return [
     'hotel' => [
@@ -108,6 +109,7 @@ return [
     ],
     'tourism_office' => [
         'name' => 'مكتب سياحي',
+        'offers_group_trips' => true,
         'trip_types' => ['tourism' => false],
         'sub_categories' => [
             'domestic' => 'رحلات داخلية',

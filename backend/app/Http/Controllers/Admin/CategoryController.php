@@ -18,7 +18,7 @@ class CategoryController extends Controller
     public function store(CategoryRequest $request): JsonResponse
     {
         $category = DB::transaction(function () use ($request): Category {
-            $category = Category::create($request->safe()->only('name'));
+            $category = Category::create($request->safe()->only('name', 'offers_group_trips'));
             $category->tripTypes()->createMany($request->validated('trip_types'));
 
             return $category;
@@ -30,12 +30,21 @@ class CategoryController extends Controller
     }
 
     /**
-     * Rename a category and replace its trip types.
+     * Rename a category, change its group trips flag and replace its trip types.
      */
     public function update(CategoryRequest $request, Category $category): CategoryResource
     {
+        abort_if(
+            $category->offers_group_trips
+                && $request->has('offers_group_trips')
+                && ! $request->boolean('offers_group_trips')
+                && $category->hasGroupTrips(),
+            409,
+            'لا يمكن إلغاء رحلات المجموعات لهذا التصنيف لأن لدى مزوديه رحلات منشورة.',
+        );
+
         DB::transaction(function () use ($request, $category): void {
-            $category->update($request->safe()->only('name'));
+            $category->update($request->safe()->only('name', 'offers_group_trips'));
             $category->tripTypes()->delete();
             $category->tripTypes()->createMany($request->validated('trip_types'));
         });
