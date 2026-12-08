@@ -23,6 +23,7 @@ class GroupTripRegistrationFactory extends Factory
             'trip_id' => GroupTrip::factory(),
             'user_id' => User::factory()->tourist(),
             'persons' => fake()->numberBetween(1, 3),
+            'price_per_person' => fn (array $attributes): string => GroupTrip::findOrFail($attributes['trip_id'])->price,
             'status' => 'registered',
         ];
     }
