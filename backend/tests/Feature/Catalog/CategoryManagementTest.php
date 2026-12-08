@@ -3,10 +3,12 @@
 namespace Tests\Feature\Catalog;
 
 use App\Models\Category;
+use App\Models\GroupTrip;
 use App\Models\ProviderProfile;
 use App\Models\ServiceTemplate;
 use App\Models\SubCategory;
 use App\Models\User;
+use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -85,6 +87,70 @@ class CategoryManagementTest extends TestCase
                 'trip_types' => [['trip_type' => 'tourism', 'is_anchor' => false]],
             ])
             ->assertOk();
+    }
+
+    public function test_group_trips_flag_defaults_to_off_and_can_be_set_on_create_and_update(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $tripTypes = [['trip_type' => 'tourism', 'is_anchor' => false]];
+
+        $id = $this->actingAs($admin)
+            ->postJson(route('admin.categories.store'), ['name' => 'مكتب أ', 'trip_types' => $tripTypes])
+            ->assertCreated()
+            ->assertJsonPath('data.offers_group_trips', false)
+            ->json('data.id');
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.categories.update', $id), ['name' => 'مكتب أ', 'offers_group_trips' => true, 'trip_types' => $tripTypes])
+            ->assertOk()
+            ->assertJsonPath('data.offers_group_trips', true);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.categories.update', $id), ['name' => 'مكتب ب', 'trip_types' => $tripTypes])
+            ->assertOk()
+            ->assertJsonPath('data.offers_group_trips', true);
+    }
+
+    public function test_flag_can_be_removed_while_no_provider_of_the_category_has_a_trip(): void
+    {
+        $category = Category::factory()->create(['offers_group_trips' => true]);
+        ProviderProfile::factory()->create(['main_category_id' => $category->id]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->putJson(route('admin.categories.update', $category), [
+                'name' => $category->name,
+                'offers_group_trips' => false,
+                'trip_types' => [['trip_type' => 'tourism', 'is_anchor' => false]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.offers_group_trips', false);
+    }
+
+    public function test_flag_cannot_be_removed_while_a_provider_of_the_category_has_a_trip(): void
+    {
+        $category = Category::factory()->create(['offers_group_trips' => true]);
+        $office = ProviderProfile::factory()->create(['main_category_id' => $category->id]);
+        GroupTrip::factory()->create(['provider_id' => $office->id]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->putJson(route('admin.categories.update', $category), [
+                'name' => 'اسم جديد',
+                'offers_group_trips' => false,
+                'trip_types' => [['trip_type' => 'tourism', 'is_anchor' => false]],
+            ])
+            ->assertConflict()
+            ->assertJsonPath('message', 'لا يمكن إلغاء رحلات المجموعات لهذا التصنيف لأن لدى مزوديه رحلات منشورة.');
+
+        $this->assertTrue($category->fresh()->offers_group_trips);
+        $this->assertDatabaseMissing('categories', ['name' => 'اسم جديد']);
+    }
+
+    public function test_seeded_tourism_office_category_offers_group_trips(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $this->assertTrue(Category::where('name', 'مكتب سياحي')->firstOrFail()->offers_group_trips);
+        $this->assertSame(1, Category::where('offers_group_trips', true)->count());
     }
 
     public function test_unused_category_can_be_deleted(): void
