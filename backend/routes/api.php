@@ -126,6 +126,9 @@ Route::prefix('provider')->name('provider.')
         Route::apiResource('services', Provider\ServiceController::class);
         Route::patch('services/{service}/visibility', [Provider\ServiceVisibilityController::class, 'update'])
             ->name('services.visibility.update');
+        Route::apiResource('group-trips', Provider\GroupTripController::class)->parameters(['group-trips' => 'trip']);
+        Route::patch('group-trips/{trip}/status', [Provider\GroupTripStatusController::class, 'update'])->name('group-trips.status.update');
+        Route::post('group-trips/{trip}/cancel', [Provider\GroupTripCancellationController::class, 'store'])->name('group-trips.cancel');
         Route::apiResource('services.periods', Provider\ServicePeriodController::class)
             ->only(['store', 'update', 'destroy'])
             ->shallow();
