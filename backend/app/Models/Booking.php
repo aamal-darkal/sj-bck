@@ -26,6 +26,9 @@ class Booking extends Model
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
 
+    /** Every status, in the order lists and counts show them. */
+    public const STATUSES = ['sending', 'pending', 'confirmed', 'rejected', 'cancel_requested', 'cancelled', 'failed'];
+
     /** Statuses that hold the service at the provider (or are about to). */
     public const ACTIVE = ['sending', 'pending', 'confirmed', 'cancel_requested'];
 
@@ -152,6 +155,43 @@ class Booking extends Model
             in_array($this->status, self::LATE_STATUSES, true) && $this->created_at->lt(now()->subHours(self::LATE_AFTER_HOURS)) => 'late',
             default => null,
         };
+    }
+
+    /**
+     * Number of bookings of the query per status; every status is present, in STATUSES order.
+     *
+     * @param  Builder<Booking>  $query
+     * @return array<string, int>
+     */
+    public static function countsByStatus(Builder $query): array
+    {
+        $totals = $query->toBase()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->get()
+            ->pluck('total', 'status');
+
+        return collect(self::STATUSES)->mapWithKeys(fn (string $status): array => [$status => (int) ($totals->get($status) ?? 0)])->all();
+    }
+
+    /**
+     * Bookings created on each UTC day from N days ago until today, oldest first; days without bookings count zero.
+     *
+     * @param  Builder<Booking>  $query
+     * @return array<int, array{date: string, count: int}>
+     */
+    public static function countsByDay(Builder $query, int $days): array
+    {
+        $totals = $query->toBase()
+            ->selectRaw('date(created_at) as day, count(*) as total')
+            ->groupBy('day')
+            ->get()
+            ->pluck('total', 'day');
+
+        return collect(range($days, 0))
+            ->map(fn (int $ago): string => now()->subDays($ago)->toDateString())
+            ->map(fn (string $date): array => ['date' => $date, 'count' => (int) ($totals->get($date) ?? 0)])
+            ->all();
     }
 
     /**
