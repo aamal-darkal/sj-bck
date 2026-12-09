@@ -40,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
             'provider:'.$request->user()->providerProfile->id
         ));
 
+        RateLimiter::for('route', fn (Request $request): Limit => Limit::perMinute(30)->by('route:'.$request->user()->id));
+
         RateLimiter::for('register', fn (Request $request): array => [
             Limit::perMinute(5)->by('register:minute:'.$request->ip())->response(
                 fn (Request $request, array $headers) => $this->throttled('محاولات تسجيل كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.', $headers)

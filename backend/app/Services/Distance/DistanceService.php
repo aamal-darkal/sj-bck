@@ -24,9 +24,9 @@ class DistanceService
     /** Hours after which an approximate (fallback) distance is asked from OSRM again. */
     public const APPROXIMATE_RETRY_HOURS = 24;
 
-    private const UNAVAILABLE_KEY = 'osrm:unavailable';
+    public const UNAVAILABLE_KEY = 'osrm:unavailable';
 
-    private const UNAVAILABLE_SECONDS = 300;
+    public const UNAVAILABLE_SECONDS = 300;
 
     private const POINT_TTL_DAYS = 30;
 
@@ -142,7 +142,7 @@ class DistanceService
         return array_map(fn (array $leg): Leg => new Leg($leg['distance'] / 1000, $leg['duration'] / 60, 'osrm'), $legs);
     }
 
-    private function estimate(Stop $from, Stop $to): Leg
+    public function estimate(Stop $from, Stop $to): Leg
     {
         $earthRadiusKm = 6371;
         $deltaLat = deg2rad($to->latitude - $from->latitude);
