@@ -25,6 +25,7 @@ import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
 import { AdminRatingsPage } from '../features/admin-ratings/pages/AdminRatingsPage'
 import { AdminComplaintPage, AdminComplaintsPage } from '../features/admin-complaints/pages/AdminComplaintPages'
 import { BookingPage, MyBookingsPage } from '../features/bookings/pages/BookingPages'
+import { ProfilePage } from '../features/profile/pages/ProfilePage'
 import { GroupTripPage, GroupTripsPage, MyGroupTripsPage } from '../features/group-trips/pages/GroupTripPages'
 import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPages'
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
@@ -99,6 +100,7 @@ export const routes: RouteObject[] = [
           { path: 'bookings/:bookingId', element: <BookingPage /> },
           { path: 'my-group-trips', element: <MyGroupTripsPage /> },
           { path: 'complaints', element: <MyComplaintsPage /> },
+          { path: 'profile', element: <ProfilePage /> },
         ],
       },
       {
