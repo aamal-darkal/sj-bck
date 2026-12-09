@@ -46,6 +46,31 @@ describe('provider bookings', () => {
     await waitFor(() => expect(requests.some((request) => (request.params as { status?: string })?.status === 'confirmed')).toBe(true))
   })
 
+  it('reads the status filter from the URL and writes it back when it changes', async () => {
+    const requests = mockApi([{ url: '/provider/bookings', body: { data: [booking], meta } }])
+    const { router } = renderRoutes(routes, { path: '/provider/bookings?status=pending', auth })
+
+    expect(await screen.findByRole('link', { name: 'غرفة مزدوجة' })).toBeInTheDocument()
+    expect((requests[0].params as { status?: string }).status).toBe('pending')
+    expect(screen.getByLabelText('الحالة')).toHaveValue('pending')
+
+    await userEvent.selectOptions(screen.getByLabelText('الحالة'), 'confirmed')
+
+    await waitFor(() => expect(router.state.location.search).toBe('?status=confirmed'))
+
+    await userEvent.selectOptions(screen.getByLabelText('الحالة'), '')
+
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+  })
+
+  it('ignores an unknown status in the URL', async () => {
+    const requests = mockApi([{ url: '/provider/bookings', body: { data: [booking], meta } }])
+    renderRoutes(routes, { path: '/provider/bookings?status=oops', auth })
+
+    expect(await screen.findByRole('link', { name: 'غرفة مزدوجة' })).toBeInTheDocument()
+    expect((requests[0].params as { status?: string }).status).toBeUndefined()
+  })
+
   it('shows a booking read-only, with the tourist and the history', async () => {
     mockApi([{ url: '/provider/bookings/5', body: { data: booking } }])
     renderRoutes(routes, { path: '/provider/bookings/5', auth })
