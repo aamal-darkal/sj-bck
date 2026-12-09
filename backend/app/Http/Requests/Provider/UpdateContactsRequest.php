@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Provider;
 
+use App\Rules\PhoneNumber;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,8 +18,8 @@ class UpdateContactsRequest extends FormRequest
      * @var array<string, array{0: string, 1: string}>
      */
     private const FORMATS = [
-        'phone' => ['/^\+?[0-9][0-9 \-]{6,19}$/', 'أدخل رقم هاتف صحيحاً، مثل +963 11 123 4567.'],
-        'whatsapp' => ['/^\+?[0-9][0-9 \-]{6,19}$/', 'أدخل رقم واتساب صحيحاً، مثل +963 944 123 456.'],
+        'phone' => [PhoneNumber::PATTERN, 'أدخل رقم هاتف صحيحاً، مثل +963 11 123 4567.'],
+        'whatsapp' => [PhoneNumber::PATTERN, 'أدخل رقم واتساب صحيحاً، مثل +963 944 123 456.'],
         'telegram' => ['/^(@[A-Za-z0-9_]{5,32}|https:\/\/t\.me\/[A-Za-z0-9_]{5,32})$/', 'أدخل اسم مستخدم تلغرام يبدأ بـ @ أو رابط t.me.'],
         'website' => ['/^https?:\/\/[^\s]+\.[^\s]+$/', 'أدخل رابط موقع يبدأ بـ http:// أو https://.'],
     ];
