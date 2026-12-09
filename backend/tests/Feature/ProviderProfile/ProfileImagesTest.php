@@ -13,13 +13,6 @@ class ProfileImagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Storage::fake('uploads');
-    }
-
     private function image(string $name = 'photo.jpg', int $size = 400): UploadedFile
     {
         return UploadedFile::fake()->image($name, $size, $size);
