@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\IndexAttentionBookingsRequest;
 use App\Http\Resources\AdminBookingResource;
 use App\Models\Booking;
-use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -25,7 +24,7 @@ class BookingAttentionController extends Controller
 
         $bookings = Booking::query()
             ->when($kind, fn (Builder $query, string $value) => $query->ofAttentionKind($value), fn (Builder $query) => $query->needsAttention())
-            ->when($providerId, fn (Builder $query, int $id) => $query->whereIn('service_id', Service::query()->select('id')->where('provider_id', $id)))
+            ->when($providerId, fn (Builder $query, int $id) => $query->ofProvider($id))
             ->with(['service.provider', 'user'])
             ->orderBy('created_at')
             ->orderBy('id')

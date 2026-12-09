@@ -125,6 +125,16 @@ class Booking extends Model
     }
 
     /**
+     * Bookings of the services of one provider.
+     *
+     * @param  Builder<Booking>  $query
+     */
+    public function scopeOfProvider(Builder $query, int $providerId): void
+    {
+        $query->whereIn('service_id', Service::query()->select('id')->where('provider_id', $providerId));
+    }
+
+    /**
      * Late, rejected or failed bookings.
      *
      * @param  Builder<Booking>  $query
@@ -181,9 +191,10 @@ class Booking extends Model
      */
     public static function attentionCounts(?int $providerId = null): array
     {
-        $rows = static::query()->toBase()
+        $rows = static::query()
+            ->when($providerId, fn (Builder $query, int $id) => $query->ofProvider($id))
+            ->toBase()
             ->whereIn('status', [...self::LATE_STATUSES, ...self::ALWAYS_FOLLOWED])
-            ->when($providerId, fn ($query, int $id) => $query->whereIn('service_id', Service::query()->select('id')->where('provider_id', $id)))
             ->selectRaw('status, count(*) as total, sum(case when created_at < ? then 1 else 0 end) as aged', [now()->subHours(self::LATE_AFTER_HOURS)])
             ->groupBy('status')
             ->get()
