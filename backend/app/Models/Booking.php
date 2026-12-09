@@ -154,6 +154,28 @@ class Booking extends Model
         };
     }
 
+    /**
+     * How many bookings need the admin's attention, per reason, optionally for one provider.
+     *
+     * @return array{late: int, rejected: int, failed: int}
+     */
+    public static function attentionCounts(?int $providerId = null): array
+    {
+        $rows = static::query()->toBase()
+            ->whereIn('status', [...self::LATE_STATUSES, ...self::ALWAYS_FOLLOWED])
+            ->when($providerId, fn ($query, int $id) => $query->whereIn('service_id', Service::query()->select('id')->where('provider_id', $id)))
+            ->selectRaw('status, count(*) as total, sum(case when created_at < ? then 1 else 0 end) as aged', [now()->subHours(self::LATE_AFTER_HOURS)])
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        return [
+            'late' => (int) ($rows->get('sending')?->aged ?? 0) + (int) ($rows->get('pending')?->aged ?? 0),
+            'rejected' => (int) ($rows->get('rejected')?->total ?? 0),
+            'failed' => (int) ($rows->get('failed')?->total ?? 0),
+        ];
+    }
+
     public function isActive(): bool
     {
         return in_array($this->status, self::ACTIVE, true);
