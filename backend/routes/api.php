@@ -20,6 +20,7 @@ use App\Http\Controllers\Catalog;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\GroupTripController;
 use App\Http\Controllers\GroupTripRegistrationController;
+use App\Http\Controllers\MapPointController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\Plans;
@@ -62,6 +63,7 @@ Route::name('catalog.')->group(function () {
 Route::get('group-trips', [GroupTripController::class, 'index'])->name('group-trips.index');
 Route::get('group-trips/{trip}', [GroupTripController::class, 'show'])->whereNumber('trip')->name('group-trips.show');
 
+Route::get('map/points', [MapPointController::class, 'index'])->name('map.points');
 Route::get('places', [PlaceController::class, 'index'])->name('places.index');
 Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
 Route::get('services', [ServiceController::class, 'index'])->name('services.index');
