@@ -9,7 +9,7 @@ const routes: RouteObject[] = [
   { path: '/', element: <p>الرئيسية</p> },
   { path: '/login', element: <p>صفحة الدخول</p> },
   { path: '/provider/status', element: <p>حالة المزود</p> },
-  { path: '/admin/users', element: <p>المستخدمون</p> },
+  { path: '/admin', element: <p>لوحة التحكم</p> },
   { element: <RequireAuth allowUnverified />, children: [{ path: '/verify-email', element: <p>تأكيد البريد</p> }] },
   { element: <RequireGuest />, children: [{ path: '/register', element: <p>إنشاء حساب</p> }] },
   { element: <RequireAuth roles={['admin']} />, children: [{ path: '/admin/secret', element: <p>صفحة المدير</p> }] },
@@ -59,7 +59,7 @@ describe('route guards', () => {
   it('sends signed-in users away from guest pages', async () => {
     renderRoutes(routes, { path: '/register', auth: makeAuth({ user: makeUser({ role: 'admin' }) }) })
 
-    expect(await screen.findByText('المستخدمون')).toBeInTheDocument()
+    expect(await screen.findByText('لوحة التحكم')).toBeInTheDocument()
   })
 
   it('sends unverified users to the verify email page before any role check', async () => {
@@ -95,7 +95,7 @@ describe('route guards', () => {
   it('picks a home page by role and review status', () => {
     expect(homePath(makeUser())).toBe('/')
     expect(homePath(makeUser({ role: 'admin', email_verified: false }))).toBe('/verify-email')
-    expect(homePath(makeUser({ role: 'admin' }))).toBe('/admin/users')
+    expect(homePath(makeUser({ role: 'admin' }))).toBe('/admin')
     expect(homePath(pendingProvider)).toBe('/provider/status')
     expect(homePath({ ...pendingProvider, provider: { ...pendingProvider.provider!, account_status: 'approved' } })).toBe('/provider')
   })

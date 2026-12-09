@@ -78,7 +78,7 @@ describe('home page', () => {
     const requests = mockApi([])
     renderRoutes(routes, { auth: makeAuth({ user: makeUser({ role: 'admin' }) }) })
 
-    expect(await screen.findByRole('link', { name: 'لوحة الإدارة' })).toHaveAttribute('href', '/admin/users')
+    expect(await screen.findByRole('link', { name: 'لوحة الإدارة' })).toHaveAttribute('href', '/admin')
     expect(requests).toHaveLength(0)
     expect(screen.queryByRole('link', { name: promptLink })).not.toBeInTheDocument()
   })

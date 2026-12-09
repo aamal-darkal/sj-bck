@@ -30,6 +30,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/provider/profile', label: 'ملفي' },
   ],
   admin: [
+    { to: '/admin', label: 'لوحة التحكم' },
     { to: '/admin/users', label: 'المستخدمون' },
     { to: '/admin/providers', label: 'المزودون' },
     { to: '/admin/ratings', label: 'التقييمات' },

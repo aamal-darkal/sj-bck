@@ -24,6 +24,7 @@ import { AdminProvidersPage } from '../features/admin-providers/pages/AdminProvi
 import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
 import { AdminRatingsPage } from '../features/admin-ratings/pages/AdminRatingsPage'
 import { AdminBookingsPage } from '../features/admin-bookings/pages/AdminBookingsPage'
+import { AdminDashboardPage } from '../features/admin-stats/pages/AdminDashboardPage'
 import { AdminComplaintPage, AdminComplaintsPage } from '../features/admin-complaints/pages/AdminComplaintPages'
 import { BookingPage, MyBookingsPage } from '../features/bookings/pages/BookingPages'
 import { ProfilePage } from '../features/profile/pages/ProfilePage'
@@ -109,6 +110,7 @@ export const routes: RouteObject[] = [
         path: 'admin',
         element: <RequireAuth roles={['admin']} />,
         children: [
+          { index: true, element: <AdminDashboardPage /> },
           { path: 'users', element: <AdminUsersPage /> },
           { path: 'providers', element: <AdminProvidersPage /> },
           { path: 'ratings', element: <AdminRatingsPage /> },
