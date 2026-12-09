@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,18 @@ class Booking extends Model
 
     /** Statuses the provider's system may report. */
     public const PROVIDER_STATUSES = ['pending', 'confirmed', 'rejected', 'cancelled'];
+
+    /** A pending or sending booking is late once it is older than this many hours. */
+    public const LATE_AFTER_HOURS = 24;
+
+    /** Statuses that become late when they wait too long. */
+    public const LATE_STATUSES = ['sending', 'pending'];
+
+    /** Statuses the admin always follows up, however old. */
+    public const ALWAYS_FOLLOWED = ['rejected', 'failed'];
+
+    /** Why a booking needs the admin's attention. */
+    public const ATTENTION_KINDS = ['late', 'rejected', 'failed'];
 
     /** A confirmed booking can be cancelled until this many days before it starts. */
     public const CANCEL_DAYS_BEFORE = 7;
@@ -95,6 +108,50 @@ class Booking extends Model
     public function statusHistory(): HasMany
     {
         return $this->hasMany(BookingStatusHistory::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * Pending or sending for more than LATE_AFTER_HOURS since the booking was created.
+     *
+     * @param  Builder<Booking>  $query
+     */
+    public function scopeLate(Builder $query): void
+    {
+        $query->whereIn('status', self::LATE_STATUSES)
+            ->where('created_at', '<', now()->subHours(self::LATE_AFTER_HOURS));
+    }
+
+    /**
+     * Late, rejected or failed bookings.
+     *
+     * @param  Builder<Booking>  $query
+     */
+    public function scopeNeedsAttention(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query->whereIn('status', self::ALWAYS_FOLLOWED)->orWhere(fn (Builder $query) => $query->late()));
+    }
+
+    /**
+     * @param  Builder<Booking>  $query
+     * @param  'late'|'rejected'|'failed'  $kind
+     */
+    public function scopeOfAttentionKind(Builder $query, string $kind): void
+    {
+        $kind === 'late' ? $query->late() : $query->where('status', $kind);
+    }
+
+    /**
+     * Why the admin should follow this booking, or null when there is no reason.
+     *
+     * @return 'late'|'rejected'|'failed'|null
+     */
+    public function attentionKind(): ?string
+    {
+        return match (true) {
+            in_array($this->status, self::ALWAYS_FOLLOWED, true) => $this->status,
+            in_array($this->status, self::LATE_STATUSES, true) && $this->created_at->lt(now()->subHours(self::LATE_AFTER_HOURS)) => 'late',
+            default => null,
+        };
     }
 
     public function isActive(): bool
