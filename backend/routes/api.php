@@ -18,6 +18,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Catalog;
 use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\GeocodeController;
 use App\Http\Controllers\GroupTripController;
 use App\Http\Controllers\GroupTripRegistrationController;
 use App\Http\Controllers\MapPointController;
@@ -105,6 +106,10 @@ Route::middleware(['account', 'role:tourist'])->group(function () {
     Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::post('complaints', [ComplaintController::class, 'store'])->middleware('throttle:5,60')->name('complaints.store');
 });
+
+Route::get('geocode', GeocodeController::class)
+    ->middleware(['account', 'role:admin,provider', 'throttle:geocode'])
+    ->name('geocode');
 
 Route::prefix('notifications')->name('notifications.')->middleware('account')->group(function () {
     Route::get('/', [NotificationController::class, 'index'])->name('index');
