@@ -27,6 +27,7 @@ use App\Http\Controllers\Plans;
 use App\Http\Controllers\Profile;
 use App\Http\Controllers\Provider;
 use App\Http\Controllers\Ratings;
+use App\Http\Controllers\RouteController;
 use App\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -82,6 +83,7 @@ Route::middleware(['account', 'role:tourist'])->group(function () {
     Route::post('plans/{plan}/commitments', [Plans\PlanCommitmentController::class, 'store'])->name('plans.commitments.store');
     Route::put('plan-commitments/{plan_commitment}', [Plans\PlanCommitmentController::class, 'update'])->name('plan-commitments.update');
     Route::delete('plan-commitments/{plan_commitment}', [Plans\PlanCommitmentController::class, 'destroy'])->name('plan-commitments.destroy');
+    Route::get('route', RouteController::class)->middleware('throttle:route')->name('route.show');
     Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('bookings', [BookingController::class, 'store'])->name('bookings.store');
     Route::get('bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
