@@ -96,6 +96,8 @@ Route::middleware(['account', 'role:tourist'])->group(function () {
     Route::delete('group-trips/{trip}/my-registration', [GroupTripRegistrationController::class, 'destroy'])->name('group-trips.my-registration.destroy');
     Route::get('profile/interests', [Profile\InterestAnswerController::class, 'show'])->name('profile.interests.show');
     Route::put('profile/interests', [Profile\InterestAnswerController::class, 'update'])->name('profile.interests.update');
+    Route::get('profile/phone', [Profile\PhoneController::class, 'show'])->name('profile.phone.show');
+    Route::put('profile/phone', [Profile\PhoneController::class, 'update'])->name('profile.phone.update');
     Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::post('complaints', [ComplaintController::class, 'store'])->middleware('throttle:5,60')->name('complaints.store');
 });
