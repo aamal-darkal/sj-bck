@@ -53,4 +53,14 @@ return [
         'timeout' => (int) env('OSRM_TIMEOUT', 3),
     ],
 
+    /*
+    | Place-name search for the map pickers. The public Nominatim server allows about one request per second
+    | and needs an identifying User-Agent; self-host or use a provider for production (see README).
+    */
+    'nominatim' => [
+        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+        'user_agent' => env('NOMINATIM_USER_AGENT', 'SmartJourney/1.0'),
+        'timeout' => (int) env('NOMINATIM_TIMEOUT', 3),
+    ],
+
 ];
