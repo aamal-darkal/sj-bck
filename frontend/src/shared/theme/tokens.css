@@ -59,6 +59,7 @@
   --control-height: 2.5rem;
   --image-thumb-size: 10rem;
   --image-thumb-aspect: 4 / 3;
+  --stat-min-width: 9rem;
 }
 
 [data-theme='b'] {

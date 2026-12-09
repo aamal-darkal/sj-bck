@@ -11,7 +11,7 @@ import { ResetPasswordPage } from './ResetPasswordPage'
 
 const routes: RouteObject[] = [
   { path: '/', element: <p>الرئيسية</p> },
-  { path: '/admin/users', element: <p>المستخدمون</p> },
+  { path: '/admin', element: <p>لوحة التحكم</p> },
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
@@ -41,7 +41,7 @@ describe('auth pages', () => {
     await userEvent.type(screen.getByLabelText('كلمة المرور'), 'password')
     await userEvent.click(screen.getByRole('button', { name: 'دخول' }))
 
-    expect(await screen.findByText('المستخدمون')).toBeInTheDocument()
+    expect(await screen.findByText('لوحة التحكم')).toBeInTheDocument()
     expect(auth.startSession).toHaveBeenCalledWith('token-1', admin)
     expect(requests[0].data).toMatchObject({ email: 'admin@example.com', password: 'password' })
   })

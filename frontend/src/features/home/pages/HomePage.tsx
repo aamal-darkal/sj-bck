@@ -63,7 +63,7 @@ export function HomePage() {
         {verifiedTourist && <InterestsPrompt />}
         <Card>
           <QuickLinks
-            links={!user ? guestLinks : user.role === 'tourist' ? touristLinks : user.role === 'provider' ? providerLinks(user) : [{ to: '/admin/users', label: 'لوحة الإدارة' }]}
+            links={!user ? guestLinks : user.role === 'tourist' ? touristLinks : user.role === 'provider' ? providerLinks(user) : [{ to: '/admin', label: 'لوحة الإدارة' }]}
           />
         </Card>
       </Stack>

@@ -7,7 +7,7 @@ export function homePath(user: User): string {
   }
 
   if (user.role === 'admin') {
-    return '/admin/users'
+    return '/admin'
   }
 
   if (user.role === 'provider') {
