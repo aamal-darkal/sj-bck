@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { ProviderBookingSummary } from '../../provider-bookings/types'
 import type { ServiceTemplate } from '../../templates/types'
 import { ProviderDashboardPage } from './ProviderDashboardPage'
 
@@ -52,9 +53,48 @@ const room: ServiceTemplate = {
   ],
 }
 
+const summary: ProviderBookingSummary = {
+  total: 12,
+  by_status: { sending: 0, pending: 3, confirmed: 6, rejected: 1, cancel_requested: 0, cancelled: 2, failed: 0 },
+  upcoming_confirmed: 4,
+  last_30_days: 5,
+}
+
 describe('provider dashboard', () => {
+  it('shows the booking counts of the provider with links to the filtered list', async () => {
+    mockApi([
+      { url: '/provider/bookings/summary', body: { data: summary } },
+      { url: '/provider/service-templates', body: { data: [] } },
+    ])
+    renderRoutes(routes, { path: '/provider', auth })
+
+    const all = await screen.findByRole('link', { name: 'كل الحجوزات' })
+    expect(all).toHaveAttribute('href', '/provider/bookings')
+    expect(all.closest('div')).toHaveTextContent('12')
+    expect(screen.getByRole('link', { name: 'مؤكّدة قادمة' }).closest('div')).toHaveTextContent('4')
+    expect(screen.getByRole('link', { name: 'مؤكّدة قادمة' })).toHaveAttribute('href', '/provider/bookings?status=confirmed')
+    expect(screen.getByRole('link', { name: 'بانتظار تأكيد المزوّد' })).toHaveAttribute('href', '/provider/bookings?status=pending')
+    expect(screen.getByRole('link', { name: 'بانتظار تأكيد المزوّد' }).closest('div')).toHaveTextContent('3')
+    expect(screen.getByText('أُنشئت في آخر 30 يومًا').closest('div')).toHaveTextContent('5')
+    expect(screen.getByText(/محسوب بالتوقيت العالمي/)).toBeInTheDocument()
+  })
+
+  it('keeps the templates when the counts cannot be loaded', async () => {
+    mockApi([
+      { url: '/provider/bookings/summary', status: 500, body: { message: 'خطأ' } },
+      { url: '/provider/service-templates', body: { data: [room] } },
+    ])
+    renderRoutes(routes, { path: '/provider', auth })
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByRole('list', { name: 'حقول غرفة فندقية' })).toBeInTheDocument()
+  })
+
   it('shows the available templates with their fields', async () => {
-    mockApi([{ url: '/provider/service-templates', body: { data: [room, { ...room, id: 2, name: 'جناح تراثي', sub_category_name: 'فندق تراثي', fields: [] }] } }])
+    mockApi([
+      { url: '/provider/bookings/summary', body: { data: summary } },
+      { url: '/provider/service-templates', body: { data: [room, { ...room, id: 2, name: 'جناح تراثي', sub_category_name: 'فندق تراثي', fields: [] }] } },
+    ])
     renderRoutes(routes, { path: '/provider', auth })
 
     expect(screen.getByRole('heading', { name: 'فندق الياسمين' })).toBeInTheDocument()
@@ -68,7 +108,10 @@ describe('provider dashboard', () => {
   })
 
   it('says when there are no templates for the category', async () => {
-    mockApi([{ url: '/provider/service-templates', body: { data: [] } }])
+    mockApi([
+      { url: '/provider/bookings/summary', body: { data: summary } },
+      { url: '/provider/service-templates', body: { data: [] } },
+    ])
     renderRoutes(routes, { path: '/provider', auth })
 
     expect(await screen.findByText('لا توجد قوالب خدمات لتصنيفك بعد.')).toBeInTheDocument()

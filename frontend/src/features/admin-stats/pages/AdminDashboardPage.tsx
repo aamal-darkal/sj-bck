@@ -1,6 +1,5 @@
-import { Alert, Card, Page, QueryState, SelectField, Stack } from '../../../shared/ui'
+import { Alert, Card, Page, QueryState, SelectField, Stack, Stat, StatGrid } from '../../../shared/ui'
 import { bookingStatusLabels, type BookingStatus } from '../../bookings/types'
-import { Stat, StatGrid } from '../components/StatGrid'
 import { useAdminStatistics } from '../hooks/useAdminStatistics'
 import { statisticsRanges, type BookingCounts, type StatisticsRange } from '../types'
 
