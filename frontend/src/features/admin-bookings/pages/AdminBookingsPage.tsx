@@ -1,0 +1,73 @@
+import { Alert, Badge, Button, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
+import { formatDateTime } from '../../../shared/utils/formatDate'
+import { BookingStatusBadge } from '../../bookings/components/BookingStatusBadge'
+import { useAttentionBookings } from '../hooks/useAttentionBookings'
+import { attentionKindLabels, attentionKindTones, type AttentionBooking, type AttentionKind } from '../types'
+
+const kinds = Object.keys(attentionKindLabels) as AttentionKind[]
+
+function formatAge(hours: number): string {
+  return hours >= 48 ? `${Math.floor(hours / 24)} يومًا` : `${hours} ساعة`
+}
+
+export function AdminBookingsPage() {
+  const { query, filters, providerName, goToPage, filterByKind, filterByProvider, clearProvider } = useAttentionBookings()
+  const bookings = query.data?.data ?? []
+  const counts = query.data?.counts
+
+  const columns: Column<AttentionBooking>[] = [
+    { header: 'الخدمة', cell: (booking) => booking.service.name },
+    {
+      header: 'المزوّد',
+      cell: (booking) => (
+        <Button variant="secondary" onClick={() => filterByProvider(booking.provider.id, booking.provider.name)}>
+          {booking.provider.name ?? booking.provider.id}
+        </Button>
+      ),
+    },
+    { header: 'السائح', cell: (booking) => `${booking.customer.name} (${booking.customer.email})` },
+    { header: 'التاريخ', cell: (booking) => `${booking.start_date} → ${booking.end_date}` },
+    { header: 'الحالة', cell: (booking) => <BookingStatusBadge status={booking.status} /> },
+    { header: 'السبب', cell: (booking) => <Badge tone={attentionKindTones[booking.kind]}>{attentionKindLabels[booking.kind]}</Badge> },
+    { header: 'منذ', cell: (booking) => formatAge(booking.age_hours) },
+    { header: 'المرجع', cell: (booking) => booking.external_reference ?? '—' },
+    { header: 'آخر خطأ', cell: (booking) => booking.last_error ?? '—' },
+    { header: 'أُنشئ', cell: (booking) => formatDateTime(booking.created_at) },
+  ]
+
+  return (
+    <Page title="متابعة الحجوزات">
+      <Stack gap={3}>
+        <Alert tone="info">المتأخر هو حجز بقي قيد الإرسال أو بانتظار المزوّد أكثر من 24 ساعة. المرفوض وما تعذّر إرساله يظهران دائمًا. القائمة للمتابعة فقط، والقرار عند المزوّد.</Alert>
+        {counts && (
+          <Stack direction="row" gap={3} align="center">
+            {kinds.map((kind) => (
+              <Badge key={kind} tone={attentionKindTones[kind]}>
+                {attentionKindLabels[kind]}: {counts[kind]}
+              </Badge>
+            ))}
+          </Stack>
+        )}
+        <SelectField
+          label="نوع المتابعة"
+          placeholder="الكل"
+          value={filters.kind}
+          onChange={(event) => filterByKind(event.target.value as AttentionKind | '')}
+          options={kinds.map((value) => ({ value, label: attentionKindLabels[value] }))}
+        />
+        {filters.providerId && (
+          <Stack direction="row" gap={2} align="center">
+            <Badge>المزوّد: {providerName ?? filters.providerId}</Badge>
+            <Button variant="secondary" onClick={clearProvider}>
+              كل المزودين
+            </Button>
+          </Stack>
+        )}
+        <QueryState isPending={query.isPending} error={query.error} isEmpty={bookings.length === 0} emptyMessage="لا توجد حجوزات تحتاج متابعة.">
+          <Table columns={columns} rows={bookings} rowKey={(booking) => booking.id} />
+          {query.data && <Pagination meta={query.data.meta} onPageChange={goToPage} />}
+        </QueryState>
+      </Stack>
+    </Page>
+  )
+}
