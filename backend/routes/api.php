@@ -23,6 +23,7 @@ use App\Http\Controllers\GroupTripRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\Plans;
+use App\Http\Controllers\Profile;
 use App\Http\Controllers\Provider;
 use App\Http\Controllers\Ratings;
 use App\Http\Controllers\ServiceController;
@@ -93,6 +94,8 @@ Route::middleware(['account', 'role:tourist'])->group(function () {
     Route::get('group-trips/{trip}/my-registration', [GroupTripRegistrationController::class, 'show'])->name('group-trips.my-registration.show');
     Route::put('group-trips/{trip}/my-registration', [GroupTripRegistrationController::class, 'update'])->name('group-trips.my-registration.update');
     Route::delete('group-trips/{trip}/my-registration', [GroupTripRegistrationController::class, 'destroy'])->name('group-trips.my-registration.destroy');
+    Route::get('profile/interests', [Profile\InterestAnswerController::class, 'show'])->name('profile.interests.show');
+    Route::put('profile/interests', [Profile\InterestAnswerController::class, 'update'])->name('profile.interests.update');
     Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::post('complaints', [ComplaintController::class, 'store'])->middleware('throttle:5,60')->name('complaints.store');
 });
