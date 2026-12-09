@@ -94,7 +94,7 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | Unverified accounts | "Verify your email": the address the link was sent to, resend the link (with the rate-limit message when asked too often), "I verified, continue" (tells the user if the email is still unverified), correct a mistyped email, and logout |
 | Everyone | Group trips: the list of trips of tourism offices (open, full and closed ones, filtered by status, with search) and a trip page with its program, dates, price per person and free seats |
 | Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page; both show the average rating and visitors' ratings by first name |
-| Tourist | Home page; "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; register for group trips with a number of persons (1 to 10), see the total, change it or cancel until the day before the trip, and follow them in "my group trips"; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
+| Tourist | Home page with quick links and, until the tourist has saved any answer, a prompt to answer the interest questions; "my profile": a primary phone number and yes/no answers to the interest questions (a question can be left unanswered); "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; register for group trips with a number of persons (1 to 10), see the total, change it or cancel until the day before the trip, and follow them in "my group trips"; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
 | Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard listing the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list; for tourism offices, "group trips": publish, edit, close or reopen registration, cancel (with a reason) or delete a trip, see its registrants with their phone and email, and book services of other providers for the trip (one form and one list, with cancellation); "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
 | Admin | Users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types, sub-categories and a mark for categories that publish group trips, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
 | Signed-in users | Notifications, with an unread count in the header |
@@ -172,6 +172,28 @@ Admin endpoints under `/api/admin`:
 - `offers_group_trips` is on for the tourism office category (set by the migration and the seeder). Turning it off is refused with 409 while any provider of that category has a group trip.
 - Records still in use cannot be deleted: categories and sub-categories used by providers or service templates, transport modes used by plans, and complaint reasons used by complaints.
 - Interests are deactivated instead of deleted, so saved answers are kept.
+
+### Tourist profile
+
+Tourist accounts only (verified email), always about the signed-in tourist; there is no id in the URL.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | /api/profile/interests | The active interests with the tourist's `answer`: `true`, `false`, or `null` when unanswered |
+| PUT | /api/profile/interests | Replace the answers: `answers: [{interest_id, answer}]` |
+| GET | /api/profile/phone | The primary phone contact, or `data: null` |
+| PUT | /api/profile/phone | Save the primary phone as `value`; an empty value removes it |
+
+- Unanswered interests have no stored row. `PUT` replaces the whole set, so an interest left out of the list becomes unanswered. Ids must be active, unique interests (422 otherwise).
+- A deactivated interest is hidden from the list, but the saved answer is kept and shows again if the interest is reactivated.
+- The phone is a single contact of type `phone` marked primary and not public; other contacts are never touched. The format is an optional `+` then 7 to 20 digits, spaces or hyphens. The primary phone is sent to booking providers with a booking request and shown to the office of a group trip the tourist registered for.
+
+Example:
+
+```
+PUT /api/profile/interests
+{ "answers": [ { "interest_id": 1, "answer": true }, { "interest_id": 3, "answer": false } ] }
+```
 
 ### Trip plans
 
