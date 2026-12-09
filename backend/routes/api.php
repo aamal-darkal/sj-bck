@@ -127,6 +127,7 @@ Route::prefix('provider')->name('provider.')
     ->group(function () {
         Route::get('service-templates', [Provider\ServiceTemplateController::class, 'index'])->name('service-templates.index');
         Route::get('bookings', [Provider\BookingController::class, 'index'])->name('bookings.index');
+        Route::get('bookings/summary', [Provider\BookingSummaryController::class, 'show'])->name('bookings.summary');
         Route::get('bookings/{booking}', [Provider\BookingController::class, 'show'])->name('bookings.show');
         Route::get('ratings', [Provider\RatingController::class, 'index'])->name('ratings.index');
         Route::get('ratings/summary', [Provider\RatingController::class, 'summary'])->name('ratings.summary');
