@@ -34,7 +34,8 @@ import { ServiceDetailPage } from '../features/services/pages/ServiceDetailPage'
 import { MyComplaintsPage } from '../features/complaints/pages/MyComplaintsPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { AppLayout } from './layout/AppLayout'
-import { HomePage, NotFoundPage } from './pages/placeholders'
+import { HomePage } from '../features/home/pages/HomePage'
+import { NotFoundPage } from './pages/placeholders'
 import { RequireApprovedProvider, RequireAuth, RequireGuest } from './routing/guards'
 
 export const routes: RouteObject[] = [
