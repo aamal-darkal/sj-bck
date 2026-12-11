@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Complaints\StoreComplaintRequest;
 use App\Http\Resources\ComplaintResource;
 use App\Models\Complaint;
+use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The tourist's complaints about services; they go to the admin only.
+ * The tourist's complaints about services and providers; they go to the admin only.
  */
 class ComplaintController extends Controller
 {
@@ -32,16 +33,24 @@ class ComplaintController extends Controller
     }
 
     /**
-     * A complaint about a publicly visible service; its provider is taken from the service.
+     * A complaint about a publicly visible service, whose provider is taken from it,
+     * or about a publicly visible provider when no service is named.
      */
     public function store(StoreComplaintRequest $request, NotificationService $notifications): JsonResponse
     {
-        $service = Service::query()->publiclyVisible()->find($request->validated('service_id')) ?? abort(404);
+        $service = null;
+
+        if ($request->validated('service_id') !== null) {
+            $service = Service::query()->publiclyVisible()->find($request->validated('service_id')) ?? abort(404);
+        }
+
+        $providerId = $service?->provider_id
+            ?? ProviderProfile::query()->publiclyVisible()->findOrFail($request->validated('provider_id'))->id;
 
         $complaint = Complaint::create([
             'user_id' => $request->user()->id,
-            'service_id' => $service->id,
-            'provider_id' => $service->provider_id,
+            'service_id' => $service?->id,
+            'provider_id' => $providerId,
             'reason_id' => $request->validated('reason_id'),
             'text' => $request->validated('text'),
             'status' => 'open',

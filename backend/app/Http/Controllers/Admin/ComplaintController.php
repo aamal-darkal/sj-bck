@@ -13,7 +13,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Complaints from tourists about services. Any action against the provider goes through provider management.
+ * Complaints from tourists about services and providers. Any action against the provider goes through provider management.
  */
 class ComplaintController extends Controller
 {

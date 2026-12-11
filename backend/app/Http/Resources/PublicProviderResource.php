@@ -21,6 +21,7 @@ class PublicProviderResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id' => $this->id,
             'business_name' => $this->business_name,
             'main_image_url' => $this->main_image ? Storage::disk('uploads')->url($this->main_image) : null,
             'contacts' => $this->contacts

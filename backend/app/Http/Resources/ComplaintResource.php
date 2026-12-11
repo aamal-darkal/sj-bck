@@ -20,6 +20,7 @@ class ComplaintResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'type' => $this->type(),
             'service' => $this->whenLoaded('service', fn () => ['id' => $this->service->id, 'name' => $this->service->name]),
             'provider' => $this->whenLoaded('provider', fn () => ['id' => $this->provider->id, 'name' => $this->provider->business_name]),
             'reason' => $this->whenLoaded('reason', fn () => ['id' => $this->reason->id, 'label' => $this->reason->label]),

@@ -34,6 +34,7 @@ class TouristComplaintsTest extends TestCase
         $response = $this->actingAs($this->tourist)->postJson(route('complaints.store'), $this->payload(['provider_id' => ProviderProfile::factory()->create()->id]))
             ->assertCreated()
             ->assertJsonPath('data.status', 'open')
+            ->assertJsonPath('data.type', 'service')
             ->assertJsonPath('data.service.id', $this->service->id)
             ->assertJsonPath('data.provider.id', $this->service->provider_id)
             ->assertJsonPath('data.reason.id', $this->reason->id)
@@ -59,6 +60,34 @@ class TouristComplaintsTest extends TestCase
         }
 
         $this->actingAs($this->tourist)->postJson(route('complaints.store'), $this->payload(['service_id' => 999999]))->assertNotFound();
+        $this->assertSame(0, Complaint::count());
+    }
+
+    public function test_a_tourist_files_a_complaint_about_a_provider(): void
+    {
+        $provider = ProviderProfile::factory()->create();
+
+        $this->actingAs($this->tourist)->postJson(route('complaints.store'), $this->payload(['service_id' => null, 'provider_id' => $provider->id]))
+            ->assertCreated()
+            ->assertJsonPath('data.type', 'provider')
+            ->assertJsonPath('data.service', null)
+            ->assertJsonPath('data.provider.id', $provider->id);
+
+        $this->actingAs($this->tourist)->getJson(route('complaints.index'))->assertJsonPath('data.0.type', 'provider');
+        $this->assertNull(Complaint::sole()->service_id);
+    }
+
+    public function test_complaints_need_a_publicly_visible_provider(): void
+    {
+        $providers = [
+            ProviderProfile::factory()->pending()->create(),
+            ProviderProfile::factory()->for(User::factory()->provider()->create(['status' => 'blocked']))->create(),
+        ];
+
+        foreach ([...array_map(fn (ProviderProfile $provider) => $provider->id, $providers), 999999] as $id) {
+            $this->actingAs($this->tourist)->postJson(route('complaints.store'), $this->payload(['service_id' => null, 'provider_id' => $id]))->assertNotFound();
+        }
+
         $this->assertSame(0, Complaint::count());
     }
 
