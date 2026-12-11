@@ -52,7 +52,7 @@ export function useBookingForm(draft: BookingDraft, onBooked: (booking: Booking)
       onSuccess: onBooked,
       onError: (error) => {
         applyServerErrors(error, form.setError)
-        const notOnTheForm = isApiError(error) ? (error.fieldErrors.service_id ?? error.fieldErrors.plan_item_id) : undefined
+        const notOnTheForm = isApiError(error) ? (error.fieldErrors.service_id ?? error.fieldErrors.plan_item_id ?? error.fieldErrors.plan_id ?? error.fieldErrors.create_plan) : undefined
 
         if (notOnTheForm) {
           form.setError('root.server', { type: 'server', message: notOnTheForm })

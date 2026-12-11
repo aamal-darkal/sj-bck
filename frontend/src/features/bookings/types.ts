@@ -55,6 +55,10 @@ export type BookingDraft = {
   serviceId: number
   serviceName: string
   planItemId: number | null
+  /** The plan whose chosen entity is booked (a plan item is not involved). */
+  planId?: number | null
+  /** A service page booking: the platform creates a plan holding only this booking. */
+  createPlan?: boolean
   startDate: string
   endDate: string
   persons: number

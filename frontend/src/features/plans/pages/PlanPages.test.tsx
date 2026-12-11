@@ -19,6 +19,7 @@ const routes: RouteObject[] = [
   { path: '/plans', element: <PlansPage /> },
   { path: '/plans/new', element: <NewPlanPage /> },
   { path: '/plans/:planId', element: <PlanPage /> },
+  { path: '/bookings/:bookingId', element: <p>صفحة الحجز</p> },
 ]
 
 const auth = makeAuth({ user: makeUser() })
@@ -93,6 +94,15 @@ describe('my plans', () => {
 
     expect(await screen.findByRole('link', { name: 'رحلة إلى دمشق' })).toBeInTheDocument()
     expect(screen.getByText('التكلفة التقديرية: 13.62–13.98 $')).toBeInTheDocument()
+  })
+
+  it('marks a plan the platform created for a booking', async () => {
+    mockApi([{ url: '/plans', body: { data: [{ ...plan, title: 'حجز: غرفة مزدوجة', created_by_booking: true }, { ...plan, id: 8 }], meta: { current_page: 1, last_page: 1, per_page: 20, total: 2 } } }])
+    renderRoutes(routes, { path: '/plans', auth })
+
+    const marked = (await screen.findByRole('link', { name: 'حجز: غرفة مزدوجة' })).closest('h2')!
+    expect(within(marked).getByText('أُنشئت من حجز')).toBeInTheDocument()
+    expect(screen.getAllByText('أُنشئت من حجز')).toHaveLength(1)
   })
 
   it('creates a plan with numbers and opens it', async () => {
@@ -359,6 +369,21 @@ describe('medical and educational plans', () => {
     expect(within(dayOne).getByText('يدوي')).toBeInTheDocument()
     expect(within(dayOne).getByText(/3 كم، نحو 8 دقيقة/)).toBeInTheDocument()
     expect(within(dayOne).getAllByRole('button', { name: 'تعديل الموعد' })).toHaveLength(1)
+  })
+
+  it('books the chosen entity for its own plan', async () => {
+    const requests = mockApi([
+      ...medicalLookups.slice(0, -2),
+      { url: '/plans/7', body: { data: { ...medicalPlan, anchor_service: { ...medicalPlan.anchor_service!, bookable: true } } } },
+      { method: 'POST', url: '/bookings', status: 202, body: { data: { id: 5 } } },
+    ])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'احجز الخدمة الأساسية' }))
+    await userEvent.click(screen.getByRole('button', { name: 'إرسال طلب الحجز' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'POST' && request.url === '/bookings')).toBe(true))
+    expect(requests.find((request) => request.method === 'POST' && request.url === '/bookings')?.data).toMatchObject({ service_id: 4, plan_id: 7, plan_item_id: null })
   })
 
   it('chooses an anchor service found by search', async () => {

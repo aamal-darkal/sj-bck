@@ -22,6 +22,8 @@ export function valuesToBookingInput(draft: BookingDraft, values: BookingValues)
   return {
     service_id: draft.serviceId,
     plan_item_id: draft.planItemId,
+    ...(draft.planId ? { plan_id: draft.planId } : {}),
+    ...(draft.createPlan ? { create_plan: true } : {}),
     start_date: values.start_date,
     end_date: values.end_date,
     persons: Number(values.persons),

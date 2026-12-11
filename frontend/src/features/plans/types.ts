@@ -86,6 +86,8 @@ export type Plan = {
   transport_mode_id: number | null
   transport_mode: { id: number; name: string; price_per_km: string } | null
   anchor_service_id?: number | null
+  /** Created by the platform for a booking made from a service page. */
+  created_by_booking?: boolean
   anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null } | null
   start_latitude: string | null
   start_longitude: string | null

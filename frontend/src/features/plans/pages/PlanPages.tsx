@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Button, Card, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
 import { tripTypeLabels } from '../../catalog/types'
 import { AnchorPicker } from '../components/AnchorPicker'
 import { CommitmentForm } from '../components/CommitmentForm'
@@ -28,6 +28,7 @@ export function PlansPage() {
               <Stack gap={2}>
                 <h2>
                   <Link to={String(plan.id)}>{plan.title}</Link>
+                  {plan.created_by_booking && <Badge>أُنشئت من حجز</Badge>}
                 </h2>
                 <span>
                   {tripTypeLabels[plan.trip_type]} · من {plan.start_date} · {plan.duration_days} أيام · {plan.travellers} مسافر
@@ -82,6 +83,7 @@ function anchorDraft(plan: Plan, anchor: NonNullable<Plan['anchor_service']>): B
     serviceId: anchor.id,
     serviceName: anchor.name,
     planItemId: null,
+    planId: plan.id,
     startDate: plan.start_date,
     endDate: addDays(plan.start_date, plan.duration_days - 1),
     persons: plan.travellers,
