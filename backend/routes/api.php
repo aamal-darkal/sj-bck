@@ -54,6 +54,8 @@ Route::get('auth/email/verify/{id}/{hash}', VerifyEmailController::class)
     ->middleware('throttle:6,1')
     ->name('verification.verify');
 
+Route::get('map/points', [MapPointController::class, 'index'])->middleware('throttle:map-points')->name('map.points');
+
 Route::middleware('throttle:public-reads')->group(function () {
     Route::name('catalog.')->group(function () {
         Route::get('categories', [Catalog\CategoryController::class, 'index'])->name('categories.index');
@@ -66,7 +68,6 @@ Route::middleware('throttle:public-reads')->group(function () {
     Route::get('group-trips', [GroupTripController::class, 'index'])->name('group-trips.index');
     Route::get('group-trips/{trip}', [GroupTripController::class, 'show'])->whereNumber('trip')->name('group-trips.show');
 
-    Route::get('map/points', [MapPointController::class, 'index'])->name('map.points');
     Route::get('places', [PlaceController::class, 'index'])->name('places.index');
     Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
     Route::get('services', [ServiceController::class, 'index'])->name('services.index');

@@ -43,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
             fn (Request $request, array $headers) => $this->throttled('طلبات كثيرة. يرجى المحاولة بعد قليل.', $headers)
         ));
 
+        RateLimiter::for('map-points', fn (Request $request): Limit => Limit::perMinute(600)->by('map:'.$request->ip())->response(
+            fn (Request $request, array $headers) => $this->throttled('طلبات كثيرة. يرجى المحاولة بعد قليل.', $headers)
+        ));
+
         RateLimiter::for('booking-connection-test', fn (Request $request): Limit => Limit::perMinute(10)->by(
             'provider:'.$request->user()->providerProfile->id
         ));
