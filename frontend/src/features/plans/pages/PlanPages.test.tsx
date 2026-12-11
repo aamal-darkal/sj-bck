@@ -120,6 +120,55 @@ describe('my plans', () => {
     })
   })
 
+  it('saves changed interest answers to the profile before creating the plan', async () => {
+    const interests = [
+      { id: 1, short_name: 'تاريخ', question_text: 'هل تهمك المواقع التاريخية؟', answer: true },
+      { id: 2, short_name: 'طبيعة', question_text: 'هل تهمك الطبيعة؟', answer: null },
+    ]
+    const requests = mockApi([
+      ...lookups,
+      { url: '/profile/interests', body: { data: interests } },
+      { method: 'PUT', url: '/profile/interests', body: { data: interests } },
+      { method: 'POST', url: '/plans', status: 201, body: { data: plan } },
+      { url: '/plans/7', body: { data: plan } },
+    ])
+    const { router } = renderRoutes(routes, { path: '/plans/new', auth })
+
+    await userEvent.click(await screen.findByText('اهتماماتي (اختياري)'))
+    await userEvent.selectOptions(screen.getByLabelText('هل تهمك الطبيعة؟'), 'no')
+    await userEvent.type(screen.getByLabelText('عنوان الخطة'), 'رحلة إلى دمشق')
+    await userEvent.type(screen.getByLabelText('تاريخ البداية'), '2027-01-02')
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخطة' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plans/7'))
+    const writes = requests.filter((request) => request.method !== 'GET')
+    expect(writes.map((request) => request.url)).toEqual(['/profile/interests', '/plans'])
+    expect(writes[0].data).toEqual({
+      answers: [
+        { interest_id: 1, answer: true },
+        { interest_id: 2, answer: false },
+      ],
+    })
+  })
+
+  it('leaves the profile alone when no answer changed', async () => {
+    const requests = mockApi([
+      ...lookups,
+      { url: '/profile/interests', body: { data: [{ id: 1, short_name: 'تاريخ', question_text: 'هل تهمك المواقع التاريخية؟', answer: null }] } },
+      { method: 'POST', url: '/plans', status: 201, body: { data: plan } },
+      { url: '/plans/7', body: { data: plan } },
+    ])
+    const { router } = renderRoutes(routes, { path: '/plans/new', auth })
+
+    await screen.findByText('اهتماماتي (اختياري)')
+    await userEvent.type(screen.getByLabelText('عنوان الخطة'), 'رحلة إلى دمشق')
+    await userEvent.type(screen.getByLabelText('تاريخ البداية'), '2027-01-02')
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخطة' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plans/7'))
+    expect(requests.some((request) => request.method === 'PUT')).toBe(false)
+  })
+
   it('sets the start point by tapping the map and sends it', async () => {
     const requests = mockApi([...lookups, { method: 'POST', url: '/plans', status: 201, body: { data: plan } }, { url: '/plans/7', body: { data: plan } }])
     renderRoutes(routes, { path: '/plans/new', auth })

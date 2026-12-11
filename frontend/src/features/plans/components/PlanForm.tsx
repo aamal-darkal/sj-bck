@@ -4,6 +4,8 @@ import { Button, SelectField, Stack, TextField } from '../../../shared/ui'
 import { useTransportModes } from '../../catalog/hooks/useCatalog'
 import { tripTypeLabels } from '../../catalog/types'
 import { PointField } from '../../map/components/PointField'
+import { PlanInterests } from '../../profile/components/PlanInterests'
+import { useInterestDraft } from '../../profile/hooks/useTouristProfile'
 import { usePlanForm } from '../hooks/usePlans'
 import { startPointOf, startPointValues } from '../schemas'
 import type { Plan } from '../types'
@@ -15,7 +17,8 @@ type PlanFormProps = {
 
 export function PlanForm({ plan, onSaved }: PlanFormProps) {
   const transportModes = useTransportModes()
-  const { form, submit, isPending } = usePlanForm(plan, onSaved)
+  const interests = useInterestDraft(!plan)
+  const { form, submit, isPending } = usePlanForm(plan, onSaved, interests.save)
   const { errors } = form.formState
   const [startLatitude, startLongitude] = useWatch({ control: form.control, name: ['start_latitude', 'start_longitude'] })
 
@@ -54,6 +57,7 @@ export function PlanForm({ plan, onSaved }: PlanFormProps) {
             form.setValue('start_longitude', values.start_longitude, { shouldDirty: true })
           }}
         />
+        <PlanInterests draft={interests} />
         <Button type="submit" loading={isPending}>
           {plan ? 'حفظ بيانات الخطة' : 'إنشاء الخطة'}
         </Button>

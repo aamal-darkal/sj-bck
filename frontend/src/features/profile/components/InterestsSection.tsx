@@ -1,13 +1,8 @@
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Alert, Button, QueryState, SelectField, Stack } from '../../../shared/ui'
-import { answersToValues } from '../schemas'
+import { answerOptions, answersToValues } from '../schemas'
 import { useInterestAnswers, useInterestsForm } from '../hooks/useTouristProfile'
 import type { InterestAnswer } from '../types'
-
-const choices = [
-  { value: 'yes', label: 'نعم' },
-  { value: 'no', label: 'لا' },
-]
 
 function InterestsForm({ interests }: { interests: InterestAnswer[] }) {
   const { form, submit, isPending, isSaved } = useInterestsForm(answersToValues(interests))
@@ -22,7 +17,7 @@ function InterestsForm({ interests }: { interests: InterestAnswer[] }) {
             key={interest.id}
             label={interest.question_text}
             hint={interest.short_name}
-            options={choices}
+            options={answerOptions}
             placeholder="بدون إجابة"
             {...form.register(`answers.${interest.id}`)}
           />
