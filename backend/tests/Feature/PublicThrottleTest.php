@@ -15,7 +15,7 @@ class PublicThrottleTest extends TestCase
         $this->freezeTime();
 
         for ($i = 0; $i < 60; $i++) {
-            $this->getJson(route('map.points'))->assertOk();
+            $this->getJson(route('places.index'))->assertOk();
             $this->getJson(route('catalog.governorates.index'))->assertOk();
         }
 
@@ -32,13 +32,25 @@ class PublicThrottleTest extends TestCase
         $public = [
             'catalog.categories.index', 'catalog.interests.index', 'catalog.transport-modes.index',
             'catalog.governorates.index', 'catalog.complaint-reasons.index',
-            'group-trips.index', 'group-trips.show', 'map.points', 'places.index', 'places.show',
+            'group-trips.index', 'group-trips.show', 'places.index', 'places.show',
             'services.index', 'services.show', 'places.ratings.index', 'services.ratings.index',
         ];
 
         foreach ($public as $name) {
             $this->assertContains('throttle:public-reads', Route::getRoutes()->getByName($name)->gatherMiddleware(), $name);
         }
+    }
+
+    public function test_map_points_have_a_higher_limit_of_their_own(): void
+    {
+        $this->freezeTime();
+
+        for ($i = 0; $i < 600; $i++) {
+            $this->getJson(route('map.points'))->assertOk();
+        }
+
+        $this->getJson(route('map.points'))->assertTooManyRequests()->assertJsonPath('reason', 'too_many_attempts');
+        $this->getJson(route('places.index'))->assertOk();
     }
 
     public function test_login_is_limited_per_address_across_different_emails(): void
