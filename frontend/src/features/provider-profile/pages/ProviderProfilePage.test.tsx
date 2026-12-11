@@ -1,9 +1,23 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { MapViewProps } from '../../map/components/MapView'
 import type { FullProfile } from '../types'
 import { ProviderProfilePage } from './ProviderProfilePage'
+
+vi.mock('../../map/components/MapView', () => ({
+  MapView: (props: MapViewProps) => (
+    <div role="region" aria-label={props.label} data-start={JSON.stringify(props.initialView ?? null)}>
+      <button type="button" onClick={() => props.onMapClick?.({ latitude: 33.4, longitude: 36.2 })}>
+        نقر داخل سوريا
+      </button>
+      <button type="button" onClick={() => props.onMapClick?.({ latitude: 30.0444, longitude: 31.2357 })}>
+        نقر خارج سوريا
+      </button>
+    </div>
+  ),
+}))
 
 const routes = [{ path: '/provider/profile', element: <ProviderProfilePage /> }]
 const auth = makeAuth({ user: makeUser({ role: 'provider' }) })
@@ -50,8 +64,8 @@ describe('provider profile page', () => {
     expect(await screen.findByLabelText('فندق تراثي')).toBeChecked()
 
     await userEvent.click(screen.getByLabelText('شقق'))
-    await userEvent.clear(screen.getByLabelText('خط العرض'))
-    await userEvent.clear(screen.getByLabelText('خط الطول'))
+    expect(screen.queryByLabelText('خط العرض')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إزالة الموقع' }))
     await userEvent.click(screen.getByRole('button', { name: 'حفظ البيانات' }))
 
     await waitFor(() =>
@@ -64,6 +78,30 @@ describe('provider profile page', () => {
         interest_ids: [],
       }),
     )
+  })
+
+  it('sets the location by tapping the map, starting at the saved one', async () => {
+    const requests = mockProfile(profile, [{ method: 'PUT', url: '/provider/profile', body: { data: profile } }])
+    renderRoutes(routes, { path: '/provider/profile', auth })
+    await screen.findByLabelText('اسم المنشأة')
+
+    await userEvent.click(screen.getByRole('button', { name: 'تعديل الموقع على الخريطة' }))
+    expect(screen.getByRole('region')).toHaveAttribute('data-start', JSON.stringify({ latitude: 33.5112, longitude: 36.3069, zoom: 13 }))
+    await userEvent.click(screen.getByRole('button', { name: 'نقر داخل سوريا' }))
+    await userEvent.click(screen.getByRole('button', { name: 'تأكيد الموقع' }))
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ البيانات' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
+    expect(requests.find((request) => request.method === 'PUT')?.data).toMatchObject({ latitude: 33.4, longitude: 36.2 })
+  })
+
+  it('offers to set a location when the profile has none', async () => {
+    mockProfile({ ...profile, latitude: null, longitude: null })
+    renderRoutes(routes, { path: '/provider/profile', auth })
+
+    expect(await screen.findByText('لم يُحدد موقع.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تحديد الموقع على الخريطة' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'إزالة الموقع' })).not.toBeInTheDocument()
   })
 
   it('shows why a sub-category cannot be removed', async () => {

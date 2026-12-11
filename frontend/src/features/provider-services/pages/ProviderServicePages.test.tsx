@@ -3,10 +3,24 @@ import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { MapViewProps } from '../../map/components/MapView'
 import type { ServiceTemplate } from '../../templates/types'
 import type { ProviderService } from '../types'
 import { ProviderServicesPage } from './ProviderServicesPage'
 import { EditServicePage, NewServicePage } from './ServiceEditorPages'
+
+vi.mock('../../map/components/MapView', () => ({
+  MapView: (props: MapViewProps) => (
+    <div role="region" aria-label={props.label} data-start={JSON.stringify(props.initialView ?? null)}>
+      <button type="button" onClick={() => props.onMapClick?.({ latitude: 33.4, longitude: 36.2 })}>
+        نقر داخل سوريا
+      </button>
+      <button type="button" onClick={() => props.onMapClick?.({ latitude: 30.0444, longitude: 31.2357 })}>
+        نقر خارج سوريا
+      </button>
+    </div>
+  ),
+}))
 
 const routes: RouteObject[] = [
   { path: '/provider/services', element: <ProviderServicesPage /> },
@@ -123,7 +137,76 @@ describe('service form', () => {
     expect(screen.getByLabelText('السعة *')).toHaveAttribute('type', 'number')
     expect(screen.getByLabelText('يشمل الفطور')).toHaveAttribute('type', 'checkbox')
     expect(screen.getByLabelText('وقت الدخول')).toHaveAttribute('type', 'time')
-    expect(screen.getByLabelText('خط العرض')).toHaveValue('33.5138000')
+    expect(screen.queryByLabelText('خط العرض')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('خط الطول')).not.toBeInTheDocument()
+    expect(screen.getByText('تم تحديد الموقع.')).toBeInTheDocument()
+    expect(screen.getByText('الموقع *')).toBeInTheDocument()
+  })
+
+  it('adjusts the location by tapping the map and sends it', async () => {
+    const requests = mockNew([
+      { method: 'POST', url: '/provider/services', status: 201, body: { data: { ...service, id: 12 } } },
+      { url: '/provider/services/12', body: { data: { ...service, id: 12 } } },
+    ])
+    renderRoutes(routes, { path: '/provider/services/new', auth })
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+    await userEvent.type(screen.getByLabelText('اسم الخدمة *'), 'غرفة')
+    await userEvent.type(screen.getByLabelText('السعر (دولار) *'), '70')
+    await userEvent.selectOptions(screen.getByLabelText('وحدة التسعير *'), 'per_night')
+    await userEvent.selectOptions(screen.getByLabelText('نوع الغرفة *'), 'مفردة')
+    await userEvent.type(screen.getByLabelText('السعة *'), '1')
+
+    await userEvent.click(screen.getByRole('button', { name: 'تعديل الموقع على الخريطة' }))
+    expect(screen.getByRole('region')).toHaveAttribute('data-start', JSON.stringify({ latitude: 33.5138, longitude: 36.2765, zoom: 13 }))
+    expect(screen.queryByRole('button', { name: 'إزالة الموقع' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'نقر داخل سوريا' }))
+    await userEvent.click(screen.getByRole('button', { name: 'تأكيد الموقع' }))
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ latitude: 33.4, longitude: 36.2 })
+  })
+
+  it('lets the location be removed when the template does not require one, and requires it otherwise', async () => {
+    const optionalTemplate = { ...roomTemplate, requires_location: false, fields: [] }
+    const requests = mockApi([
+      { url: '/provider/service-templates', body: { data: [optionalTemplate] } },
+      { url: '/interests', body: { data: interests } },
+      { method: 'POST', url: '/provider/services', status: 201, body: { data: { ...service, id: 12 } } },
+      { url: '/provider/services/12', body: { data: { ...service, id: 12 } } },
+    ])
+    renderRoutes(routes, { path: '/provider/services/new', auth })
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+    await userEvent.type(screen.getByLabelText('اسم الخدمة *'), 'جولة')
+    await userEvent.type(screen.getByLabelText('السعر (دولار) *'), '20')
+    await userEvent.selectOptions(screen.getByLabelText('وحدة التسعير *'), 'per_night')
+
+    expect(screen.getByText('الموقع (اختياري)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إزالة الموقع' }))
+    expect(screen.getByText('لم يُحدد موقع.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ latitude: null, longitude: null })
+  })
+
+  it('asks for a location when the template requires one and none is set', async () => {
+    const requests = mockApi([
+      { url: '/provider/service-templates', body: { data: [roomTemplate] } },
+      { url: '/interests', body: { data: interests } },
+    ])
+    renderRoutes(routes, { path: '/provider/services/new', auth: makeAuth({ user: makeUser({ role: 'provider', provider: { ...auth.user!.provider!, latitude: null, longitude: null } }) }) })
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+    await userEvent.type(screen.getByLabelText('اسم الخدمة *'), 'غرفة')
+    await userEvent.type(screen.getByLabelText('السعر (دولار) *'), '70')
+    await userEvent.selectOptions(screen.getByLabelText('وحدة التسعير *'), 'per_night')
+    await userEvent.selectOptions(screen.getByLabelText('نوع الغرفة *'), 'مفردة')
+    await userEvent.type(screen.getByLabelText('السعة *'), '1')
+
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
+
+    expect(await screen.findByText('الموقع مطلوب لهذه الخدمة.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'POST')).toBe(false)
   })
 
   it('checks required template fields before sending', async () => {
@@ -184,7 +267,7 @@ describe('service form', () => {
 
     expect(await screen.findByLabelText('السعة *')).toHaveValue(2)
     expect(screen.getByLabelText('يشمل الفطور')).toBeChecked()
-    expect(screen.getByLabelText('خط العرض')).toHaveValue('33.5100000')
+    expect(screen.getByText('تم تحديد الموقع.')).toBeInTheDocument()
     expect(await screen.findByLabelText('إطلالات')).toBeChecked()
 
     await userEvent.click(screen.getByRole('button', { name: 'حفظ التعديل' }))

@@ -1,22 +1,25 @@
 import { z } from 'zod'
+import { isInsideSyria, outsideSyriaMessage } from '../../shared/geo/syria'
 import type { DetailsInput } from './api/profileApi'
 import { weeklyDaysSchema } from '../../shared/hours/weeklyHours'
 import { contactTypes, type ContactType, type FullProfile, type ProfileContact } from './types'
-
-const coordinate = z.string().trim().refine((value) => value === '' || /^-?\d{1,3}(\.\d+)?$/.test(value), 'أدخل إحداثية صحيحة.')
 
 export const detailsSchema = z
   .object({
     business_name: z.string().trim().min(1, 'حقل اسم المنشأة مطلوب.').max(255),
     description: z.string().trim().min(1, 'حقل الوصف مطلوب.').max(2000, 'يجب ألا يتجاوز الوصف 2000 حرف.'),
-    latitude: coordinate,
-    longitude: coordinate,
+    latitude: z.string(),
+    longitude: z.string(),
     sub_category_ids: z.array(z.string()),
     interest_ids: z.array(z.string()),
   })
   .refine((values) => (values.latitude === '') === (values.longitude === ''), {
-    message: 'أدخل خط العرض وخط الطول معاً أو اتركهما فارغين.',
-    path: ['longitude'],
+    message: 'حدد الموقع على الخريطة أو أزله.',
+    path: ['latitude'],
+  })
+  .refine((values) => values.latitude === '' || isInsideSyria({ latitude: Number(values.latitude), longitude: Number(values.longitude) }), {
+    message: outsideSyriaMessage,
+    path: ['latitude'],
   })
 
 export type DetailsValues = z.infer<typeof detailsSchema>
