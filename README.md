@@ -34,7 +34,7 @@ php artisan schedule:work
 
 The API runs at http://localhost:8000/api. Run the tests with `php artisan test`.
 
-`php artisan migrate` also flags the tourism office category for group trips and adds an index on the bookings table (status and creation time) for the admin dashboard and booking follow-up, so an existing database needs no extra step.
+`php artisan migrate` also flags the tourism office category for group trips and adds an index on the bookings table (status and creation time) for the admin dashboard and booking follow-up, so an existing database needs no extra step. A database created before complaints about providers also needs only `php artisan migrate`.
 
 The seeders are split in two:
 
@@ -43,9 +43,11 @@ The seeders are split in two:
 | `ReferenceSeeder` | What the platform needs to work: governorates, categories, interests, transport modes, complaint reasons, service templates, public places with their photos, and the main admin | Everywhere |
 | `DemoSeeder` | Demo providers, services, tourists, group trips, bookings, ratings and complaints | Local and testing only; it refuses to run in production |
 
-`php artisan db:seed` runs both in `local` and `testing`, and only the reference data in any other environment. In local development the demo accounts and the admin, `admin@smartjourney.test`, use the password `password`.
+`php artisan db:seed` runs both in `local` and `testing`, and only the reference data in any other environment. In local development the demo accounts and the main admin use the password `password`.
 
-In production, set `ADMIN_PASSWORD` in `.env` before seeding (`php artisan db:seed --force`): the main admin is not created without it. Seeding again never changes the password of an existing admin.
+The main admin's address is `ADMIN_EMAIL` (default `admin@smartjourney.test`). It is used when the account is first created: an existing main admin is kept, so there is never a second one.
+
+In production, set `ADMIN_EMAIL` to a real address and `ADMIN_PASSWORD` in `.env` before seeding (`php artisan db:seed --force`): the main admin is not created without it. Seeding again never changes the password of an existing admin.
 
 A database seeded before demo services had locations can add them with `php artisan db:seed --class=ServiceSeeder`, so those services appear on the map.
 
@@ -104,13 +106,13 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, the result of the email verification link (verified, already verified, or invalid or expired) |
 | Unverified accounts | "Verify your email": the address the link was sent to, resend the link (with the rate-limit message when asked too often), "I verified, continue" (tells the user if the email is still unverified), correct a mistyped email, and logout |
 | Everyone | Group trips: the list of trips of tourism offices (open, full and closed ones, filtered by status, with search) and a trip page with its program, dates, price per person and free seats; the list can also be filtered by date range |
-| Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page with the provider's public contacts, working hours and images; both show the average rating and visitors' ratings by first name |
+| Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page with the details the provider filled in and the provider's public contacts, working hours and images; both show the average rating and visitors' ratings by first name |
 | Everyone | Map: an OpenStreetMap map of public places and provider services in the visible area (up to 300 points, zoom in to see more), with filters by kind, search and interest, governorate, indoor/outdoor and free entry for places, category and bookable for services, a list of the points in view, a details card with a link, and a "my location" button that works inside Syria |
 | Tourist (map) | From the details card: add the place or service to one of the tourist's plans with a day and times, and draw the route to it, starting from a plan's start point, else the plan's first item that has a location, or the tourist's own location (inside Syria). A plan's start point is chosen by tapping the map |
 | Provider and admin (locations) | Business, service and place locations are chosen with a map picker (tap the map, or use "my location"); the admin can also search a place name. A service location is required only for templates that need one |
-| Tourist | Home page with quick links and, until the tourist has saved any answer, a prompt to answer the interest questions; "my profile": a primary phone number and yes/no answers to the interest questions (a question can be left unanswered); "my plans": create a trip plan and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; register for group trips with a number of persons (1 to 10), see the total, change it or cancel until the day before the trip, and follow them in "my group trips"; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint from a service page and follow the admin's reply in "my complaints" |
+| Tourist | Home page with quick links and, until the tourist has saved any answer, a prompt to answer the interest questions; "my profile": a primary phone number and yes/no answers to the interest questions (a question can be left unanswered); "my plans": create a trip plan (the interest questions can be answered or changed in the same form) and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled) and follow them in "my bookings", with their status history and cancellation; register for group trips with a number of persons (1 to 10), see the total, change it or cancel until the day before the trip, and follow them in "my group trips"; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint about a service or its provider from a service page, or about a tourism office from its trip page, and follow the admin's reply in "my complaints" |
 | Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard with the counts of the bookings of their services (total, confirmed and upcoming, last 30 days and per status, each linking to the filtered bookings list) and the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor and a "bookable" badge on the services list; for tourism offices, "group trips": publish, edit, close or reopen registration, cancel (with a reason) or delete a trip, see its registrants with their phone and email, and book services of other providers for the trip (one form and one list, with cancellation); "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
-| Admin | A dashboard as the landing page after login: current totals of accounts, provider requests, services, open complaints, hidden rating comments and group trips, and the bookings of the last 7, 30 or 90 days (the range changes only the recent booking figures, and the page says so); "booking follow-up": late, rejected and failed bookings with their age and last error, filterable by reason and provider (read-only); users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types, sub-categories and a mark for categories that publish group trips, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
+| Admin | A dashboard as the landing page after login: current totals of accounts, provider requests, services, open complaints, hidden rating comments and group trips, and the bookings of the last 7, 30 or 90 days (the range changes only the recent booking figures, and the page says so); "booking follow-up": late, rejected and failed bookings with their age and last error, filterable by reason and provider (read-only); users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types, sub-categories and a mark for categories that publish group trips, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints about services or providers (each marked with its type), filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
 | Signed-in users | Notifications, with an unread count in the header |
 
 Pages are protected by role: guests are sent to the login page, signed-in users whose email is not verified are sent to "verify your email" (public pages show them a banner linking to it, without the account menu, notifications, own rating or complaint form), and providers whose account is not yet approved only reach their review status page.
@@ -166,7 +168,7 @@ Admin-only endpoints under `/api/admin`:
 
 ### Catalog
 
-Public endpoints (no login needed). All public reads (catalog, places, services, ratings, group trips and map points) share a limit of 120 requests a minute per IP address.
+Public endpoints (no login needed). Public reads (catalog, places, services, ratings and group trips) share a limit of 120 requests a minute per IP address; map points have their own limit of 600.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -244,7 +246,7 @@ Endpoints for tourists; each tourist reaches only their own plans.
 
 #### Road distances (OSRM)
 
-Road distances come from an [OSRM](https://project-osrm.org) server set by `OSRM_URL` in `backend/.env`. Results are cached in the `distance_cache` table (places and services) and the application cache (other points). If the server cannot be reached, the distance is estimated from the straight line (× 1.3, 50 km/h), marked as approximate, and retried later.
+Road distances come from an [OSRM](https://project-osrm.org) server set by `OSRM_URL` in `backend/.env`. Results are cached in the `distance_cache` table (places and services) and the application cache (other points). If the server cannot be reached, the distance is estimated from the straight line (× 1.3, 50 km/h), marked as approximate, and asked from the server again after a minute.
 
 The default, `https://router.project-osrm.org`, is the public demo server: fine for development and demos, but rate-limited and without guarantees. For production, run your own server with a Syria map extract (requires Docker, about 1 GB of disk):
 
@@ -264,7 +266,7 @@ Then set `OSRM_URL=http://localhost:5000`. Re-run the first three commands after
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | /api/services | Visible services of approved providers; filters `category_id`, `sub_category_id`, `search`, and `near=lat,lng` with `radius_km` |
-| GET | /api/services/{service} | A service with its template values and the provider's public details: business name, main image, public contacts, working hours and images |
+| GET | /api/services/{service} | A service with its template values (`details` lists the filled ones with their labels) and the provider's public details: business name, main image, public contacts, working hours and images |
 
 Services and places include `avg_rating` and `ratings_count`; `avg_rating` is `null` until the first rating.
 
@@ -457,17 +459,17 @@ Any tourist can rate an active place or a visible service of an approved provide
 
 ### Complaints
 
-Tourists complain about a service to the platform admin; providers do not see complaints.
+Tourists complain about a service, or about a provider as a whole, to the platform admin; providers do not see complaints.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | /api/complaints | The tourist's complaints with the admin's note |
-| POST | /api/complaints | File a complaint: `service_id`, `reason_id`, `text` (up to 255 characters); 5 an hour |
+| POST | /api/complaints | File a complaint: `service_id` or `provider_id`, `reason_id`, `text` (up to 255 characters); 5 an hour |
 | GET | /api/admin/complaints | All complaints (`status` and `provider_id` filters) |
 | GET | /api/admin/complaints/{complaint} | A complaint with the tourist, the service and the provider's account |
 | PATCH | /api/admin/complaints/{complaint} | Resolve or reject an open complaint (`status`, `admin_note` up to 1000 characters, required to reject) |
 
-- The service must be publicly visible; the provider is taken from it. Complaints stay listed if the service is hidden later.
+- With `service_id`, the service must be publicly visible and the provider is taken from it; with only `provider_id`, the provider must be approved and active. Every complaint carries its `type` (`service` or `provider`). Complaints stay listed if the service is hidden later.
 - Statuses: `open` → `resolved` or `rejected`, once. A complaint already closed (also by another admin at the same time) answers 409.
 - The admin's note is shown to the tourist. Any action against the provider goes through user and provider management.
 
