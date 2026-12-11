@@ -23,6 +23,13 @@ export type PublicProvider = {
   images: { id: number; url: string }[]
 }
 
+/** A template field the provider filled in. */
+export type ServiceField = {
+  label: string
+  type: 'text' | 'number' | 'boolean' | 'date' | 'time' | 'select' | 'url'
+  value: string | number | boolean
+}
+
 /** A publicly visible service as tourists see it. */
 export type ServiceDetail = {
   id: number
@@ -35,6 +42,7 @@ export type ServiceDetail = {
   avg_rating: string | null
   ratings_count: number
   bookable?: boolean
-  /** Sent with a single service only. */
+  /** Sent with a single service only, like `details`. */
   provider?: PublicProvider
+  details?: ServiceField[]
 }
