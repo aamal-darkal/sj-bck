@@ -2,7 +2,10 @@ import { useWatch } from 'react-hook-form'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { WeeklyHoursFields } from '../../../shared/hours/WeeklyHoursFields'
 import { Alert, Button, CheckboxField, SelectField, Stack, TextAreaField, TextField } from '../../../shared/ui'
+import { pointFromStrings, pointToStrings } from '../../../shared/geo/syria'
 import { useInterests } from '../../catalog/hooks/useCatalog'
+import { geocodeApi } from '../../map/api/geocodeApi'
+import { PointField } from '../../map/components/PointField'
 import { useGovernorates } from '../../places/hooks/usePlaces'
 import type { Place } from '../../places/types'
 import { usePlaceForm } from '../hooks/useAdminPlaces'
@@ -18,6 +21,7 @@ export function PlaceForm({ place, onSaved }: PlaceFormProps) {
   const { form, submit, isPending } = usePlaceForm(place, onSaved)
   const { errors } = form.formState
   const isAlwaysOpen = useWatch({ control: form.control, name: 'is_always_open' })
+  const [latitude, longitude] = useWatch({ control: form.control, name: ['latitude', 'longitude'] })
 
   return (
     <form onSubmit={submit} noValidate>
@@ -35,10 +39,18 @@ export function PlaceForm({ place, onSaved }: PlaceFormProps) {
           />
         </Stack>
         <TextAreaField label="الوصف" error={errors.description?.message} {...form.register('description')} />
-        <Stack direction="row" gap={3} align="start">
-          <TextField label="خط العرض" dir="ltr" inputMode="decimal" error={errors.latitude?.message} {...form.register('latitude')} />
-          <TextField label="خط الطول" dir="ltr" inputMode="decimal" error={errors.longitude?.message} {...form.register('longitude')} />
-        </Stack>
+        <PointField
+          label="موقع المكان"
+          required
+          search={geocodeApi.search}
+          value={pointFromStrings(latitude, longitude)}
+          error={errors.latitude?.message ?? errors.longitude?.message}
+          onChange={(point) => {
+            const values = pointToStrings(point)
+            form.setValue('latitude', values.latitude, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+            form.setValue('longitude', values.longitude, { shouldDirty: true })
+          }}
+        />
         <Stack direction="row" gap={3} align="start">
           <TextField label="سعر الدخول (دولار)" hint="اتركه فارغاً أو 0 للدخول المجاني." inputMode="decimal" error={errors.entry_price?.message} {...form.register('entry_price')} />
           <TextField label="مدة الزيارة (دقائق)" inputMode="numeric" error={errors.estimated_duration_minutes?.message} {...form.register('estimated_duration_minutes')} />
