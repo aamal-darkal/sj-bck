@@ -17,6 +17,7 @@ const meta = { current_page: 1, last_page: 1, per_page: 20, total: 1 }
 
 const complaint: AdminComplaint = {
   id: 4,
+  type: 'service',
   user: { id: 5, name: 'سارة أحمد', email: 'sara@example.com' },
   service: { id: 9, name: 'غرفة مزدوجة', is_visible: true },
   provider: { id: 2, user_id: 7, email: 'hotel@example.com', name: 'فندق الياسمين', account_status: 'approved' },
@@ -41,6 +42,26 @@ describe('admin complaints', () => {
     await userEvent.selectOptions(screen.getByLabelText('الحالة'), 'مرفوضة')
 
     await waitFor(() => expect(requests.some((request) => (request.params as { status?: string }).status === 'rejected')).toBe(true))
+  })
+
+  it('shows which type each complaint is', async () => {
+    const aboutProvider: AdminComplaint = { ...complaint, id: 5, type: 'provider', service: null }
+    mockApi([{ url: '/admin/complaints', body: { data: [complaint, aboutProvider], meta } }])
+    renderRoutes(routes, { path: '/admin/complaints', auth })
+
+    const serviceRow = (await screen.findByRole('link', { name: 'غرفة مزدوجة' })).closest('tr')!
+    expect(within(serviceRow).getByText('خدمة')).toBeInTheDocument()
+    const providerRow = screen.getByRole('link', { name: 'فندق الياسمين' }).closest('tr')!
+    expect(within(providerRow).getByText('مزوّد')).toBeInTheDocument()
+  })
+
+  it('shows a complaint about a provider without a service', async () => {
+    mockApi([{ url: '/admin/complaints/4', body: { data: { ...complaint, type: 'provider', service: null } } }])
+    renderRoutes(routes, { path: '/admin/complaints/4', auth })
+
+    expect(await screen.findByText('نوع الشكوى: على مزوّد')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'شكوى عن فندق الياسمين' })).toBeInTheDocument()
+    expect(screen.queryByText(/^الخدمة:/)).not.toBeInTheDocument()
   })
 
   it('filters by provider from a link and can clear it', async () => {
