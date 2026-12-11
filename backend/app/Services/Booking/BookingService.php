@@ -40,7 +40,7 @@ class BookingService
     }
 
     /**
-     * @param  array{start_date: CarbonInterface, end_date: CarbonInterface, persons: int, plan_item_id: ?int, group_trip_id?: ?int}  $details
+     * @param  array{start_date: CarbonInterface, end_date: CarbonInterface, persons: int, plan_item_id: ?int, plan_id?: ?int, group_trip_id?: ?int}  $details
      */
     public function create(User $tourist, Service $service, array $details): Booking
     {
@@ -49,6 +49,7 @@ class BookingService
                 'user_id' => $tourist->id,
                 'service_id' => $service->id,
                 'plan_item_id' => $details['plan_item_id'],
+                'plan_id' => $details['plan_id'] ?? null,
                 'group_trip_id' => $details['group_trip_id'] ?? null,
                 'start_date' => $details['start_date'],
                 'end_date' => $details['end_date'],

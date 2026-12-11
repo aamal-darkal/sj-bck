@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 #[Fillable([
     'user_id', 'title', 'trip_type', 'start_date', 'duration_days', 'travellers', 'budget',
@@ -72,13 +71,13 @@ class Plan extends Model
     }
 
     /**
-     * Bookings made for the plan's items.
+     * Bookings made for the plan: its items' services and its chosen entity.
      *
-     * @return HasManyThrough<Booking, PlanItem, $this>
+     * @return HasMany<Booking, $this>
      */
-    public function bookings(): HasManyThrough
+    public function bookings(): HasMany
     {
-        return $this->hasManyThrough(Booking::class, PlanItem::class);
+        return $this->hasMany(Booking::class);
     }
 
     public function allowsAnchor(): bool

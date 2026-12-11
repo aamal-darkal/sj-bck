@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Bookings;
 
 use App\Models\Booking;
+use App\Models\Plan;
 use App\Models\PlanItem;
 use App\Models\Service;
 use Closure;
@@ -37,6 +38,7 @@ class StoreBookingRequest extends FormRequest
             'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'persons' => ['required', 'integer', 'min:1', 'max:50'],
             'plan_item_id' => ['nullable', 'integer'],
+            'plan_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -47,7 +49,17 @@ class StoreBookingRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($validator->errors()->isNotEmpty() || ! $this->filled('plan_item_id')) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if ($this->filled('plan_id') && ! $this->filled('plan_item_id')) {
+                    $this->validateChosenEntityBooking($validator);
+
+                    return;
+                }
+
+                if (! $this->filled('plan_item_id')) {
                     return;
                 }
 
@@ -67,7 +79,7 @@ class StoreBookingRequest extends FormRequest
 
                 $plan = $item->plan;
 
-                if ($plan->allowsAnchor() && $plan->anchor_service_id && $plan->anchor_service_id !== $item->service_id && ! $this->anchorIsConfirmed($plan->anchor_service_id)) {
+                if ($plan->allowsAnchor() && $plan->anchor_service_id && $plan->anchor_service_id !== $item->service_id && ! $this->anchorIsConfirmed($plan, $plan->anchor_service_id)) {
                     $validator->errors()->add('service_id', "احجز الخدمة الأساسية «{$plan->anchorService->name}» وانتظر تأكيدها قبل حجز بقية خدمات الخطة.");
                 }
             },
@@ -85,6 +97,7 @@ class StoreBookingRequest extends FormRequest
             'end_date' => 'تاريخ النهاية',
             'persons' => 'عدد الأشخاص',
             'plan_item_id' => 'عنصر الخطة',
+            'plan_id' => 'الخطة',
         ];
     }
 
@@ -94,7 +107,7 @@ class StoreBookingRequest extends FormRequest
     }
 
     /**
-     * @return array{start_date: Carbon, end_date: Carbon, persons: int, plan_item_id: ?int}
+     * @return array{start_date: Carbon, end_date: Carbon, persons: int, plan_item_id: ?int, plan_id: ?int}
      */
     public function details(): array
     {
@@ -103,7 +116,26 @@ class StoreBookingRequest extends FormRequest
             'end_date' => Carbon::parse($this->validated('end_date')),
             'persons' => (int) $this->validated('persons'),
             'plan_item_id' => $this->filled('plan_item_id') ? $this->integer('plan_item_id') : null,
+            'plan_id' => $this->filled('plan_item_id') ? $this->planItem()?->plan_id : ($this->filled('plan_id') ? $this->integer('plan_id') : null),
         ];
+    }
+
+    /**
+     * A plan's chosen entity is booked on its own, without a plan item.
+     */
+    private function validateChosenEntityBooking(Validator $validator): void
+    {
+        $plan = Plan::query()->find($this->integer('plan_id'));
+
+        if (! $plan || $plan->user_id !== $this->user()->id || $plan->anchor_service_id !== $this->integer('service_id')) {
+            $validator->errors()->add('plan_id', 'هذه الخدمة ليست الخدمة الأساسية لهذه الخطة.');
+
+            return;
+        }
+
+        if ($plan->bookings()->where('service_id', $plan->anchor_service_id)->whereIn('status', Booking::ACTIVE)->exists()) {
+            $validator->errors()->add('plan_id', 'لهذه الخدمة حجز قائم في الخطة.');
+        }
     }
 
     private function planItem(): ?PlanItem
@@ -111,12 +143,17 @@ class StoreBookingRequest extends FormRequest
         return PlanItem::query()->with('plan.anchorService')->find($this->integer('plan_item_id'));
     }
 
-    private function anchorIsConfirmed(int $anchorServiceId): bool
+    /**
+     * Only a confirmed booking of this plan counts. Older chosen-entity bookings were never linked to a plan
+     * (no plan, no plan item); they still count for the tourist's plans.
+     */
+    private function anchorIsConfirmed(Plan $plan, int $anchorServiceId): bool
     {
         return Booking::query()
             ->whereBelongsTo($this->user())
             ->where('service_id', $anchorServiceId)
             ->where('status', 'confirmed')
+            ->where(fn ($query) => $query->where('plan_id', $plan->id)->orWhere(fn ($query) => $query->whereNull('plan_id')->whereNull('plan_item_id')))
             ->exists();
     }
 }

@@ -29,7 +29,7 @@ class BookingResource extends JsonResource
             ]),
             'plan_item_id' => $this->plan_item_id,
             'group_trip_id' => $this->group_trip_id,
-            'plan_id' => $this->whenLoaded('planItem', fn () => $this->planItem?->plan_id),
+            'plan_id' => $this->plan_id,
             'start_date' => $this->start_date->toDateString(),
             'end_date' => $this->end_date->toDateString(),
             'persons' => $this->persons,

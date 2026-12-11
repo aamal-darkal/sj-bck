@@ -254,8 +254,8 @@ class BookingRequestsTest extends TestCase
         $service = $this->bookableService();
         $plan = Plan::factory()->for($this->tourist)->create();
         $item = PlanItem::factory()->for($plan)->create(['item_type' => 'service', 'place_id' => null, 'service_id' => $service->id]);
-        $this->booking('cancelled', ['service' => $service, 'plan_item_id' => $item->id]);
-        $active = $this->booking('pending', ['service' => $service, 'plan_item_id' => $item->id]);
+        $this->booking('cancelled', ['service' => $service, 'plan_item_id' => $item->id, 'plan_id' => $plan->id]);
+        $active = $this->booking('pending', ['service' => $service, 'plan_item_id' => $item->id, 'plan_id' => $plan->id]);
 
         $this->actingAs($this->tourist)->deleteJson(route('plans.destroy', $plan))
             ->assertConflict()

@@ -7,6 +7,7 @@ use App\Http\Requests\Plans\AnchorRequest;
 use App\Http\Requests\Plans\AnchorServicesRequest;
 use App\Http\Resources\PlanResource;
 use App\Http\Resources\ServiceResource;
+use App\Models\Booking;
 use App\Models\Plan;
 use App\Models\Service;
 use App\Services\PlanCommitments;
@@ -42,6 +43,8 @@ class PlanAnchorController extends Controller
 
     public function update(AnchorRequest $request, Plan $plan, PlanCommitments $commitments): PlanResource
     {
+        $this->ensureAnchorNotBooked($plan, (int) $request->validated('service_id'));
+
         $plan->update(['anchor_service_id' => $request->validated('service_id')]);
         $commitments->sync($plan);
 
@@ -51,10 +54,25 @@ class PlanAnchorController extends Controller
     public function destroy(Plan $plan, PlanCommitments $commitments): PlanResource
     {
         Gate::authorize('manage', $plan);
+        $this->ensureAnchorNotBooked($plan);
 
         $plan->update(['anchor_service_id' => null]);
         $commitments->sync($plan);
 
         return PlanController::detailed($plan);
+    }
+
+    /**
+     * The chosen entity cannot change or go while its booking in this plan is active.
+     */
+    private function ensureAnchorNotBooked(Plan $plan, ?int $newServiceId = null): void
+    {
+        abort_if(
+            $plan->anchor_service_id !== null
+                && $plan->anchor_service_id !== $newServiceId
+                && $plan->bookings()->where('service_id', $plan->anchor_service_id)->whereIn('status', Booking::ACTIVE)->exists(),
+            409,
+            'للخدمة الأساسية حجز قائم؛ ألغِ الحجز أولاً لتغييرها أو إزالتها.',
+        );
     }
 }
