@@ -33,6 +33,8 @@ function FiltersForm({ filters, onApply }: { filters: GroupTripFilters; onApply:
           value={draft.status}
           onChange={(event) => setDraft({ ...draft, status: event.target.value as GroupTripFilters['status'] })}
         />
+        <TextField label="من تاريخ" type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
+        <TextField label="إلى تاريخ" type="date" min={draft.from || undefined} value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
         <Button type="submit">تطبيق</Button>
       </Stack>
     </form>

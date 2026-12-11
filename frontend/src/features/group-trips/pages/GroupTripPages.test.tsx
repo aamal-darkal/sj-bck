@@ -72,6 +72,21 @@ describe('group trips list', () => {
   })
 })
 
+describe('group trips date filter', () => {
+  it('sends the chosen dates, and none while they are empty', async () => {
+    const requests = mockApi([{ url: '/group-trips', body: { data: [trip], meta } }])
+    renderRoutes(routes, { path: '/group-trips' })
+    await screen.findByRole('link', { name: 'رحلة تدمر' })
+    expect(requests[0].params).toEqual({ page: 1 })
+
+    await userEvent.type(screen.getByLabelText('من تاريخ'), '2027-02-01')
+    await userEvent.type(screen.getByLabelText('إلى تاريخ'), '2027-02-28')
+    await userEvent.click(screen.getByRole('button', { name: 'تطبيق' }))
+
+    await waitFor(() => expect(requests.at(-1)?.params).toEqual({ page: 1, from: '2027-02-01', to: '2027-02-28' }))
+  })
+})
+
 describe('group trip page', () => {
   it('lets a tourist register with a number of persons', async () => {
     const requests = mockApi([
