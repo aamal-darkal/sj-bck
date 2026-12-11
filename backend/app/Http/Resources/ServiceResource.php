@@ -23,6 +23,10 @@ class ServiceResource extends JsonResource
             'template_name' => $this->whenLoaded('template', fn () => $this->template->name),
             'category_id' => $this->whenLoaded('template', fn () => $this->template->category_id),
             'provider_name' => $this->whenLoaded('provider', fn () => $this->provider->business_name),
+            'provider' => $this->when(
+                $this->relationLoaded('provider') && $this->provider->relationLoaded('contacts'),
+                fn () => PublicProviderResource::make($this->provider),
+            ),
             'distance_km' => $this->whenHas('distance_sq', fn () => round(sqrt((float) $this->distance_sq), 1)),
             'name' => $this->name,
             'price' => $this->price,

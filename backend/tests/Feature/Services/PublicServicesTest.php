@@ -79,4 +79,41 @@ class PublicServicesTest extends TestCase
         $service->update(['is_visible' => false]);
         $this->getJson(route('services.show', $service))->assertNotFound();
     }
+
+    public function test_service_details_show_only_the_public_data_of_the_provider(): void
+    {
+        $provider = ProviderProfile::factory()->create(['business_name' => 'فندق الياسمين', 'main_image' => 'providers/1/main.jpg']);
+        $provider->user->update(['name' => 'صاحب الحساب', 'email' => 'owner-secret@example.com']);
+        $provider->user->contacts()->createMany([
+            ['type' => 'website', 'value' => 'https://example.com/yasmin', 'is_public' => true],
+            ['type' => 'phone', 'value' => '+963111111111', 'is_primary' => true, 'is_public' => true],
+            ['type' => 'phone', 'value' => '+963999999999', 'is_public' => false],
+        ]);
+        $provider->workingHours()->create(['day_of_week' => 0, 'opens_at' => '09:00', 'closes_at' => '17:00']);
+        $provider->images()->create(['path' => 'providers/1/lobby.jpg', 'sort_order' => 0]);
+        $provider->integration()->create([
+            'base_url' => 'https://booking.internal.example.com', 'status_path' => '/s/{reference}',
+            'status_method' => 'GET', 'auth_token' => 'secret-integration-token',
+        ]);
+        $service = $this->service(provider: $provider);
+
+        $response = $this->getJson(route('services.show', $service))
+            ->assertOk()
+            ->assertJsonPath('data.provider.business_name', 'فندق الياسمين')
+            ->assertJsonPath('data.provider.contacts', [
+                ['type' => 'phone', 'value' => '+963111111111'],
+                ['type' => 'website', 'value' => 'https://example.com/yasmin'],
+            ])
+            ->assertJsonPath('data.provider.working_hours.0.opens_at', '09:00')
+            ->assertJsonCount(1, 'data.provider.images');
+
+        $this->assertSame(
+            ['business_name', 'main_image_url', 'contacts', 'working_hours', 'images'],
+            array_keys($response->json('data.provider')),
+        );
+
+        foreach (['owner-secret@example.com', 'صاحب الحساب', '+963999999999', 'booking.internal', 'secret-integration-token', $provider->integration->getRawOriginal('auth_token'), 'auth_token', 'base_url'] as $private) {
+            $this->assertStringNotContainsString($private, json_encode($response->json(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $private);
+        }
+    }
 }
