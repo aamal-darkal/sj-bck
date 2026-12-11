@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isInsideSyria, roundPoint } from './syria'
+import { isInsideSyria, pointFromStrings, pointToStrings, roundPoint } from './syria'
 
 describe('syria bounds', () => {
   it('accepts points inside and on the edge', () => {
@@ -10,6 +10,13 @@ describe('syria bounds', () => {
   it('refuses points outside', () => {
     expect(isInsideSyria({ latitude: 30.0444, longitude: 31.2357 })).toBe(false)
     expect(isInsideSyria({ latitude: 33.5, longitude: 43 })).toBe(false)
+  })
+
+  it('converts a point to and from form strings', () => {
+    expect(pointFromStrings('33.51139', '36.30667')).toEqual({ latitude: 33.51139, longitude: 36.30667 })
+    expect(pointFromStrings('', '36.3')).toBeNull()
+    expect(pointToStrings({ latitude: 33.51139, longitude: 36.30667 })).toEqual({ latitude: '33.51139', longitude: '36.30667' })
+    expect(pointToStrings(null)).toEqual({ latitude: '', longitude: '' })
   })
 
   it('rounds to five decimals', () => {
