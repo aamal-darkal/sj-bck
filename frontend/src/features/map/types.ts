@@ -32,3 +32,17 @@ export type MapFilters = {
 }
 
 export const pointKey = (point: Pick<MapPoint, 'type' | 'id'>) => `${point.type}:${point.id}`
+
+export type PlaceSearchResult = {
+  display_name: string
+  latitude: number
+  longitude: number
+}
+
+export type PlaceSearch = {
+  results: PlaceSearchResult[]
+  status: 'ok' | 'busy' | 'unavailable'
+}
+
+/** A function that looks a place up by name; passing one to the picker turns the name search on. */
+export type PlaceSearcher = (query: string) => Promise<PlaceSearch>
