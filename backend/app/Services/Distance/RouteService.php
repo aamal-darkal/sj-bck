@@ -33,13 +33,13 @@ class RouteService
             $response = Http::timeout((int) config('services.osrm.timeout'))
                 ->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'steps' => 'false']);
         } catch (ConnectionException) {
-            Cache::put(DistanceService::UNAVAILABLE_KEY, true, DistanceService::UNAVAILABLE_SECONDS);
+            Cache::put(DistanceService::UNAVAILABLE_KEY, true, DistanceService::FALLBACK_SECONDS);
 
             return null;
         }
 
         if ($response->serverError() || $response->status() === 429) {
-            Cache::put(DistanceService::UNAVAILABLE_KEY, true, DistanceService::UNAVAILABLE_SECONDS);
+            Cache::put(DistanceService::UNAVAILABLE_KEY, true, DistanceService::FALLBACK_SECONDS);
 
             return null;
         }

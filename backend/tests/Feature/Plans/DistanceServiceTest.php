@@ -112,8 +112,9 @@ class DistanceServiceTest extends TestCase
         $this->assertFalse(Cache::has('osrm:unavailable'));
     }
 
-    public function test_estimates_are_retried_with_osrm_after_a_day(): void
+    public function test_estimates_are_retried_with_osrm_after_a_minute(): void
     {
+        $this->freezeTime();
         $osrmIsUp = false;
         Http::fake(function () use (&$osrmIsUp) {
             if (! $osrmIsUp) {
@@ -127,7 +128,7 @@ class DistanceServiceTest extends TestCase
         $osrmIsUp = true;
         $this->assertTrue($this->service()->between(Stop::place($this->umayyad), Stop::place($this->qasioun))->isApproximate(), 'still fresh');
 
-        $this->travel(2)->days();
+        $this->travel(61)->seconds();
         $leg = $this->service()->between(Stop::place($this->umayyad), Stop::place($this->qasioun));
 
         $this->assertSame(6.8, $leg->distanceKm);

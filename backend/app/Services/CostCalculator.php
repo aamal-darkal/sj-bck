@@ -176,7 +176,7 @@ class CostCalculator
             ->flatMap(fn (array $day): array => $day['legs'])
             ->contains('approximate', true);
 
-        return $hasApproximateLegs && $plan->cost_calculated_at->lte(now()->subHours(DistanceService::APPROXIMATE_RETRY_HOURS));
+        return $hasApproximateLegs && $plan->cost_calculated_at->lte(now()->subSeconds(DistanceService::FALLBACK_SECONDS));
     }
 
     /**
