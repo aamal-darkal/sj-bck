@@ -80,6 +80,27 @@ class PublicServicesTest extends TestCase
         $this->getJson(route('services.show', $service))->assertNotFound();
     }
 
+    public function test_service_details_list_the_filled_template_fields_with_labels(): void
+    {
+        $service = $this->service();
+        $fields = $service->template->fields()->createMany([
+            ['field_key' => 'view', 'label' => 'الإطلالة', 'data_type' => 'text', 'sort_order' => 2],
+            ['field_key' => 'beds', 'label' => 'عدد الأسرّة', 'data_type' => 'number', 'sort_order' => 1],
+            ['field_key' => 'parking', 'label' => 'موقف', 'data_type' => 'boolean', 'sort_order' => 3],
+        ]);
+        $service->fieldValues()->createMany([
+            ['field_id' => $fields[0]->id, 'value' => 'على الحديقة'],
+            ['field_id' => $fields[1]->id, 'value' => '2'],
+        ]);
+
+        $this->getJson(route('services.show', $service))
+            ->assertOk()
+            ->assertJsonPath('data.details', [
+                ['label' => 'عدد الأسرّة', 'type' => 'number', 'value' => 2],
+                ['label' => 'الإطلالة', 'type' => 'text', 'value' => 'على الحديقة'],
+            ]);
+    }
+
     public function test_service_details_show_only_the_public_data_of_the_provider(): void
     {
         $provider = ProviderProfile::factory()->create(['business_name' => 'فندق الياسمين', 'main_image' => 'providers/1/main.jpg']);
