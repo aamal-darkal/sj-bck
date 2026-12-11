@@ -36,12 +36,19 @@ class ServiceController extends Controller
     }
 
     /**
-     * A publicly visible service with its template field values.
+     * A publicly visible service with its template field values and its provider's public details.
      */
     public function show(Service $service): ServiceResource
     {
         abort_unless($service->isPubliclyVisible(), 404);
 
-        return ServiceResource::make($service->load(['template.fields', 'provider.integration', 'bookingConfig', 'fieldValues', 'interests']));
+        $service->load([
+            'template.fields', 'provider.integration', 'bookingConfig', 'fieldValues', 'interests',
+            'provider.contacts' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('id'),
+            'provider.workingHours' => fn ($query) => $query->orderBy('day_of_week')->orderBy('opens_at'),
+            'provider.images',
+        ]);
+
+        return ServiceResource::make($service);
     }
 }
