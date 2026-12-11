@@ -1,8 +1,11 @@
+import { useWatch } from 'react-hook-form'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Button, SelectField, Stack, TextField } from '../../../shared/ui'
 import { useTransportModes } from '../../catalog/hooks/useCatalog'
 import { tripTypeLabels } from '../../catalog/types'
+import { PointField } from '../../map/components/PointField'
 import { usePlanForm } from '../hooks/usePlans'
+import { startPointOf, startPointValues } from '../schemas'
 import type { Plan } from '../types'
 
 type PlanFormProps = {
@@ -14,6 +17,7 @@ export function PlanForm({ plan, onSaved }: PlanFormProps) {
   const transportModes = useTransportModes()
   const { form, submit, isPending } = usePlanForm(plan, onSaved)
   const { errors } = form.formState
+  const [startLatitude, startLongitude] = useWatch({ control: form.control, name: ['start_latitude', 'start_longitude'] })
 
   return (
     <form onSubmit={submit} noValidate>
@@ -40,13 +44,16 @@ export function PlanForm({ plan, onSaved }: PlanFormProps) {
             {...form.register('transport_mode_id')}
           />
         </Stack>
-        <fieldset>
-          <legend>نقطة البداية (اختياري)</legend>
-          <Stack direction="row" gap={3} align="start">
-            <TextField label="خط العرض" dir="ltr" inputMode="decimal" error={errors.start_latitude?.message} {...form.register('start_latitude')} />
-            <TextField label="خط الطول" dir="ltr" inputMode="decimal" error={errors.start_longitude?.message} {...form.register('start_longitude')} />
-          </Stack>
-        </fieldset>
+        <PointField
+          label="نقطة البداية (اختياري)"
+          value={startPointOf({ start_latitude: startLatitude, start_longitude: startLongitude })}
+          error={errors.start_latitude?.message ?? errors.start_longitude?.message}
+          onChange={(point) => {
+            const values = startPointValues(point)
+            form.setValue('start_latitude', values.start_latitude, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+            form.setValue('start_longitude', values.start_longitude, { shouldDirty: true })
+          }}
+        />
         <Button type="submit" loading={isPending}>
           {plan ? 'حفظ بيانات الخطة' : 'إنشاء الخطة'}
         </Button>
