@@ -8,20 +8,19 @@ use RuntimeException;
 
 class AdminSeeder extends Seeder
 {
-    public const EMAIL = 'admin@smartjourney.test';
-
     /**
-     * Add the main admin account when it is missing, and make sure it is verified and flagged as the main admin.
-     * An existing password is never changed.
+     * Add the main admin (ADMIN_EMAIL) when there is none, and make sure it is verified.
+     * An existing main admin is kept even if ADMIN_EMAIL changed, and its password is never changed.
      */
     public function run(): void
     {
-        $admin = User::where('email', self::EMAIL)->first();
+        $email = trim(config('auth.main_admin.email'));
+        $admin = User::where('is_main_admin', true)->first() ?? User::where('email', $email)->first();
 
         if (! $admin) {
             (new User)->forceFill([
                 'name' => 'مدير النظام',
-                'email' => self::EMAIL,
+                'email' => $email,
                 'password' => $this->password(),
                 'email_verified_at' => now(),
                 'role' => 'admin',
@@ -31,12 +30,20 @@ class AdminSeeder extends Seeder
             return;
         }
 
+        if ($admin->role !== 'admin') {
+            $this->command?->warn("No main admin: {$email} belongs to a {$admin->role} account. Set another ADMIN_EMAIL.");
+
+            return;
+        }
+
         if (! $admin->hasVerifiedEmail()) {
             $admin->markEmailAsVerified();
         }
 
-        if ($admin->role === 'admin' && ! $admin->is_main_admin) {
+        if (! $admin->is_main_admin) {
             $admin->forceFill(['is_main_admin' => true])->save();
+        } elseif (strcasecmp($admin->email, $email) !== 0) {
+            $this->command?->warn("The main admin stays {$admin->email}; ADMIN_EMAIL only names it when it is first created.");
         }
     }
 

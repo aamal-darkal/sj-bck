@@ -27,7 +27,7 @@ class ComplaintSeeder extends Seeder
         $texts = require database_path('seeders/data/demo_texts.php');
         $reasons = require database_path('seeders/data/complaint_reasons.php');
         $reasonIds = ComplaintReason::pluck('id', 'label');
-        $admin = User::where('email', AdminSeeder::EMAIL)->sole();
+        $admin = User::where('is_main_admin', true)->sole();
         $providers = array_values(array_filter(
             ProviderSeeder::profiles(),
             fn (ProviderProfile $provider): bool => $provider->account_status === 'approved',

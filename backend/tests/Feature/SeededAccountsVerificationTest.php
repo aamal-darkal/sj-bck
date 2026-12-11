@@ -24,7 +24,7 @@ class SeededAccountsVerificationTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->actingAs(User::where('email', AdminSeeder::EMAIL)->sole())
+        $this->actingAs(User::where('email', config('auth.main_admin.email'))->sole())
             ->getJson(route('admin.users.index'))->assertOk();
         $this->actingAs(User::where('email', 'tourist@smartjourney.test')->sole())
             ->getJson(route('plans.index'))->assertOk();
@@ -34,18 +34,18 @@ class SeededAccountsVerificationTest extends TestCase
 
     public function test_reseeding_verifies_an_existing_unverified_main_admin(): void
     {
-        $admin = User::factory()->admin()->unverified()->create(['email' => AdminSeeder::EMAIL, 'name' => 'مدير قديم']);
+        $admin = User::factory()->admin()->unverified()->create(['email' => config('auth.main_admin.email'), 'name' => 'مدير قديم']);
 
         $this->seed(AdminSeeder::class);
 
         $this->assertTrue($admin->fresh()->hasVerifiedEmail());
         $this->assertSame('مدير قديم', $admin->fresh()->name);
-        $this->assertSame(1, User::where('email', AdminSeeder::EMAIL)->count());
+        $this->assertSame(1, User::where('email', config('auth.main_admin.email'))->count());
     }
 
     public function test_reseeding_keeps_the_verification_date_of_a_verified_admin(): void
     {
-        $admin = User::factory()->admin()->create(['email' => AdminSeeder::EMAIL, 'email_verified_at' => '2026-01-01 10:00:00']);
+        $admin = User::factory()->admin()->create(['email' => config('auth.main_admin.email'), 'email_verified_at' => '2026-01-01 10:00:00']);
 
         $this->seed(AdminSeeder::class);
 

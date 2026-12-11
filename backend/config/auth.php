@@ -119,6 +119,7 @@ return [
     */
 
     'main_admin' => [
+        'email' => env('ADMIN_EMAIL') ?: 'admin@smartjourney.test',
         'password' => env('ADMIN_PASSWORD'),
     ],
 

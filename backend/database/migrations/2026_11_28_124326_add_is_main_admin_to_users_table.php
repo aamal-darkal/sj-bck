@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * The address of the main admin account created by AdminSeeder.
+     * The address AdminSeeder used before ADMIN_EMAIL existed.
      */
-    private const MAIN_ADMIN_EMAIL = 'admin@smartjourney.test';
+    private const FIRST_ADMIN_EMAIL = 'admin@smartjourney.test';
 
     /**
      * Mark the main admin, who alone may promote tourists and remove admins.
@@ -22,10 +22,11 @@ return new class extends Migration
             $table->boolean('is_main_admin')->default(false)->after('role');
         });
 
-        DB::table('users')
-            ->where('email', self::MAIN_ADMIN_EMAIL)
-            ->where('role', 'admin')
-            ->update(['is_main_admin' => true]);
+        foreach ([config('auth.main_admin.email'), self::FIRST_ADMIN_EMAIL] as $email) {
+            if (DB::table('users')->where('email', $email)->where('role', 'admin')->update(['is_main_admin' => true])) {
+                break;
+            }
+        }
     }
 
     public function down(): void
