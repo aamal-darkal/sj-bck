@@ -4,12 +4,15 @@ namespace Database\Seeders;
 
 use App\Models\Interest;
 use App\Models\User;
+use Database\Seeders\Concerns\RefusesProduction;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 class TouristSeeder extends Seeder
 {
+    use RefusesProduction;
+
     /**
      * Interests answered with yes by the fixed test tourist.
      */
@@ -48,6 +51,8 @@ class TouristSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->refuseProduction();
+
         $interests = require database_path('seeders/data/interests.php');
         $interestIds = Interest::pluck('id', 'short_name');
         $phoneNumber = 500;

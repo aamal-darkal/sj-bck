@@ -6,11 +6,14 @@ use App\Models\Category;
 use App\Models\Interest;
 use App\Models\ProviderProfile;
 use App\Models\User;
+use Database\Seeders\Concerns\RefusesProduction;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 class ProviderSeeder extends Seeder
 {
+    use RefusesProduction;
+
     /**
      * Build the account e-mail of a provider key from data/providers.php.
      */
@@ -47,6 +50,8 @@ class ProviderSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->refuseProduction();
+
         $categories = require database_path('seeders/data/categories.php');
         $interests = require database_path('seeders/data/interests.php');
         $profiles = require database_path('seeders/data/working_hours.php');
