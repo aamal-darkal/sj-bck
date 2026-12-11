@@ -49,19 +49,23 @@ class NewComplaintFiled extends Notification implements ShouldQueue
     }
 
     /**
-     * @return array{message: string, complaint_id: int, service_name: string}
+     * @return array{message: string, complaint_id: int, service_name: ?string}
      */
     public function toArray(User $notifiable): array
     {
         return [
             'message' => $this->message(),
             'complaint_id' => $this->complaint->id,
-            'service_name' => $this->complaint->service->name,
+            'service_name' => $this->complaint->service?->name,
         ];
     }
 
     private function message(): string
     {
-        return "شكوى جديدة عن الخدمة «{$this->complaint->service->name}» لدى «{$this->complaint->provider->business_name}».";
+        $subject = $this->complaint->subjectLabel();
+
+        return $this->complaint->type() === 'service'
+            ? "شكوى جديدة عن {$subject} لدى «{$this->complaint->provider->business_name}»."
+            : "شكوى جديدة عن {$subject}.";
     }
 }

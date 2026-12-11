@@ -4,10 +4,12 @@ namespace Tests\Feature\Notifications;
 
 use App\Models\Complaint;
 use App\Models\ComplaintReason;
+use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\ComplaintHandled;
 use App\Notifications\NewComplaintFiled;
+use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -66,6 +68,21 @@ class ComplaintNotificationTest extends TestCase
             fn (ComplaintHandled $notification): bool => $notification->toArray($complaint->user)['status'] === 'rejected'
                 && $notification->toArray($complaint->user)['admin_note'] === 'لا يوجد دليل.',
         );
+    }
+
+    public function test_a_complaint_about_a_provider_names_the_provider(): void
+    {
+        $provider = ProviderProfile::factory()->create(['business_name' => 'مكتب الشام']);
+        $complaint = Complaint::factory()->aboutProvider($provider)->create();
+        $admin = User::factory()->admin()->create();
+
+        app(NotificationService::class)->notifyAdminsOfComplaint($complaint);
+        $complaint->update(['status' => 'resolved']);
+        app(NotificationService::class)->notifyTouristOfComplaint($complaint);
+
+        $this->assertSame('شكوى جديدة عن المزوّد «مكتب الشام».', $admin->notifications()->sole()->data['message']);
+        $this->assertNull($admin->notifications()->sole()->data['service_name']);
+        $this->assertSame('تمت معالجة شكواك عن المزوّد «مكتب الشام».', $complaint->user->notifications()->sole()->data['message']);
     }
 
     public function test_the_in_app_notification_is_stored_right_away(): void

@@ -41,6 +41,22 @@ class Complaint extends Model
     }
 
     /**
+     * A complaint is about one service, or about the provider as a whole when it names none.
+     */
+    public function type(): string
+    {
+        return $this->service_id === null ? 'provider' : 'service';
+    }
+
+    /** What the complaint is about, as notifications word it. */
+    public function subjectLabel(): string
+    {
+        return $this->service_id === null
+            ? "المزوّد «{$this->provider->business_name}»"
+            : "الخدمة «{$this->service->name}»";
+    }
+
+    /**
      * @return BelongsTo<ComplaintReason, $this>
      */
     public function reason(): BelongsTo

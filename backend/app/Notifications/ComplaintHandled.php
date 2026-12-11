@@ -71,10 +71,10 @@ class ComplaintHandled extends Notification implements ShouldQueue
 
     private function message(): string
     {
-        $service = $this->complaint->service->name;
+        $subject = $this->complaint->subjectLabel();
 
         return $this->isResolved()
-            ? "تمت معالجة شكواك عن الخدمة «{$service}»."
-            : "تم رفض شكواك عن الخدمة «{$service}».";
+            ? "تمت معالجة شكواك عن {$subject}."
+            : "تم رفض شكواك عن {$subject}.";
     }
 }
