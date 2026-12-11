@@ -119,7 +119,6 @@ class DistanceService
 
         try {
             $response = Http::timeout((int) config('services.osrm.timeout'))
-                ->retry(2, 200, throw: false)
                 ->get($url, ['overview' => 'false', 'steps' => 'false']);
         } catch (ConnectionException) {
             Cache::put(self::UNAVAILABLE_KEY, true, self::UNAVAILABLE_SECONDS);

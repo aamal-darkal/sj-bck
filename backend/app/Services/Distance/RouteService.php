@@ -31,7 +31,6 @@ class RouteService
 
         try {
             $response = Http::timeout((int) config('services.osrm.timeout'))
-                ->retry(2, 200, throw: false)
                 ->get($url, ['overview' => 'full', 'geometries' => 'geojson', 'steps' => 'false']);
         } catch (ConnectionException) {
             Cache::put(DistanceService::UNAVAILABLE_KEY, true, DistanceService::UNAVAILABLE_SECONDS);
