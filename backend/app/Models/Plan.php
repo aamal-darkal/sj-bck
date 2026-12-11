@@ -26,6 +26,7 @@ class Plan extends Model
     {
         return [
             'start_date' => 'immutable_date',
+            'created_by_booking' => 'boolean',
             'budget' => 'decimal:2',
             'cost_min' => 'decimal:2',
             'cost_max' => 'decimal:2',

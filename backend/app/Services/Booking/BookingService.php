@@ -125,10 +125,18 @@ class BookingService
         }
 
         $booking->recordStatus($status, $source, $answer->raw);
+        $this->releaseAutoPlan($booking);
         $this->notifications->notifyTouristOfBooking($booking);
 
         if ($status === 'cancelled') {
             $this->notifications->notifyProviderOfCancellation($booking);
+        }
+    }
+
+    private function releaseAutoPlan(Booking $booking): void
+    {
+        if (in_array($booking->status, ['rejected', 'failed', 'cancelled'], true)) {
+            app(BookingPlanService::class)->releaseIfEmpty($booking);
         }
     }
 
@@ -146,6 +154,7 @@ class BookingService
         $booking->last_error = $exception->getMessage();
         $booking->next_poll_at = null;
         $booking->recordStatus('failed', 'platform');
+        $this->releaseAutoPlan($booking);
         $this->notifications->notifyTouristOfBooking($booking);
     }
 
@@ -184,6 +193,7 @@ class BookingService
     {
         if ($booking->status === 'sending') {
             $booking->recordStatus('cancelled', 'tourist');
+            $this->releaseAutoPlan($booking);
 
             return;
         }

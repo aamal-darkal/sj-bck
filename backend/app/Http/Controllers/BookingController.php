@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Bookings\StoreBookingRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
+use App\Services\Booking\BookingPlanService;
 use App\Services\Booking\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,9 +33,11 @@ class BookingController extends Controller
     /**
      * Saved as "sending"; the request goes to the provider right after (202).
      */
-    public function store(StoreBookingRequest $request): JsonResponse
+    public function store(StoreBookingRequest $request, BookingPlanService $plans): JsonResponse
     {
-        $booking = $this->bookings->create($request->user(), $request->service(), $request->details());
+        $booking = $request->createsPlan()
+            ? $plans->book($request->user(), $request->service(), $request->details())
+            : $this->bookings->create($request->user(), $request->service(), $request->details());
 
         return $this->detailed($booking)->response()->setStatusCode(202);
     }

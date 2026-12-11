@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\Bookings;
 
+use App\Http\Requests\Plans\PlanRequest;
 use App\Models\Booking;
 use App\Models\Plan;
 use App\Models\PlanItem;
 use App\Models\Service;
+use App\Services\Booking\BookingPlanService;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,6 +41,7 @@ class StoreBookingRequest extends FormRequest
             'persons' => ['required', 'integer', 'min:1', 'max:50'],
             'plan_item_id' => ['nullable', 'integer'],
             'plan_id' => ['nullable', 'integer'],
+            'create_plan' => ['nullable', 'boolean', 'prohibits:plan_item_id,plan_id'],
         ];
     }
 
@@ -50,6 +53,16 @@ class StoreBookingRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if ($this->createsPlan()) {
+                    $days = BookingPlanService::days(Carbon::parse($this->input('start_date')), Carbon::parse($this->input('end_date')));
+
+                    if ($days > PlanRequest::MAX_DAYS) {
+                        $validator->errors()->add('end_date', 'أقصى مدة للحجز مع إنشاء خطة هي '.PlanRequest::MAX_DAYS.' يوماً.');
+                    }
+
                     return;
                 }
 
@@ -98,6 +111,7 @@ class StoreBookingRequest extends FormRequest
             'persons' => 'عدد الأشخاص',
             'plan_item_id' => 'عنصر الخطة',
             'plan_id' => 'الخطة',
+            'create_plan' => 'إنشاء خطة',
         ];
     }
 
@@ -118,6 +132,14 @@ class StoreBookingRequest extends FormRequest
             'plan_item_id' => $this->filled('plan_item_id') ? $this->integer('plan_item_id') : null,
             'plan_id' => $this->filled('plan_item_id') ? $this->planItem()?->plan_id : ($this->filled('plan_id') ? $this->integer('plan_id') : null),
         ];
+    }
+
+    /**
+     * Booking from a service page: the platform creates a plan holding only this booking.
+     */
+    public function createsPlan(): bool
+    {
+        return $this->boolean('create_plan');
     }
 
     /**

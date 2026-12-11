@@ -46,6 +46,7 @@ class PlanResource extends JsonResource
                 'price_per_km' => $this->transportMode->price_per_km,
             ] : null),
             'anchor_service_id' => $this->anchor_service_id,
+            'created_by_booking' => $this->created_by_booking,
             'anchor_service' => $this->whenLoaded('anchorService', fn () => $this->anchorService ? [
                 'id' => $this->anchorService->id,
                 'name' => $this->anchorService->name,
