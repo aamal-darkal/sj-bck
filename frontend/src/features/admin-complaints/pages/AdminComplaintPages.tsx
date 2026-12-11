@@ -2,13 +2,14 @@ import { Link, useParams } from 'react-router'
 import { Alert, Badge, Button, Card, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
 import { formatDateTime } from '../../../shared/utils/formatDate'
 import { ComplaintStatusBadge } from '../../complaints/components/ComplaintStatusBadge'
-import { complaintStatusLabels, type ComplaintStatus } from '../../complaints/types'
+import { complaintStatusLabels, complaintTypeLabels, type ComplaintStatus } from '../../complaints/types'
 import { CloseComplaintForm } from '../components/CloseComplaintForm'
 import { useAdminComplaint, useAdminComplaints } from '../hooks/useAdminComplaints'
 import type { AdminComplaint } from '../types'
 
 const columns: Column<AdminComplaint>[] = [
-  { header: 'الخدمة', cell: (complaint) => <Link to={String(complaint.id)}>{complaint.service.name}</Link> },
+  { header: 'النوع', cell: (complaint) => <Badge>{complaintTypeLabels[complaint.type]}</Badge> },
+  { header: 'الشكوى على', cell: (complaint) => <Link to={String(complaint.id)}>{complaint.service?.name ?? complaint.provider.name}</Link> },
   { header: 'المزوّد', cell: (complaint) => complaint.provider.name },
   { header: 'السائح', cell: (complaint) => complaint.user.name },
   { header: 'السبب', cell: (complaint) => complaint.reason.label },
@@ -52,7 +53,7 @@ export function AdminComplaintPage() {
   const data = complaint.data
 
   return (
-    <Page title={data ? `شكوى عن ${data.service.name}` : 'الشكوى'} actions={<Link to="/admin/complaints">كل الشكاوى</Link>}>
+    <Page title={data ? `شكوى عن ${data.service?.name ?? data.provider.name}` : 'الشكوى'} actions={<Link to="/admin/complaints">كل الشكاوى</Link>}>
       <QueryState isPending={complaint.isPending} error={complaint.error}>
         {data && (
           <Stack gap={5}>
@@ -64,9 +65,12 @@ export function AdminComplaintPage() {
                 <span>
                   السائح: {data.user.name} ({data.user.email})
                 </span>
-                <span>
-                  الخدمة: {data.service.name} {!data.service.is_visible && <Badge tone="warning">مخفية</Badge>}
-                </span>
+                <span>نوع الشكوى: على {complaintTypeLabels[data.type]}</span>
+                {data.service && (
+                  <span>
+                    الخدمة: {data.service.name} {!data.service.is_visible && <Badge tone="warning">مخفية</Badge>}
+                  </span>
+                )}
                 <span>المزوّد: {data.provider.name}</span>
                 <span>السبب: {data.reason.label}</span>
                 <span>التاريخ: {formatDateTime(data.created_at)}</span>

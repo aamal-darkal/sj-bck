@@ -1,9 +1,11 @@
-import type { ComplaintStatus } from '../complaints/types'
+import type { ComplaintStatus, ComplaintType } from '../complaints/types'
 
 export type AdminComplaint = {
   id: number
+  type: ComplaintType
   user: { id: number; name: string; email: string }
-  service: { id: number; name: string; is_visible: boolean }
+  /** null for a complaint about the provider. */
+  service: { id: number; name: string; is_visible: boolean } | null
   provider: { id: number; user_id: number; email: string; name: string; account_status: string }
   reason: { id: number; label: string }
   text: string
