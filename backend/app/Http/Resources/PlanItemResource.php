@@ -34,6 +34,8 @@ class PlanItemResource extends JsonResource
                 'id' => $this->service->id,
                 'name' => $this->service->name,
                 'provider_name' => $this->service->provider?->business_name,
+                'latitude' => $this->service->latitude,
+                'longitude' => $this->service->longitude,
                 'pricing_unit' => $this->service->pricing_unit,
                 'price' => $this->service->price,
                 'bookable' => $this->service->relationLoaded('bookingConfig') ? $this->service->isBookable() : null,
