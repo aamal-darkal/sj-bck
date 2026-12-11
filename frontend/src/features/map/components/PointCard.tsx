@@ -6,9 +6,13 @@ import type { MapPoint } from '../types'
 type PointCardProps = {
   point: MapPoint
   onClose: () => void
+  /** Present for a verified tourist. */
+  onAddToPlan?: () => void
+  /** Guests are asked to sign in first. */
+  askToSignIn?: boolean
 }
 
-export function PointCard({ point, onClose }: PointCardProps) {
+export function PointCard({ point, onClose, onAddToPlan, askToSignIn = false }: PointCardProps) {
   const detailsPath = point.type === 'place' ? `/places/${point.id}` : `/services/${point.id}`
 
   return (
@@ -22,8 +26,10 @@ export function PointCard({ point, onClose }: PointCardProps) {
             <Badge key={tag}>{tag}</Badge>
           ))}
         </Stack>
-        <Stack direction="row" gap={2}>
+        <Stack direction="row" gap={2} align="center">
           <Link to={detailsPath}>عرض التفاصيل</Link>
+          {onAddToPlan && <Button onClick={onAddToPlan}>إضافة إلى خطة</Button>}
+          {askToSignIn && <Link to="/login">سجّل الدخول لإضافته إلى خطة</Link>}
           <Button variant="secondary" onClick={onClose}>
             إغلاق
           </Button>

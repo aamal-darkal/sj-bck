@@ -79,8 +79,9 @@ export function useDeletePlan() {
   })
 }
 
-export function useItemForm(plan: Plan, item: PlanItem | null, onDone: () => void) {
-  const form = useForm<ItemValues>({ resolver: zodResolver(buildItemSchema(plan.duration_days)), defaultValues: itemToValues(item) })
+/** `preset` fills some starting values, e.g. the place chosen on the map. */
+export function useItemForm(plan: Plan, item: PlanItem | null, onDone: () => void, preset: Partial<ItemValues> = {}) {
+  const form = useForm<ItemValues>({ resolver: zodResolver(buildItemSchema(plan.duration_days)), defaultValues: { ...itemToValues(item), ...preset } })
   const mutation = usePlanMutation((values: ItemValues) =>
     item ? plansApi.updateItem(item.id, valuesToItemInput(values)) : plansApi.addItem(plan.id, valuesToItemInput(values)),
   )

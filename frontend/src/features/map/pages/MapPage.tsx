@@ -1,5 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, Button, Page, Stack } from '../../../shared/ui'
+import { useAuth } from '../../auth/hooks/AuthContext'
+import { AddToPlanPanel } from '../components/AddToPlanPanel'
 import { MapFiltersForm } from '../components/MapFiltersForm'
 import { MapView, type MapMarker } from '../components/MapView'
 import { PointCard } from '../components/PointCard'
@@ -10,6 +12,9 @@ import styles from './MapPage.module.css'
 
 export function MapPage() {
   const explorer = useMapExplorer()
+  const { user } = useAuth()
+  const [addingKey, setAddingKey] = useState<string | null>(null)
+  const isTourist = user?.role === 'tourist' && user.email_verified
   const selectedKey = explorer.selected ? pointKey(explorer.selected) : null
   const markers = useMemo<MapMarker[]>(
     () => explorer.points.map((point) => ({ id: pointKey(point), kind: point.type, latitude: point.latitude, longitude: point.longitude, title: point.name })),
@@ -41,7 +46,15 @@ export function MapPage() {
           />
           {explorer.query.isError && <Alert tone="danger">تعذّر تحميل النقاط. حرّك الخريطة أو أعد المحاولة.</Alert>}
           {explorer.truncated && <Alert tone="warning">النتائج كثيرة، يُعرض جزء منها فقط. قرّب الخريطة أو ضيّق التصفية لعرض المزيد.</Alert>}
-          {explorer.selected && <PointCard point={explorer.selected} onClose={() => explorer.select(null)} />}
+          {explorer.selected && (
+            <PointCard
+              point={explorer.selected}
+              onClose={() => explorer.select(null)}
+              onAddToPlan={isTourist ? () => setAddingKey(selectedKey) : undefined}
+              askToSignIn={!user}
+            />
+          )}
+          {explorer.selected && isTourist && addingKey === selectedKey && <AddToPlanPanel key={selectedKey} point={explorer.selected} />}
           <Stack gap={2}>
             {explorer.query.isSuccess && explorer.points.length === 0 ? (
               <p>لا توجد نقاط في المنطقة الظاهرة.</p>
