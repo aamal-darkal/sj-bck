@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -103,6 +103,24 @@ describe('group trip page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'تسجيل' }))
 
     await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({ persons: 2 }))
+  })
+
+  it('lets a tourist complain about the office', async () => {
+    const requests = mockApi([
+      { url: '/group-trips/4', body: { data: trip } },
+      { url: '/group-trips/4/my-registration', body: { data: null } },
+      { url: '/complaint-reasons', body: { data: [{ id: 1, label: 'سوء تعامل' }] } },
+      { method: 'POST', url: '/complaints', status: 201, body: { data: {} } },
+    ])
+    renderRoutes(routes, { path: '/group-trips/4', auth: tourist })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'تقديم شكوى' }))
+    const form = screen.getByRole('form', { name: 'تقديم شكوى' })
+    await userEvent.selectOptions(within(form).getByLabelText('سبب الشكوى'), await within(form).findByRole('option', { name: 'سوء تعامل' }))
+    await userEvent.type(within(form).getByLabelText('نص الشكوى'), 'تأخر الانطلاق.')
+    await userEvent.click(within(form).getByRole('button', { name: 'إرسال الشكوى' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'POST')?.data).toEqual({ provider_id: 2, reason_id: 1, text: 'تأخر الانطلاق.' }))
   })
 
   it('shows the registration with its total and cancels it after confirmation', async () => {

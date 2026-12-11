@@ -6,10 +6,23 @@ export const complaintStatusLabels: Record<ComplaintStatus, string> = {
   rejected: 'مرفوضة',
 }
 
-/** A complaint about a service as its author sees it; the admin note is written for the tourist. */
+export type ComplaintType = 'service' | 'provider'
+
+export const complaintTypeLabels: Record<ComplaintType, string> = {
+  service: 'خدمة',
+  provider: 'مزوّد',
+}
+
+export type ComplaintSubject = { id: number; name: string }
+
+export type ComplaintTarget = { service_id: number } | { provider_id: number }
+
+/** A complaint as its author sees it; the admin note is written for the tourist. */
 export type Complaint = {
   id: number
-  service: { id: number; name: string }
+  type: ComplaintType
+  /** null for a complaint about the provider. */
+  service: ComplaintSubject | null
   provider: { id: number; name: string }
   reason: { id: number; label: string }
   text: string
@@ -19,4 +32,4 @@ export type Complaint = {
   updated_at: string
 }
 
-export type ComplaintInput = { service_id: number; reason_id: number; text: string }
+export type ComplaintInput = ComplaintTarget & { reason_id: number; text: string }

@@ -2,6 +2,7 @@ import { useState, type SyntheticEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Card, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
+import { ComplaintSection } from '../../complaints/components/ComplaintSection'
 import { GroupTripStatusBadge } from '../components/GroupTripStatusBadge'
 import { RegistrationPanel } from '../components/RegistrationPanel'
 import { useGroupTrip, useGroupTrips, useMyRegistrations } from '../hooks/useGroupTrips'
@@ -94,6 +95,7 @@ export function GroupTripPage() {
               </Stack>
             </Card>
             {user?.role === 'tourist' && <RegistrationPanel trip={data} />}
+            {data.provider && <ComplaintSection provider={{ id: data.provider.id, name: data.provider.business_name }} />}
             {!user && (
               <Alert>
                 <Link to="/login">سجّل الدخول</Link> للتسجيل في هذه الرحلة.

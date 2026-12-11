@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
 import { complaintsApi } from '../api/complaintsApi'
 import { complaintSchema, valuesToComplaintInput, type ComplaintValues } from '../schemas'
-import type { Complaint } from '../types'
+import type { Complaint, ComplaintTarget } from '../types'
 
 export const complaintKeys = {
   all: ['complaints'] as const,
@@ -19,11 +19,11 @@ export function useComplaints() {
   return { query, goToPage: setPage }
 }
 
-export function useComplaintForm(serviceId: number, onFiled: (complaint: Complaint) => void) {
+export function useComplaintForm(target: ComplaintTarget, onFiled: (complaint: Complaint) => void) {
   const queryClient = useQueryClient()
   const form = useForm<ComplaintValues>({ resolver: zodResolver(complaintSchema), defaultValues: { reason_id: '', text: '' } })
   const mutation = useMutation({
-    mutationFn: (values: ComplaintValues) => complaintsApi.create(valuesToComplaintInput(serviceId, values)),
+    mutationFn: (values: ComplaintValues) => complaintsApi.create(valuesToComplaintInput(target, values)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: complaintKeys.all }),
   })
 
