@@ -1,3 +1,5 @@
+import type { ContactType } from '../provider-profile/types'
+
 export type PricingUnit = 'per_night' | 'per_person' | 'per_session' | 'per_day' | 'fixed'
 
 export const pricingUnitLabels: Record<PricingUnit, string> = {
@@ -6,6 +8,19 @@ export const pricingUnitLabels: Record<PricingUnit, string> = {
   per_session: 'للجلسة',
   per_day: 'لليوم',
   fixed: 'سعر ثابت',
+}
+
+export type ProviderContact = {
+  type: ContactType
+  value: string
+}
+
+export type PublicProvider = {
+  business_name: string
+  main_image_url: string | null
+  contacts: ProviderContact[]
+  working_hours: { day_of_week: number; opens_at: string; closes_at: string }[]
+  images: { id: number; url: string }[]
 }
 
 /** A publicly visible service as tourists see it. */
@@ -20,4 +35,6 @@ export type ServiceDetail = {
   avg_rating: string | null
   ratings_count: number
   bookable?: boolean
+  /** Sent with a single service only. */
+  provider?: PublicProvider
 }

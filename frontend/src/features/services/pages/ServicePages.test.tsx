@@ -44,6 +44,41 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('service page provider details', () => {
+  it('shows the public contacts as links, the working hours and the images', async () => {
+    mockApi([
+      {
+        url: '/services/9',
+        body: {
+          data: {
+            ...room,
+            provider: {
+              business_name: 'فندق الياسمين',
+              main_image_url: '/uploads/main.jpg',
+              contacts: [
+                { type: 'phone', value: '+963 11 111 1111' },
+                { type: 'telegram', value: '@yasmin_hotel' },
+                { type: 'website', value: 'https://example.com/yasmin' },
+              ],
+              working_hours: [{ day_of_week: 0, opens_at: '09:00', closes_at: '17:00' }],
+              images: [{ id: 1, url: '/uploads/lobby.jpg' }],
+            },
+          },
+        },
+      },
+      { url: '/services/9/ratings', body: { data: [], meta: { ...meta, total: 0 } } },
+    ])
+    renderRoutes(routes, { path: '/services/9' })
+
+    const section = await screen.findByRole('region', { name: 'مزود الخدمة' })
+    expect(within(section).getByRole('link', { name: '+963 11 111 1111' })).toHaveAttribute('href', 'tel:+963111111111')
+    expect(within(section).getByRole('link', { name: '@yasmin_hotel' })).toHaveAttribute('href', 'https://t.me/yasmin_hotel')
+    expect(within(section).getByRole('link', { name: 'https://example.com/yasmin' })).toBeInTheDocument()
+    expect(within(section).getByRole('list', { name: 'ساعات العمل' })).toHaveTextContent('09:00 – 17:00')
+    expect(within(section).getAllByRole('img')).toHaveLength(2)
+  })
+})
+
 describe('service page ratings', () => {
   it('shows the average, first names and hides moderated comments', async () => {
     mockService()
