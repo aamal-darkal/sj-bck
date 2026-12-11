@@ -77,6 +77,17 @@ class ProviderSeederTest extends TestCase
         $this->assertTrue(Hash::check('password', $provider->password));
     }
 
+    public function test_seeding_in_production_warns_that_the_demo_values_are_public(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->artisan('db:seed', ['--class' => ProviderSeeder::class, '--force' => true])
+            ->expectsOutputToContain('public demo values')
+            ->assertSuccessful();
+
+        $this->assertSame(count(self::PLATFORM_SLUGS), Provider::count());
+    }
+
     private function contrastWithWhite(string $hex): float
     {
         [$red, $green, $blue] = array_map(function (string $channel): float {
