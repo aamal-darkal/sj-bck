@@ -20,7 +20,7 @@ export type PlanItem = {
   start_time: string
   end_time: string
   place: { id: number; name: string; latitude: string; longitude: string } | null
-  service: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null } | null
+  service: { id: number; name: string; provider_name: string | null; latitude?: string | null; longitude?: string | null; pricing_unit: string; price: string; bookable?: boolean | null } | null
   booking?: { id: number; status: BookingStatus } | null
   distance_km_from_prev: string | null
   transport_cost: string | null

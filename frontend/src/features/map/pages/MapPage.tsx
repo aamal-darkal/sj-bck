@@ -6,19 +6,26 @@ import { MapFiltersForm } from '../components/MapFiltersForm'
 import { MapView, type MapMarker } from '../components/MapView'
 import { PointCard } from '../components/PointCard'
 import { PointList } from '../components/PointList'
+import { RoutePanel } from '../components/RoutePanel'
 import { useMapExplorer } from '../hooks/useMap'
+import { useRouting } from '../hooks/useRouting'
 import { pointKey } from '../types'
 import styles from './MapPage.module.css'
 
 export function MapPage() {
   const explorer = useMapExplorer()
+  const routing = useRouting()
   const { user } = useAuth()
   const [addingKey, setAddingKey] = useState<string | null>(null)
   const isTourist = user?.role === 'tourist' && user.email_verified
   const selectedKey = explorer.selected ? pointKey(explorer.selected) : null
+  const start = routing.start
   const markers = useMemo<MapMarker[]>(
-    () => explorer.points.map((point) => ({ id: pointKey(point), kind: point.type, latitude: point.latitude, longitude: point.longitude, title: point.name })),
-    [explorer.points],
+    () => [
+      ...explorer.points.map((point): MapMarker => ({ id: pointKey(point), kind: point.type, latitude: point.latitude, longitude: point.longitude, title: point.name })),
+      ...(start && routing.target ? [{ id: 'route-start', kind: 'start' as const, ...start.point, title: start.label }] : []),
+    ],
+    [explorer.points, start, routing.target],
   )
 
   return (
@@ -40,9 +47,10 @@ export function MapPage() {
             label="خريطة الأماكن والخدمات"
             markers={markers}
             selectedId={selectedKey}
+            line={routing.line}
             focus={explorer.focus}
             onBoundsChange={explorer.setBounds}
-            onMarkerSelect={explorer.selectOnMap}
+            onMarkerSelect={(key) => key !== 'route-start' && explorer.selectOnMap(key)}
           />
           {explorer.query.isError && <Alert tone="danger">تعذّر تحميل النقاط. حرّك الخريطة أو أعد المحاولة.</Alert>}
           {explorer.truncated && <Alert tone="warning">النتائج كثيرة، يُعرض جزء منها فقط. قرّب الخريطة أو ضيّق التصفية لعرض المزيد.</Alert>}
@@ -51,9 +59,11 @@ export function MapPage() {
               point={explorer.selected}
               onClose={() => explorer.select(null)}
               onAddToPlan={isTourist ? () => setAddingKey(selectedKey) : undefined}
+              onRoute={isTourist ? () => routing.open(explorer.selected!) : undefined}
               askToSignIn={!user}
             />
           )}
+          {isTourist && <RoutePanel routing={routing} />}
           {explorer.selected && isTourist && addingKey === selectedKey && <AddToPlanPanel key={selectedKey} point={explorer.selected} />}
           <Stack gap={2}>
             {explorer.query.isSuccess && explorer.points.length === 0 ? (

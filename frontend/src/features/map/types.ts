@@ -33,6 +33,13 @@ export type MapFilters = {
 
 export const pointKey = (point: Pick<MapPoint, 'type' | 'id'>) => `${point.type}:${point.id}`
 
+export type RouteResult = {
+  geometry: { type: 'LineString'; coordinates: [number, number][] }
+  distance_km: number
+  duration_minutes: number
+  approximate: boolean
+}
+
 export type PlaceSearchResult = {
   display_name: string
   latitude: number

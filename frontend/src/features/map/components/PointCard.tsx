@@ -8,11 +8,12 @@ type PointCardProps = {
   onClose: () => void
   /** Present for a verified tourist. */
   onAddToPlan?: () => void
+  onRoute?: () => void
   /** Guests are asked to sign in first. */
   askToSignIn?: boolean
 }
 
-export function PointCard({ point, onClose, onAddToPlan, askToSignIn = false }: PointCardProps) {
+export function PointCard({ point, onClose, onAddToPlan, onRoute, askToSignIn = false }: PointCardProps) {
   const detailsPath = point.type === 'place' ? `/places/${point.id}` : `/services/${point.id}`
 
   return (
@@ -29,6 +30,11 @@ export function PointCard({ point, onClose, onAddToPlan, askToSignIn = false }: 
         <Stack direction="row" gap={2} align="center">
           <Link to={detailsPath}>عرض التفاصيل</Link>
           {onAddToPlan && <Button onClick={onAddToPlan}>إضافة إلى خطة</Button>}
+          {onRoute && (
+            <Button variant="secondary" onClick={onRoute}>
+              المسار إلى هنا
+            </Button>
+          )}
           {askToSignIn && <Link to="/login">سجّل الدخول لإضافته إلى خطة</Link>}
           <Button variant="secondary" onClick={onClose}>
             إغلاق
