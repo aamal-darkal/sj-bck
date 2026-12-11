@@ -24,6 +24,12 @@ describe('theme', () => {
     const body = /^body\s*\{[^}]*\}/m.exec(baseCss)?.[0]
 
     expect(body).toContain('margin: 0')
-    expect(body).not.toMatch(/min-width|overflow/)
+    expect(body).not.toMatch(/min-width|overflow-x/)
+  })
+
+  it('breaks words too long for the screen, such as email addresses', () => {
+    const baseCss = readFileSync('src/shared/theme/base.css', 'utf8')
+
+    expect(/^body\s*\{[^}]*\}/m.exec(baseCss)?.[0]).toContain('overflow-wrap: break-word')
   })
 })
