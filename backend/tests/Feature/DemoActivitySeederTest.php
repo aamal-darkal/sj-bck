@@ -9,9 +9,15 @@ use App\Models\PublicPlace;
 use App\Models\Rating;
 use App\Models\Service;
 use App\Models\User;
+use Database\Seeders\AdminSeeder;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoSeeder;
+use Database\Seeders\ProviderSeeder;
+use Database\Seeders\ReferenceSeeder;
+use Database\Seeders\TouristSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 use Tests\TestCase;
 
 class DemoActivitySeederTest extends TestCase
@@ -118,14 +124,60 @@ class DemoActivitySeederTest extends TestCase
         $this->assertSame(0, Complaint::whereHas('service', fn ($query) => $query->whereColumn('services.provider_id', '!=', 'complaints.provider_id'))->count());
     }
 
-    public function test_production_seeding_skips_demo_data(): void
+    public function test_production_seeding_loads_the_reference_data_and_the_main_admin_only(): void
     {
         $this->app['env'] = 'production';
+        config(['auth.main_admin.password' => 'Long-Server-Secret-9']);
 
         $this->artisan('db:seed', ['--class' => DatabaseSeeder::class, '--force' => true])->assertSuccessful();
 
         $this->assertDatabaseCount('public_places', 48);
         $this->assertDatabaseCount('place_images', 139);
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('provider_profiles', 0);
+        $admin = User::sole();
+        $this->assertTrue($admin->isMainAdmin());
+        $this->assertTrue($admin->hasVerifiedEmail());
+        $this->assertTrue(Hash::check('Long-Server-Secret-9', $admin->password));
+    }
+
+    public function test_production_seeding_refuses_to_create_the_admin_without_a_password(): void
+    {
+        $this->app['env'] = 'production';
+        config(['auth.main_admin.password' => '']);
+
+        try {
+            $this->artisan('db:seed', ['--class' => ReferenceSeeder::class, '--force' => true])->run();
+            $this->fail('The main admin was created without a password.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('ADMIN_PASSWORD', $exception->getMessage());
+        }
+
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_demo_seeders_refuse_to_run_in_production(): void
+    {
+        $this->app['env'] = 'production';
+
+        foreach ([DemoSeeder::class, ProviderSeeder::class, TouristSeeder::class] as $seeder) {
+            try {
+                $this->app->make($seeder)->setContainer($this->app)->__invoke();
+                $this->fail($seeder.' ran in production.');
+            } catch (RuntimeException $exception) {
+                $this->assertStringContainsString('production', $exception->getMessage());
+            }
+        }
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_local_seeding_gives_the_main_admin_the_demo_password(): void
+    {
+        config(['auth.main_admin.password' => null]);
+
+        $this->seed(AdminSeeder::class);
+
+        $this->assertTrue(Hash::check('password', User::sole()->password));
     }
 }

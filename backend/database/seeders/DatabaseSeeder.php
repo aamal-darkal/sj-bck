@@ -14,32 +14,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([
-            GovernorateSeeder::class,
-            InterestSeeder::class,
-            CategorySeeder::class,
-            ServiceTemplateSeeder::class,
-            TransportModeSeeder::class,
-            ComplaintReasonSeeder::class,
-            PublicPlaceSeeder::class,
-            ImageSeeder::class,
-        ]);
+        $this->call(ReferenceSeeder::class);
 
-        if (! app()->environment(['local', 'testing'])) {
-            return;
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(DemoSeeder::class);
         }
-
-        $this->call([
-            AdminSeeder::class,
-            ProviderSeeder::class,
-            ServiceSeeder::class,
-            ServicePeriodSeeder::class,
-            ProviderIntegrationSeeder::class,
-            TouristSeeder::class,
-            GroupTripSeeder::class,
-            BookingSeeder::class,
-            RatingSeeder::class,
-            ComplaintSeeder::class,
-        ]);
     }
 }

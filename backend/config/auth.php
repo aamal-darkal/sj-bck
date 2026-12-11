@@ -114,4 +114,12 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Password given to the main admin when the seeder creates it. Required outside local and testing.
+    */
+
+    'main_admin' => [
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
 ];
