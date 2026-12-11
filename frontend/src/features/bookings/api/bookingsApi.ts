@@ -5,6 +5,7 @@ import type { Booking } from '../types'
 export type BookingInput = {
   service_id: number
   plan_item_id: number | null
+  plan_id?: number
   start_date: string
   end_date: string
   persons: number

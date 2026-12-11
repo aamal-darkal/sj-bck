@@ -85,6 +85,7 @@ function anchorDraft(plan: Plan, anchor: NonNullable<Plan['anchor_service']>): B
     serviceId: anchor.id,
     serviceName: anchor.name,
     planItemId: null,
+    planId: plan.id,
     startDate: treatmentDate ?? plan.start_date,
     endDate: treatmentDate ?? addDays(plan.start_date, plan.duration_days - 1),
     persons: plan.travellers,
