@@ -18,6 +18,7 @@ class AdminComplaintResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'type' => $this->type(),
             'user' => $this->whenLoaded('user', fn () => ['id' => $this->user->id, 'name' => $this->user->name, 'email' => $this->user->email]),
             'service' => $this->whenLoaded('service', fn () => [
                 'id' => $this->service->id,

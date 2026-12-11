@@ -108,7 +108,7 @@ class PublicServicesTest extends TestCase
             ->assertJsonCount(1, 'data.provider.images');
 
         $this->assertSame(
-            ['business_name', 'main_image_url', 'contacts', 'working_hours', 'images'],
+            ['id', 'business_name', 'main_image_url', 'contacts', 'working_hours', 'images'],
             array_keys($response->json('data.provider')),
         );
 

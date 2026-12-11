@@ -3,6 +3,7 @@
 namespace Tests\Feature\Complaints;
 
 use App\Models\Complaint;
+use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +23,18 @@ class AdminComplaintsTest extends TestCase
 
         $this->admin = User::factory()->admin()->create();
         $this->complaint = Complaint::factory()->create();
+    }
+
+    public function test_the_admin_sees_the_type_of_each_complaint(): void
+    {
+        Complaint::factory()->create();
+        Complaint::factory()->aboutProvider(ProviderProfile::factory()->create())->create();
+
+        $this->actingAs(User::factory()->admin()->create())->getJson(route('admin.complaints.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.type', 'provider')
+            ->assertJsonPath('data.0.service', null)
+            ->assertJsonPath('data.1.type', 'service');
     }
 
     public function test_only_admins_reach_complaints(): void

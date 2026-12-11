@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\ProviderProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -111,5 +112,16 @@ class ProviderProfile extends Model
     public function groupTrips(): HasMany
     {
         return $this->hasMany(GroupTrip::class, 'provider_id');
+    }
+
+    /**
+     * Providers tourists may see: approved, with an active account.
+     *
+     * @param  Builder<ProviderProfile>  $query
+     */
+    public function scopePubliclyVisible(Builder $query): void
+    {
+        $query->where('account_status', 'approved')
+            ->whereHas('user', fn (Builder $user) => $user->where('status', 'active'));
     }
 }
