@@ -1,9 +1,7 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { Alert, Badge, Button, Card, Page, QueryState, Stack } from '../../../shared/ui'
+import { useParams } from 'react-router'
+import { Badge, Card, Page, QueryState, Stack } from '../../../shared/ui'
 import { formatRating } from '../../../shared/utils/formatRating'
-import { useAuth } from '../../auth/hooks/AuthContext'
-import { ComplaintForm } from '../../complaints/components/ComplaintForm'
+import { ComplaintSection } from '../../complaints/components/ComplaintSection'
 import { formatDuration } from '../../places/format'
 import { RatingsSection } from '../../ratings/components/RatingsSection'
 import { ProviderDetails } from '../components/ProviderDetails'
@@ -14,8 +12,6 @@ import { pricingUnitLabels } from '../types'
 export function ServiceDetailPage() {
   const service = useService(Number(useParams().serviceId))
   const data = service.data
-  const { user } = useAuth()
-  const [complaint, setComplaint] = useState<'closed' | 'open' | 'sent'>('closed')
 
   return (
     <Page title={data?.name ?? 'الخدمة'}>
@@ -38,26 +34,10 @@ export function ServiceDetailPage() {
             {!!data.details?.length && <ServiceFields fields={data.details} />}
             {data.provider && <ProviderDetails provider={data.provider} />}
             <RatingsSection target={{ kind: 'service', id: data.id }} average={data.avg_rating} count={data.ratings_count} />
-            {user?.role === 'tourist' && user.email_verified && (
-              <Card>
-                {complaint === 'open' ? (
-                  <ComplaintForm serviceId={data.id} serviceName={data.name} onFiled={() => setComplaint('sent')} onCancel={() => setComplaint('closed')} />
-                ) : (
-                  <Stack gap={3}>
-                    {complaint === 'sent' && (
-                      <Alert tone="success">
-                        وصلت شكواك إلى إدارة المنصة. تابع ردّها في <Link to="/complaints">شكاواي</Link>.
-                      </Alert>
-                    )}
-                    <Stack direction="row">
-                      <Button variant="secondary" onClick={() => setComplaint('open')}>
-                        تقديم شكوى
-                      </Button>
-                    </Stack>
-                  </Stack>
-                )}
-              </Card>
-            )}
+            <ComplaintSection
+              service={{ id: data.id, name: data.name }}
+              provider={data.provider && { id: data.provider.id, name: data.provider.business_name }}
+            />
           </Stack>
         )}
       </QueryState>

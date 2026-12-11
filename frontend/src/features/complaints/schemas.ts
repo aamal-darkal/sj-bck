@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { ComplaintInput } from './types'
+import type { ComplaintInput, ComplaintTarget } from './types'
 
 export const complaintSchema = z.object({
   reason_id: z.string().min(1, 'اختر سبب الشكوى.'),
@@ -8,6 +8,6 @@ export const complaintSchema = z.object({
 
 export type ComplaintValues = z.infer<typeof complaintSchema>
 
-export function valuesToComplaintInput(serviceId: number, values: ComplaintValues): ComplaintInput {
-  return { service_id: serviceId, reason_id: Number(values.reason_id), text: values.text.trim() }
+export function valuesToComplaintInput(target: ComplaintTarget, values: ComplaintValues): ComplaintInput {
+  return { ...target, reason_id: Number(values.reason_id), text: values.text.trim() }
 }

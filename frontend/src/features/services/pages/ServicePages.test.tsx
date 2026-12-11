@@ -53,6 +53,7 @@ describe('service page provider details', () => {
           data: {
             ...room,
             provider: {
+              id: 2,
               business_name: 'فندق الياسمين',
               main_image_url: '/uploads/main.jpg',
               contacts: [

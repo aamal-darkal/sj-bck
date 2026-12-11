@@ -16,6 +16,7 @@ export type ProviderContact = {
 }
 
 export type PublicProvider = {
+  id: number
   business_name: string
   main_image_url: string | null
   contacts: ProviderContact[]
