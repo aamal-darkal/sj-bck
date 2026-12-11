@@ -57,6 +57,26 @@ class PlanItemsTest extends TestCase
             ->assertJsonPath('data.items.2.service.provider_name', $restaurant->provider->business_name);
     }
 
+    public function test_plan_items_include_the_coordinates_of_places_and_services(): void
+    {
+        $place = PublicPlace::factory()->create(['latitude' => 33.5116670, 'longitude' => 36.3019440]);
+        $service = $this->visibleService();
+        $service->update(['latitude' => 33.5200000, 'longitude' => 36.3100000]);
+        $unlocated = $this->visibleService();
+        $unlocated->update(['latitude' => null, 'longitude' => null]);
+
+        $this->add(['item_type' => 'place', 'place_id' => $place->id, 'day_no' => 1, 'start_time' => '09:00', 'end_time' => '10:00'])->assertOk();
+        $this->add(['item_type' => 'service', 'service_id' => $service->id, 'day_no' => 1, 'start_time' => '11:00', 'end_time' => '12:00'])->assertOk();
+        $this->add(['item_type' => 'service', 'service_id' => $unlocated->id, 'day_no' => 1, 'start_time' => '13:00', 'end_time' => '14:00'])
+            ->assertOk()
+            ->assertJsonPath('data.items.0.place.latitude', '33.5116670')
+            ->assertJsonPath('data.items.0.place.longitude', '36.3019440')
+            ->assertJsonPath('data.items.1.service.latitude', '33.5200000')
+            ->assertJsonPath('data.items.1.service.longitude', '36.3100000')
+            ->assertJsonPath('data.items.2.service.latitude', null)
+            ->assertJsonPath('data.items.2.service.longitude', null);
+    }
+
     public function test_items_must_fit_the_trip_days_and_a_stay_must_last_a_night(): void
     {
         $place = PublicPlace::factory()->create();
