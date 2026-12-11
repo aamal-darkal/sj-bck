@@ -135,6 +135,15 @@ describe('places list', () => {
 })
 
 describe('place details', () => {
+  it('links to the map instead of showing coordinates', async () => {
+    mockApi([{ url: '/places/3', body: { data: citadel } }])
+    renderRoutes(routes, { path: '/places/3' })
+
+    expect(await screen.findByRole('link', { name: 'عرض على الخريطة' })).toHaveAttribute('href', '/map?place=3')
+    expect(screen.queryByText(/33\.51/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/36\.30/)).not.toBeInTheDocument()
+  })
+
   it('shows hours, interests and every photo with its credit', async () => {
     mockApi([{ url: '/places/3', body: { data: citadel } }])
     renderRoutes(routes, { path: '/places/3' })

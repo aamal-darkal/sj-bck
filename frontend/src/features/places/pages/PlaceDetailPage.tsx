@@ -29,9 +29,7 @@ export function PlaceDetailPage() {
               <Stack gap={2}>
                 <span>{formatEntryPrice(data.entry_price)}</span>
                 {formatDuration(data.estimated_duration_minutes) && <span>المدة المقترحة للزيارة: {formatDuration(data.estimated_duration_minutes)}</span>}
-                <span dir="ltr">
-                  {data.latitude}, {data.longitude}
-                </span>
+                <Link to={`/map?place=${data.id}`}>عرض على الخريطة</Link>
               </Stack>
             </Card>
             <Stack gap={2}>

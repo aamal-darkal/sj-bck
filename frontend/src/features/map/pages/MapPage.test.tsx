@@ -32,8 +32,8 @@ function mockMap(points: MapPoint[] = [citadel, room], meta = { truncated: false
   ])
 }
 
-function renderMap() {
-  return renderRoutes([{ path: '/map', element: <MapPage /> }, { path: '/places/:id', element: <p>صفحة المكان</p> }], { path: '/map' })
+function renderMap(path = '/map') {
+  return renderRoutes([{ path: '/map', element: <MapPage /> }, { path: '/places/:id', element: <p>صفحة المكان</p> }], { path })
 }
 
 const pointRequests = (requests: ReturnType<typeof mockApi>) => requests.filter((request) => request.url === '/map/points')
@@ -135,6 +135,56 @@ describe('map page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
 
     expect(await screen.findByText(/تعذّر تحميل النقاط/)).toBeInTheDocument()
+  })
+})
+
+describe('opened on a place', () => {
+  const place = { id: 3, name: 'قلعة دمشق', latitude: '33.5116670', longitude: '36.3019440', is_active: true }
+
+  it('moves to the place from the address and shows its card once the points arrive', async () => {
+    const requests = mockApi([
+      { url: '/places/3', body: { data: place } },
+      { url: '/map/points', body: { data: [citadel], meta: { truncated: false, limit: 300 } } },
+      { url: '/governorates', body: { data: [] } },
+      { url: '/interests', body: { data: [] } },
+      { url: '/categories', body: { data: [] } },
+    ])
+    renderMap('/map?place=3')
+
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'خريطة الأماكن والخدمات' })).toHaveAttribute('data-focus', JSON.stringify({ latitude: 33.511667, longitude: 36.301944, zoom: 15 })),
+    )
+    expect(screen.queryByRole('heading', { name: 'قلعة دمشق', level: 2 })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    expect(await screen.findByRole('heading', { name: 'قلعة دمشق', level: 2 })).toBeInTheDocument()
+    expect(requests.filter((request) => request.url === '/places/3')).toHaveLength(1)
+  })
+
+  it.each(['/map?place=abc', '/map?place=0', '/map?place=-2', '/map?place=1.5', '/map'])('ignores %s', async (path) => {
+    const requests = mockMap()
+    renderMap(path)
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+    await screen.findByRole('button', { name: 'علامة قلعة دمشق' })
+
+    expect(requests.some((request) => request.url.startsWith('/places/'))).toBe(false)
+    expect(screen.getByRole('region', { name: 'خريطة الأماكن والخدمات' })).toHaveAttribute('data-focus', 'null')
+  })
+
+  it('still shows the map when the place cannot be loaded', async () => {
+    mockApi([
+      { url: '/places/9', status: 404 },
+      { url: '/map/points', body: { data: [citadel], meta: { truncated: false, limit: 300 } } },
+      { url: '/governorates', body: { data: [] } },
+      { url: '/interests', body: { data: [] } },
+      { url: '/categories', body: { data: [] } },
+    ])
+    renderMap('/map?place=9')
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    expect(await screen.findByRole('button', { name: 'علامة قلعة دمشق' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'خريطة الأماكن والخدمات' })).toHaveAttribute('data-focus', 'null')
   })
 })
 

@@ -33,8 +33,8 @@ export function usePlaces() {
   }
 }
 
-export function usePlace(id: number) {
-  return useQuery({ queryKey: placeKeys.detail(id), queryFn: () => placesApi.get(id) })
+export function usePlace(id: number, enabled = true) {
+  return useQuery({ queryKey: placeKeys.detail(id), queryFn: () => placesApi.get(id), enabled })
 }
 
 export function useGovernorates() {
