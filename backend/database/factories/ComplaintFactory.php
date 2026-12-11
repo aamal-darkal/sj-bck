@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Complaint;
 use App\Models\ComplaintReason;
+use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -33,6 +34,11 @@ class ComplaintFactory extends Factory
     public function forService(Service $service): static
     {
         return $this->state(['service_id' => $service->id, 'provider_id' => $service->provider_id]);
+    }
+
+    public function aboutProvider(ProviderProfile $provider): static
+    {
+        return $this->state(['service_id' => null, 'provider_id' => $provider->id]);
     }
 
     public function resolvedBy(User $admin): static
