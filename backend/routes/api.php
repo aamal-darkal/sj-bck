@@ -54,24 +54,26 @@ Route::get('auth/email/verify/{id}/{hash}', VerifyEmailController::class)
     ->middleware('throttle:6,1')
     ->name('verification.verify');
 
-Route::name('catalog.')->group(function () {
-    Route::get('categories', [Catalog\CategoryController::class, 'index'])->name('categories.index');
-    Route::get('interests', [Catalog\InterestController::class, 'index'])->name('interests.index');
-    Route::get('transport-modes', [Catalog\TransportModeController::class, 'index'])->name('transport-modes.index');
-    Route::get('governorates', [Catalog\GovernorateController::class, 'index'])->name('governorates.index');
-    Route::get('complaint-reasons', [Catalog\ComplaintReasonController::class, 'index'])->name('complaint-reasons.index');
+Route::middleware('throttle:public-reads')->group(function () {
+    Route::name('catalog.')->group(function () {
+        Route::get('categories', [Catalog\CategoryController::class, 'index'])->name('categories.index');
+        Route::get('interests', [Catalog\InterestController::class, 'index'])->name('interests.index');
+        Route::get('transport-modes', [Catalog\TransportModeController::class, 'index'])->name('transport-modes.index');
+        Route::get('governorates', [Catalog\GovernorateController::class, 'index'])->name('governorates.index');
+        Route::get('complaint-reasons', [Catalog\ComplaintReasonController::class, 'index'])->name('complaint-reasons.index');
+    });
+
+    Route::get('group-trips', [GroupTripController::class, 'index'])->name('group-trips.index');
+    Route::get('group-trips/{trip}', [GroupTripController::class, 'show'])->whereNumber('trip')->name('group-trips.show');
+
+    Route::get('map/points', [MapPointController::class, 'index'])->name('map.points');
+    Route::get('places', [PlaceController::class, 'index'])->name('places.index');
+    Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
+    Route::get('services', [ServiceController::class, 'index'])->name('services.index');
+    Route::get('services/{service}', [ServiceController::class, 'show'])->name('services.show');
+    Route::get('places/{place}/ratings', [Ratings\PlaceRatingController::class, 'index'])->name('places.ratings.index');
+    Route::get('services/{service}/ratings', [Ratings\ServiceRatingController::class, 'index'])->name('services.ratings.index');
 });
-
-Route::get('group-trips', [GroupTripController::class, 'index'])->name('group-trips.index');
-Route::get('group-trips/{trip}', [GroupTripController::class, 'show'])->whereNumber('trip')->name('group-trips.show');
-
-Route::get('map/points', [MapPointController::class, 'index'])->name('map.points');
-Route::get('places', [PlaceController::class, 'index'])->name('places.index');
-Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
-Route::get('services', [ServiceController::class, 'index'])->name('services.index');
-Route::get('services/{service}', [ServiceController::class, 'show'])->name('services.show');
-Route::get('places/{place}/ratings', [Ratings\PlaceRatingController::class, 'index'])->name('places.ratings.index');
-Route::get('services/{service}/ratings', [Ratings\ServiceRatingController::class, 'index'])->name('services.ratings.index');
 
 Route::middleware(['account', 'role:tourist'])->group(function () {
     Route::apiResource('plans', Plans\PlanController::class);
