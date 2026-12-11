@@ -3,8 +3,17 @@ import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { MapViewProps } from '../../map/components/MapView'
 import type { Plan } from '../types'
 import { NewPlanPage, PlanPage, PlansPage } from './PlanPages'
+
+vi.mock('../../map/components/MapView', () => ({
+  MapView: (props: MapViewProps) => (
+    <div role="region" aria-label={props.label}>
+      <button type="button" onClick={() => props.onMapClick?.({ latitude: 33.511388899, longitude: 36.306666781 })}>نقر داخل سوريا</button>
+    </div>
+  ),
+}))
 
 const routes: RouteObject[] = [
   { path: '/plans', element: <PlansPage /> },
@@ -111,7 +120,41 @@ describe('my plans', () => {
     })
   })
 
-  it('checks travellers and the start point before sending', async () => {
+  it('sets the start point by tapping the map and sends it', async () => {
+    const requests = mockApi([...lookups, { method: 'POST', url: '/plans', status: 201, body: { data: plan } }, { url: '/plans/7', body: { data: plan } }])
+    renderRoutes(routes, { path: '/plans/new', auth })
+
+    expect(screen.queryByLabelText('خط العرض')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('خط الطول')).not.toBeInTheDocument()
+    expect(screen.getByText('لم يُحدد موقع.')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('عنوان الخطة'), 'رحلة إلى دمشق')
+    await userEvent.type(screen.getByLabelText('تاريخ البداية'), '2027-01-02')
+    await userEvent.click(screen.getByRole('button', { name: 'تحديد الموقع على الخريطة' }))
+    await userEvent.click(screen.getByRole('button', { name: 'نقر داخل سوريا' }))
+    await userEvent.click(screen.getByRole('button', { name: 'تأكيد الموقع' }))
+    expect(screen.getByText('تم تحديد الموقع.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخطة' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ start_latitude: 33.51139, start_longitude: 36.30667 })
+  })
+
+  it('opens the saved start point and removes it', async () => {
+    const requests = mockApi([...lookups, { url: '/plans/7', body: { data: plan } }, { method: 'PUT', url: '/plans/7', body: { data: { ...plan, start_latitude: null, start_longitude: null } } }])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'تعديل بيانات الخطة' }))
+    expect(screen.getByText('تم تحديد الموقع.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إزالة الموقع' }))
+    expect(screen.getByText('لم يُحدد موقع.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ بيانات الخطة' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
+    expect(requests.find((request) => request.method === 'PUT')?.data).toMatchObject({ start_latitude: null, start_longitude: null })
+  })
+
+  it('checks travellers before sending', async () => {
     const requests = mockApi(lookups)
     renderRoutes(routes, { path: '/plans/new', auth })
 
@@ -119,11 +162,9 @@ describe('my plans', () => {
     await userEvent.type(screen.getByLabelText('تاريخ البداية'), '2027-01-02')
     await userEvent.clear(screen.getByLabelText('عدد المسافرين'))
     await userEvent.type(screen.getByLabelText('عدد المسافرين'), '60')
-    await userEvent.type(screen.getByLabelText('خط العرض'), '30')
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخطة' }))
 
     expect(await screen.findByText('عدد المسافرين من 1 إلى 50.')).toBeInTheDocument()
-    expect(screen.getByText('يجب أن يكون الموقع داخل سوريا: خط العرض بين 32 و37.5.')).toBeInTheDocument()
     expect(requests.some((request) => request.method === 'POST')).toBe(false)
   })
 })

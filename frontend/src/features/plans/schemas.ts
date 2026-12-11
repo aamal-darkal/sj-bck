@@ -1,19 +1,7 @@
 import { z } from 'zod'
+import { isInsideSyria, outsideSyriaMessage, type GeoPoint } from '../../shared/geo/syria'
 import type { CommitmentInput, PlanInput, PlanItemInput } from './api/plansApi'
 import type { Plan, PlanCommitment, PlanItem } from './types'
-
-const syria = { latitude: [32, 37.5], longitude: [35.5, 42.5] } as const
-
-function optionalCoordinate(axis: keyof typeof syria) {
-  const [min, max] = syria[axis]
-  const label = axis === 'latitude' ? 'خط العرض' : 'خط الطول'
-
-  return z
-    .string()
-    .trim()
-    .refine((value) => value === '' || !Number.isNaN(Number(value)), `أدخل ${label} صحيحاً.`)
-    .refine((value) => value === '' || Number.isNaN(Number(value)) || (Number(value) >= min && Number(value) <= max), `يجب أن يكون الموقع داخل سوريا: ${label} بين ${min} و${max}.`)
-}
 
 export const planSchema = z
   .object({
@@ -24,12 +12,16 @@ export const planSchema = z
     travellers: z.string().regex(/^\d+$/, 'أدخل عدد المسافرين.').refine((value) => Number(value) >= 1 && Number(value) <= 50, 'عدد المسافرين من 1 إلى 50.'),
     budget: z.string().trim().refine((value) => value === '' || /^\d+(\.\d{1,2})?$/.test(value), 'أدخل ميزانية صحيحة.'),
     transport_mode_id: z.string(),
-    start_latitude: optionalCoordinate('latitude'),
-    start_longitude: optionalCoordinate('longitude'),
+    start_latitude: z.string(),
+    start_longitude: z.string(),
   })
   .refine((values) => (values.start_latitude === '') === (values.start_longitude === ''), {
-    message: 'أدخل خط العرض وخط الطول معاً أو اتركهما فارغين.',
-    path: ['start_longitude'],
+    message: 'حدد نقطة البداية على الخريطة أو أزلها.',
+    path: ['start_latitude'],
+  })
+  .refine((values) => values.start_latitude === '' || isInsideSyria({ latitude: Number(values.start_latitude), longitude: Number(values.start_longitude) }), {
+    message: outsideSyriaMessage,
+    path: ['start_latitude'],
   })
 
 export type PlanValues = z.infer<typeof planSchema>
@@ -46,6 +38,15 @@ export function planToValues(plan: Plan | null): PlanValues {
     start_latitude: plan?.start_latitude ?? '',
     start_longitude: plan?.start_longitude ?? '',
   }
+}
+
+/** The start point kept in the form as text, or null when none is set. */
+export function startPointOf(values: Pick<PlanValues, 'start_latitude' | 'start_longitude'>): GeoPoint | null {
+  return values.start_latitude === '' || values.start_longitude === '' ? null : { latitude: Number(values.start_latitude), longitude: Number(values.start_longitude) }
+}
+
+export function startPointValues(point: GeoPoint | null): Pick<PlanValues, 'start_latitude' | 'start_longitude'> {
+  return { start_latitude: point ? String(point.latitude) : '', start_longitude: point ? String(point.longitude) : '' }
 }
 
 export function valuesToPlanInput(values: PlanValues): PlanInput {
