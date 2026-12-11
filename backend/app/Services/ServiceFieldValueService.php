@@ -89,6 +89,22 @@ class ServiceFieldValueService
     }
 
     /**
+     * The filled fields with their labels, in template order, as tourists read them.
+     *
+     * @return array<int, array{label: string, type: string, value: mixed}>
+     */
+    public function filled(Service $service): array
+    {
+        $values = $this->present($service);
+
+        return $service->template->fields
+            ->filter(fn (TemplateField $field): bool => $values[$field->field_key] !== null)
+            ->map(fn (TemplateField $field): array => ['label' => $field->label, 'type' => $field->data_type, 'value' => $values[$field->field_key]])
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return array<int, mixed>
      */
     private function typeRules(TemplateField $field): array
