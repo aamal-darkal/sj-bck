@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
 class ServiceSeeder extends Seeder
 {
     /**
-     * Add missing demo services with their field values and interests, without touching existing rows.
+     * Add missing demo services with their field values and interests, without touching existing values.
+     * A service whose template needs a location gets its provider's one when it has none.
      */
     public function run(): void
     {
@@ -35,6 +36,13 @@ class ServiceSeeder extends Seeder
                             'estimated_duration_minutes' => $minutes,
                         ],
                     );
+
+                    if ($template->requires_location && $service->latitude === null) {
+                        $service->update([
+                            'latitude' => $providers[$providerKey]->latitude,
+                            'longitude' => $providers[$providerKey]->longitude,
+                        ]);
+                    }
 
                     if (! $service->wasRecentlyCreated) {
                         return;
