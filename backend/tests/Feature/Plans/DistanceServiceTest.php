@@ -90,10 +90,10 @@ class DistanceServiceTest extends TestCase
         $this->assertEqualsWithDelta($straightKm * DistanceService::ROAD_FACTOR, $leg->distanceKm, 0.3);
         $this->assertEqualsWithDelta($leg->distanceKm / DistanceService::AVERAGE_SPEED_KMH * 60, $leg->durationMinutes, 0.01);
         $this->assertSame('haversine', DistanceCache::sole()->source);
-        $this->assertSame(2, $attempts, 'one request and one retry');
+        $this->assertSame(1, $attempts, 'a silent server is waited for only once');
 
         $this->assertTrue($this->service()->between(Stop::place($this->citadel), Stop::place($this->qasioun))->isApproximate());
-        $this->assertSame(2, $attempts, 'OSRM is skipped while it is marked unavailable');
+        $this->assertSame(1, $attempts, 'OSRM is skipped while it is marked unavailable');
     }
 
     public function test_server_errors_also_fall_back(): void
