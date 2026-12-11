@@ -47,6 +47,8 @@ export type GroupTripRegistration = {
 export type GroupTripFilters = {
   status: '' | 'open' | 'full' | 'closed'
   search: string
+  from: string
+  to: string
 }
 
 export const maxPersonsPerRegistration = 10

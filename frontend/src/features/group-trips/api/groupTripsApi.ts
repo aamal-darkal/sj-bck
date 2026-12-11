@@ -4,7 +4,13 @@ import type { GroupTrip, GroupTripFilters, GroupTripRegistration } from '../type
 
 export const groupTripsApi = {
   async list(filters: GroupTripFilters, page: number): Promise<Paginated<GroupTrip>> {
-    const params = { page, ...(filters.status && { status: filters.status }), ...(filters.search && { search: filters.search }) }
+    const params = {
+      page,
+      ...(filters.status && { status: filters.status }),
+      ...(filters.search && { search: filters.search }),
+      ...(filters.from && { from: filters.from }),
+      ...(filters.to && { to: filters.to }),
+    }
     const { data } = await api.get<Paginated<GroupTrip>>('/group-trips', { params })
     return data
   },

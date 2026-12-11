@@ -15,7 +15,7 @@ export const groupTripKeys = {
   mine: ['group-trip-registrations'] as const,
 }
 
-const emptyFilters: GroupTripFilters = { status: '', search: '' }
+const emptyFilters: GroupTripFilters = { status: '', search: '', from: '', to: '' }
 
 export function useGroupTrips() {
   const [filters, setFilters] = useState<GroupTripFilters>(emptyFilters)
