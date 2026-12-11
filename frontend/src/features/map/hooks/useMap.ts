@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { isInsideSyria, outsideSyriaMessage, type GeoPoint } from '../../../shared/geo/syria'
-import { useNearMe } from '../../places/hooks/usePlaces'
+import { usePlace, useNearMe } from '../../places/hooks/usePlaces'
 import { mapApi } from '../api/mapApi'
 import { pointKey, type MapBounds, type MapFilters, type MapPoint } from '../types'
 
@@ -43,14 +43,22 @@ export function useMapPoints(filters: MapFilters, bounds: MapBounds | null) {
 /** Moves the map to a point; without a zoom the current zoom is kept. */
 export type MapFocus = GeoPoint & { zoom?: number }
 
-/** The map page state: filters, the visible area, the selected point and the "my location" button. */
-export function useMapExplorer() {
+/** The map page state: filters, the visible area, the selected point and the "my location" button. `placeId` opens the map on that place. */
+export function useMapExplorer(placeId: number | null = null) {
   const [filters, setFilters] = useState<MapFilters>(initialMapFilters)
   const [bounds, setBounds] = useState<MapBounds | null>(null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [focus, setFocus] = useState<MapFocus | null>(null)
   const [outside, setOutside] = useState(false)
+  const [openedPlaceId, setOpenedPlaceId] = useState<number | null>(null)
+  const place = usePlace(placeId ?? 0, placeId !== null)
   const query = useMapPoints(filters, bounds)
+
+  if (place.data && openedPlaceId !== place.data.id) {
+    setOpenedPlaceId(place.data.id)
+    setFocus({ latitude: Number(place.data.latitude), longitude: Number(place.data.longitude), zoom: 15 })
+    setSelectedKey(pointKey({ type: 'place', id: place.data.id }))
+  }
   const points: MapPoint[] = query.data?.data ?? []
 
   const nearMe = useNearMe((point) => {

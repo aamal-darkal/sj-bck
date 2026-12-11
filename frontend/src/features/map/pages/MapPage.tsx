@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Alert, Button, Page, Stack } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import { AddToPlanPanel } from '../components/AddToPlanPanel'
@@ -13,7 +14,9 @@ import { pointKey } from '../types'
 import styles from './MapPage.module.css'
 
 export function MapPage() {
-  const explorer = useMapExplorer()
+  const [params] = useSearchParams()
+  const placeParam = Number(params.get('place'))
+  const explorer = useMapExplorer(Number.isInteger(placeParam) && placeParam > 0 ? placeParam : null)
   const routing = useRouting()
   const { user } = useAuth()
   const [addingKey, setAddingKey] = useState<string | null>(null)
