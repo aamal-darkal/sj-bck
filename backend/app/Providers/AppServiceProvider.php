@@ -32,8 +32,15 @@ class AppServiceProvider extends ServiceProvider
     {
         Password::defaults(fn (): Password => Password::min(8)->letters()->numbers());
 
-        RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(5)->by(
-            Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip())
+        RateLimiter::for('login', fn (Request $request): array => [
+            Limit::perMinute(5)->by(Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip())),
+            Limit::perMinute(30)->by('login:ip:'.$request->ip())->response(
+                fn (Request $request, array $headers) => $this->throttled('محاولات دخول كثيرة من هذا الجهاز. حاول مجدداً بعد دقيقة.', $headers)
+            ),
+        ]);
+
+        RateLimiter::for('public-reads', fn (Request $request): Limit => Limit::perMinute(120)->by('public:'.$request->ip())->response(
+            fn (Request $request, array $headers) => $this->throttled('طلبات كثيرة. يرجى المحاولة بعد قليل.', $headers)
         ));
 
         RateLimiter::for('booking-connection-test', fn (Request $request): Limit => Limit::perMinute(10)->by(
