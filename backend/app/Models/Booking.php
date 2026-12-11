@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  * sending → pending → confirmed | rejected; cancel_requested → cancelled; "failed" means it could not be sent.
  */
 #[Fillable([
-    'user_id', 'service_id', 'plan_item_id', 'group_trip_id', 'start_date', 'end_date', 'persons',
+    'user_id', 'service_id', 'plan_item_id', 'plan_id', 'group_trip_id', 'start_date', 'end_date', 'persons',
     'quoted_price', 'external_reference', 'idempotency_key', 'status', 'attempt_count', 'next_poll_at', 'last_error',
 ])]
 class Booking extends Model
@@ -95,6 +95,14 @@ class Booking extends Model
     public function planItem(): BelongsTo
     {
         return $this->belongsTo(PlanItem::class);
+    }
+
+    /**
+     * @return BelongsTo<Plan, $this>
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
     }
 
     /**
