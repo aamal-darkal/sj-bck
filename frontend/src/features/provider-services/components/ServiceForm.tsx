@@ -1,6 +1,9 @@
+import { useWatch } from 'react-hook-form'
 import { FormRootError } from '../../../shared/forms/FormRootError'
+import { pointFromStrings, pointToStrings } from '../../../shared/geo/syria'
 import { Button, CheckboxField, SelectField, Stack, TextField } from '../../../shared/ui'
 import { useInterests } from '../../catalog/hooks/useCatalog'
+import { PointField } from '../../map/components/PointField'
 import type { ServiceTemplate } from '../../templates/types'
 import { useServiceForm } from '../hooks/useProviderServices'
 import { pricingUnitLabels, pricingUnits, type ProviderService } from '../types'
@@ -16,6 +19,7 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
   const interests = useInterests()
   const { form, submit, isPending } = useServiceForm(template, service, onSaved)
   const { errors } = form.formState
+  const [latitude, longitude] = useWatch({ control: form.control, name: ['latitude', 'longitude'] })
 
   return (
     <form onSubmit={submit} noValidate>
@@ -39,15 +43,17 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
           />
         </Stack>
 
-        {template.requires_location && (
-          <fieldset>
-            <legend>الموقع *</legend>
-            <Stack direction="row" gap={3} align="start">
-              <TextField label="خط العرض" dir="ltr" inputMode="decimal" error={errors.latitude?.message} {...form.register('latitude')} />
-              <TextField label="خط الطول" dir="ltr" inputMode="decimal" error={errors.longitude?.message} {...form.register('longitude')} />
-            </Stack>
-          </fieldset>
-        )}
+        <PointField
+          label={template.requires_location ? 'الموقع *' : 'الموقع (اختياري)'}
+          required={template.requires_location}
+          value={pointFromStrings(latitude, longitude)}
+          error={errors.latitude?.message ?? errors.longitude?.message}
+          onChange={(point) => {
+            const values = pointToStrings(point)
+            form.setValue('latitude', values.latitude, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+            form.setValue('longitude', values.longitude, { shouldDirty: true })
+          }}
+        />
 
         {(template.fields ?? []).length > 0 && (
           <fieldset>

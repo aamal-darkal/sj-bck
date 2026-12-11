@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isInsideSyria, outsideSyriaMessage } from '../../shared/geo/syria'
 import type { ServiceTemplate, TemplateField } from '../templates/types'
 import type { ServiceInput } from './api/providerServicesApi'
 import { pricingUnits, type FieldValue, type ProviderService } from './types'
@@ -16,7 +17,6 @@ export type ServiceFormValues = {
 }
 
 const decimal = /^\d+(\.\d{1,2})?$/
-const coordinate = /^-?\d{1,3}(\.\d+)?$/
 
 function isUrl(value: string): boolean {
   try {
@@ -59,21 +59,21 @@ export function buildServiceSchema(template: ServiceTemplate) {
       name: z.string().trim().min(1, 'حقل اسم الخدمة مطلوب.').max(255),
       price: z.string().trim().regex(decimal, 'أدخل سعراً صحيحاً بمنزلتين عشريتين على الأكثر.'),
       pricing_unit: z.enum(pricingUnits, 'يرجى اختيار وحدة التسعير.'),
-      latitude: z.string().trim().refine((value) => value === '' || coordinate.test(value), 'أدخل خط عرض صحيحاً.'),
-      longitude: z.string().trim().refine((value) => value === '' || coordinate.test(value), 'أدخل خط طول صحيحاً.'),
+      latitude: z.string(),
+      longitude: z.string(),
       estimated_duration_minutes: z.string().trim().refine((value) => value === '' || /^\d+$/.test(value), 'أدخل عدد دقائق صحيحاً.'),
       interest_ids: z.array(z.string()),
       values: z.object(Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, fieldRule(field)]))),
     })
     .superRefine((values, context) => {
-      if (!template.requires_location) {
-        return
-      }
+      const hasBoth = values.latitude !== '' && values.longitude !== ''
 
-      for (const key of ['latitude', 'longitude'] as const) {
-        if (values[key] === '') {
-          context.addIssue({ code: 'custom', path: [key], message: locationMessage })
-        }
+      if (template.requires_location && !hasBoth) {
+        context.addIssue({ code: 'custom', path: ['latitude'], message: locationMessage })
+      } else if ((values.latitude === '') !== (values.longitude === '')) {
+        context.addIssue({ code: 'custom', path: ['latitude'], message: 'حدد الموقع على الخريطة أو أزله.' })
+      } else if (hasBoth && !isInsideSyria({ latitude: Number(values.latitude), longitude: Number(values.longitude) })) {
+        context.addIssue({ code: 'custom', path: ['latitude'], message: outsideSyriaMessage })
       }
     })
 }

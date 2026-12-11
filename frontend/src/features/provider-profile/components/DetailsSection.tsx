@@ -1,6 +1,9 @@
+import { useWatch } from 'react-hook-form'
 import { FormRootError } from '../../../shared/forms/FormRootError'
+import { pointFromStrings, pointToStrings } from '../../../shared/geo/syria'
 import { Alert, Button, CheckboxField, Stack, TextAreaField, TextField } from '../../../shared/ui'
 import { useCategories, useInterests } from '../../catalog/hooks/useCatalog'
+import { PointField } from '../../map/components/PointField'
 import { useDetailsForm } from '../hooks/useProfile'
 import type { FullProfile } from '../types'
 
@@ -9,6 +12,7 @@ export function DetailsSection({ profile, readOnly }: { profile: FullProfile; re
   const interests = useInterests()
   const { form, submit, isPending, isSaved } = useDetailsForm(profile)
   const { errors } = form.formState
+  const [latitude, longitude] = useWatch({ control: form.control, name: ['latitude', 'longitude'] })
   const subCategories = categories.data?.find((category) => category.id === profile.main_category_id)?.sub_categories ?? []
   const subCategoryError =
     errors.sub_category_ids?.message ?? (Array.isArray(errors.sub_category_ids) ? errors.sub_category_ids.find(Boolean)?.message : undefined)
@@ -23,10 +27,16 @@ export function DetailsSection({ profile, readOnly }: { profile: FullProfile; re
           <p>التصنيف الرئيسي: {profile.main_category_name} (لا يمكن تغييره)</p>
           <TextField label="اسم المنشأة" error={errors.business_name?.message} {...form.register('business_name')} />
           <TextAreaField label="الوصف" error={errors.description?.message} {...form.register('description')} />
-          <Stack direction="row" gap={3} align="start">
-            <TextField label="خط العرض" dir="ltr" inputMode="decimal" error={errors.latitude?.message} {...form.register('latitude')} />
-            <TextField label="خط الطول" dir="ltr" inputMode="decimal" error={errors.longitude?.message} {...form.register('longitude')} />
-          </Stack>
+          <PointField
+            label="موقع المنشأة (اختياري)"
+            value={pointFromStrings(latitude, longitude)}
+            error={errors.latitude?.message ?? errors.longitude?.message}
+            onChange={(point) => {
+              const values = pointToStrings(point)
+              form.setValue('latitude', values.latitude, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+              form.setValue('longitude', values.longitude, { shouldDirty: true })
+            }}
+          />
           {subCategories.length > 0 && (
             <fieldset>
               <legend>التصنيفات الفرعية</legend>
