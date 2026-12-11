@@ -210,6 +210,7 @@ class CostCalculatorTest extends TestCase
     public function test_approximate_legs_are_retried_once_they_are_due(): void
     {
         config(['services.osrm.url' => 'https://osrm.test']);
+        $this->freezeTime();
         $osrmIsUp = false;
         $requests = 0;
         Http::fake(function ($request) use (&$osrmIsUp, &$requests) {
@@ -226,11 +227,11 @@ class CostCalculatorTest extends TestCase
         $requestsWhileDown = $requests;
         $osrmIsUp = true;
 
-        $this->travel(2)->hours();
+        $this->travel(30)->seconds();
         $this->assertTrue($this->cost($plan)['days'][0]['legs'][0]['approximate'], 'not due yet');
         $this->assertSame($requestsWhileDown, $requests);
 
-        $this->travel(23)->hours();
+        $this->travel(31)->seconds();
         $cost = $this->cost($plan);
         $this->assertFalse($cost['days'][0]['legs'][0]['approximate']);
         $this->assertSame(4.0, (float) $cost['transport_km']);

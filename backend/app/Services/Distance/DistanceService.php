@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
  * 1. Cache: places/services in distance_cache (either direction); free points in the app cache by rounded coordinates.
  * 2. OSRM: one route request for all stops; each leg is cached.
  * 3. Fallback when OSRM is unavailable or finds no route: straight-line distance × road factor at an average speed.
- *    Fallback results become stale after a day so OSRM is tried again; after an outage OSRM is skipped for a while.
+ *    Fallback results become stale after a minute so OSRM is tried again; after an outage OSRM is skipped that long.
  */
 class DistanceService
 {
@@ -21,12 +21,10 @@ class DistanceService
 
     public const AVERAGE_SPEED_KMH = 50;
 
-    /** Hours after which an approximate (fallback) distance is asked from OSRM again. */
-    public const APPROXIMATE_RETRY_HOURS = 24;
+    /** Seconds after a failure during which estimates are used; then OSRM is asked again. */
+    public const FALLBACK_SECONDS = 60;
 
     public const UNAVAILABLE_KEY = 'osrm:unavailable';
-
-    public const UNAVAILABLE_SECONDS = 300;
 
     private const POINT_TTL_DAYS = 30;
 
@@ -76,7 +74,7 @@ class DistanceService
         if ($from->isKnown() && $to->isKnown()) {
             $row = DistanceCache::query()->where($this->pairKey($from, $to))->first();
 
-            if (! $row || ($row->source === 'haversine' && $row->updated_at->lt(now()->subHours(self::APPROXIMATE_RETRY_HOURS)))) {
+            if (! $row || ($row->source === 'haversine' && $row->updated_at->lt(now()->subSeconds(self::FALLBACK_SECONDS)))) {
                 return null;
             }
 
@@ -100,7 +98,7 @@ class DistanceService
             return;
         }
 
-        $ttl = $leg->isApproximate() ? now()->addHours(self::APPROXIMATE_RETRY_HOURS) : now()->addDays(self::POINT_TTL_DAYS);
+        $ttl = $leg->isApproximate() ? now()->addSeconds(self::FALLBACK_SECONDS) : now()->addDays(self::POINT_TTL_DAYS);
         Cache::put($this->pointKey($from, $to), ['km' => $leg->distanceKm, 'minutes' => $leg->durationMinutes, 'source' => $leg->source], $ttl);
     }
 
@@ -121,13 +119,13 @@ class DistanceService
             $response = Http::timeout((int) config('services.osrm.timeout'))
                 ->get($url, ['overview' => 'false', 'steps' => 'false']);
         } catch (ConnectionException) {
-            Cache::put(self::UNAVAILABLE_KEY, true, self::UNAVAILABLE_SECONDS);
+            Cache::put(self::UNAVAILABLE_KEY, true, self::FALLBACK_SECONDS);
 
             return null;
         }
 
         if ($response->serverError() || $response->status() === 429) {
-            Cache::put(self::UNAVAILABLE_KEY, true, self::UNAVAILABLE_SECONDS);
+            Cache::put(self::UNAVAILABLE_KEY, true, self::FALLBACK_SECONDS);
 
             return null;
         }
