@@ -16,6 +16,7 @@ class AdminRemovalNotificationsTest extends TestCase
 
     public function test_removing_an_admin_drops_only_their_admin_notifications(): void
     {
+        $this->freezeTime();
         $main = User::factory()->mainAdmin()->create();
         $removed = User::factory()->admin()->create();
         $otherAdmin = User::factory()->admin()->create();
@@ -54,6 +55,6 @@ class AdminRemovalNotificationsTest extends TestCase
      */
     private function types(User $user): array
     {
-        return $user->notifications()->orderBy('type')->pluck('type')->all();
+        return $user->notifications()->reorder('type')->pluck('type')->all();
     }
 }
