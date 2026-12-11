@@ -1,22 +1,8 @@
 import { z } from 'zod'
+import { isInsideSyria, outsideSyriaMessage } from '../../shared/geo/syria'
 import { daysToHours, hoursToDays, weeklyDaysSchema } from '../../shared/hours/weeklyHours'
 import type { Place, PlaceImage } from '../places/types'
 import type { ImageCredits, PlaceInput } from './api/adminPlacesApi'
-
-/** Same bounds as the backend: places are inside Syria. */
-const bounds = { latitude: [32, 37.5], longitude: [35.5, 42.5] } as const
-
-function coordinate(axis: keyof typeof bounds) {
-  const [min, max] = bounds[axis]
-  const label = axis === 'latitude' ? 'خط العرض' : 'خط الطول'
-
-  return z
-    .string()
-    .trim()
-    .min(1, `حقل ${label} مطلوب.`)
-    .refine((value) => value === '' || !Number.isNaN(Number(value)), `أدخل ${label} صحيحاً.`)
-    .refine((value) => value === '' || Number.isNaN(Number(value)) || (Number(value) >= min && Number(value) <= max), `يجب أن يكون الموقع داخل سوريا: ${label} بين ${min} و${max}.`)
-}
 
 const optionalNumber = (message: string) => z.string().trim().refine((value) => value === '' || /^\d+(\.\d{1,2})?$/.test(value), message)
 
@@ -25,8 +11,8 @@ export const placeSchema = z
     governorate_id: z.string().min(1, 'يرجى اختيار المحافظة.'),
     name: z.string().trim().min(1, 'حقل اسم المكان مطلوب.').max(255),
     description: z.string().max(5000, 'يجب ألا يتجاوز الوصف 5000 حرف.'),
-    latitude: coordinate('latitude'),
-    longitude: coordinate('longitude'),
+    latitude: z.string(),
+    longitude: z.string(),
     estimated_duration_minutes: z.string().trim().refine((value) => value === '' || /^\d+$/.test(value), 'أدخل عدد دقائق صحيحاً.'),
     entry_price: optionalNumber('أدخل سعراً صحيحاً بمنزلتين عشريتين على الأكثر.'),
     is_outdoor: z.boolean(),
@@ -34,6 +20,11 @@ export const placeSchema = z
     is_always_open: z.boolean(),
     interest_ids: z.array(z.string()),
     days: weeklyDaysSchema,
+  })
+  .refine((values) => values.latitude !== '' && values.longitude !== '', { message: 'حدد موقع المكان على الخريطة.', path: ['latitude'] })
+  .refine((values) => values.latitude === '' || values.longitude === '' || isInsideSyria({ latitude: Number(values.latitude), longitude: Number(values.longitude) }), {
+    message: outsideSyriaMessage,
+    path: ['latitude'],
   })
   .refine((values) => values.is_always_open || values.days.some((day) => day.open), {
     message: 'حدد ساعات العمل أو اختر أن المكان مفتوح دائماً.',

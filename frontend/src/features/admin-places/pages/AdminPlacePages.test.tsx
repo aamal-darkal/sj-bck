@@ -3,8 +3,22 @@ import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
+import type { MapViewProps } from '../../map/components/MapView'
 import type { Place } from '../../places/types'
 import { AdminPlacesPage, EditPlacePage, NewPlacePage } from './AdminPlacePages'
+
+vi.mock('../../map/components/MapView', () => ({
+  MapView: (props: MapViewProps) => (
+    <div role="region" aria-label={props.label} data-focus={JSON.stringify(props.focus ?? null)}>
+      <button type="button" onClick={() => props.onMapClick?.({ latitude: 33.5102, longitude: 36.3069 })}>
+        نقر داخل سوريا
+      </button>
+      <button type="button" onClick={() => props.onMapClick?.({ latitude: 30.0444, longitude: 31.2357 })}>
+        نقر خارج سوريا
+      </button>
+    </div>
+  ),
+}))
 
 const routes: RouteObject[] = [
   { path: '/admin/catalog/places', element: <AdminPlacesPage /> },
@@ -78,8 +92,11 @@ describe('place form', () => {
 
     await userEvent.type(screen.getByLabelText('اسم المكان'), 'قصر العظم')
     await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
-    await userEvent.type(screen.getByLabelText('خط العرض'), '33.5102')
-    await userEvent.type(screen.getByLabelText('خط الطول'), '36.3069')
+    expect(screen.queryByLabelText('خط العرض')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('خط الطول')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'تحديد الموقع على الخريطة' }))
+    await userEvent.click(screen.getByRole('button', { name: 'نقر داخل سوريا' }))
+    await userEvent.click(screen.getByRole('button', { name: 'تأكيد الموقع' }))
     await userEvent.type(screen.getByLabelText('سعر الدخول (دولار)'), '3')
     await userEvent.click(screen.getByLabelText('الأحد — مفتوح'))
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء المكان' }))
@@ -101,17 +118,46 @@ describe('place form', () => {
     })
   })
 
-  it('checks the location is inside Syria and that hours or always-open are set', async () => {
+  it('finds a place by name and uses the result as the location', async () => {
+    const requests = mockApi([
+      ...lookups,
+      { url: '/geocode', body: { data: [{ display_name: 'قصر العظم، دمشق', latitude: 33.51, longitude: 36.3 }], meta: { status: 'ok' } } },
+      { method: 'POST', url: '/admin/places', status: 201, body: { data: { ...citadel, id: 9 } } },
+      { url: '/admin/places/9', body: { data: { ...citadel, id: 9 } } },
+    ])
+    renderRoutes(routes, { path: '/admin/catalog/places/new', auth: admin })
+
+    await userEvent.type(screen.getByLabelText('اسم المكان'), 'قصر العظم')
+    await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
+    await userEvent.click(screen.getByRole('button', { name: 'تحديد الموقع على الخريطة' }))
+    await userEvent.type(screen.getByLabelText('ابحث عن مكان بالاسم'), 'قصر العظم')
+    expect(requests.some((request) => request.url === '/geocode')).toBe(false)
+    await userEvent.type(screen.getByLabelText('ابحث عن مكان بالاسم'), '{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'قصر العظم، دمشق' }))
+    await userEvent.click(screen.getByRole('button', { name: 'تأكيد الموقع' }))
+    await userEvent.click(screen.getByLabelText('الأحد — مفتوح'))
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء المكان' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+    expect(requests.filter((request) => request.url === '/geocode')).toHaveLength(1)
+    expect(requests.find((request) => request.url === '/geocode')?.params).toEqual({ q: 'قصر العظم' })
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ latitude: 33.51, longitude: 36.3 })
+  })
+
+  it('requires a location, refuses a tap outside Syria and checks that hours or always-open are set', async () => {
     const requests = mockApi(lookups)
     renderRoutes(routes, { path: '/admin/catalog/places/new', auth: admin })
 
     await userEvent.type(screen.getByLabelText('اسم المكان'), 'مكان')
     await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
-    await userEvent.type(screen.getByLabelText('خط العرض'), '36.30')
-    await userEvent.type(screen.getByLabelText('خط الطول'), '33.51')
+    await userEvent.click(screen.getByRole('button', { name: 'تحديد الموقع على الخريطة' }))
+    await userEvent.click(screen.getByRole('button', { name: 'نقر خارج سوريا' }))
+    expect(screen.getByText('هذا الموقع خارج سوريا.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تأكيد الموقع' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'إلغاء' }))
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء المكان' }))
 
-    expect(await screen.findByText('يجب أن يكون الموقع داخل سوريا: خط الطول بين 35.5 و42.5.')).toBeInTheDocument()
+    expect(await screen.findByText('حدد موقع المكان على الخريطة.')).toBeInTheDocument()
     expect(screen.getByText('حدد ساعات العمل أو اختر أن المكان مفتوح دائماً.')).toBeInTheDocument()
     expect(requests.some((request) => request.method === 'POST')).toBe(false)
 
