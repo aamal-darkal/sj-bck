@@ -7,6 +7,7 @@ import { ComplaintForm } from '../../complaints/components/ComplaintForm'
 import { formatDuration } from '../../places/format'
 import { RatingsSection } from '../../ratings/components/RatingsSection'
 import { ProviderDetails } from '../components/ProviderDetails'
+import { ServiceFields } from '../components/ServiceFields'
 import { useService } from '../hooks/useServices'
 import { pricingUnitLabels } from '../types'
 
@@ -34,6 +35,7 @@ export function ServiceDetailPage() {
                 {formatDuration(data.estimated_duration_minutes) && <span>المدة التقديرية: {formatDuration(data.estimated_duration_minutes)}</span>}
               </Stack>
             </Card>
+            {!!data.details?.length && <ServiceFields fields={data.details} />}
             {data.provider && <ProviderDetails provider={data.provider} />}
             <RatingsSection target={{ kind: 'service', id: data.id }} average={data.avg_rating} count={data.ratings_count} />
             {user?.role === 'tourist' && user.email_verified && (

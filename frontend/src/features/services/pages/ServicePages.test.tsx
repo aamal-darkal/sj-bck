@@ -79,6 +79,35 @@ describe('service page provider details', () => {
   })
 })
 
+describe('service page template fields', () => {
+  it('shows the filled fields with their labels, linking web addresses only', async () => {
+    mockApi([
+      {
+        url: '/services/9',
+        body: {
+          data: {
+            ...room,
+            details: [
+              { label: 'عدد الأسرّة', type: 'number', value: 2 },
+              { label: 'موقف سيارات', type: 'boolean', value: false },
+              { label: 'جولة مصورة', type: 'url', value: 'https://example.com/tour' },
+              { label: 'ملف', type: 'url', value: 'ftp://example.com/file' },
+            ],
+          },
+        },
+      },
+      { url: '/services/9/ratings', body: { data: [], meta: { ...meta, total: 0 } } },
+    ])
+    renderRoutes(routes, { path: '/services/9' })
+
+    const section = await screen.findByRole('region', { name: 'تفاصيل الخدمة' })
+    expect(section).toHaveTextContent('عدد الأسرّة: 2')
+    expect(section).toHaveTextContent('موقف سيارات: لا')
+    expect(within(section).getAllByRole('link')).toHaveLength(1)
+    expect(within(section).getByRole('link', { name: 'https://example.com/tour' })).toBeInTheDocument()
+  })
+})
+
 describe('service page ratings', () => {
   it('shows the average, first names and hides moderated comments', async () => {
     mockService()
