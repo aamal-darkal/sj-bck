@@ -14,6 +14,7 @@ const navByRole: Record<Role, NavItem[]> = {
   tourist: [
     { to: '/', label: 'الرئيسية' },
     { to: '/places', label: 'الأماكن' },
+    { to: '/map', label: 'الخريطة' },
     { to: '/group-trips', label: 'الرحلات الجماعية' },
     { to: '/plans', label: 'خططي' },
     { to: '/bookings', label: 'حجوزاتي' },
@@ -78,6 +79,9 @@ export function AppLayout() {
             <>
               <NavLink to="/places" className={styles.link}>
                 الأماكن
+              </NavLink>
+              <NavLink to="/map" className={styles.link}>
+                الخريطة
               </NavLink>
               <NavLink to="/group-trips" className={styles.link}>
                 الرحلات الجماعية

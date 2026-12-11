@@ -1,0 +1,20 @@
+.map {
+  width: 100%;
+  height: var(--map-height);
+  min-height: var(--map-min-height);
+  max-height: 70vh;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  direction: ltr;
+  z-index: 0;
+}
+
+.map :global(.leaflet-control-attribution) {
+  font-family: var(--font-family);
+}
+
+.map :global(.leaflet-tooltip) {
+  direction: rtl;
+  font-family: var(--font-family);
+}

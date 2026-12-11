@@ -25,6 +25,10 @@
   --color-focus: #757575;
   --color-badge: #616161;
   --color-on-badge: #ffffff;
+  --color-map-place: var(--color-success);
+  --color-map-service: var(--color-warning);
+  --color-map-point: var(--color-primary);
+  --color-map-route: var(--color-primary);
 
   --font-family: Tahoma, 'Segoe UI', 'Noto Sans Arabic', sans-serif;
   --font-size-xs: 0.75rem;
@@ -60,6 +64,9 @@
   --image-thumb-size: 10rem;
   --image-thumb-aspect: 4 / 3;
   --stat-min-width: 9rem;
+  --map-height: 28rem;
+  --map-min-height: 18rem;
+  --map-panel-width: 20rem;
 }
 
 [data-theme='b'] {
