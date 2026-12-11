@@ -1,4 +1,6 @@
+/// <reference types="node" />
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { applyTheme, resolveTheme } from './theme'
 
 describe('theme', () => {
@@ -15,5 +17,13 @@ describe('theme', () => {
     applyTheme('b')
 
     expect(document.documentElement.dataset.theme).toBe('b')
+  })
+
+  it('neither forces a body width nor hides sideways overflow', () => {
+    const baseCss = readFileSync('src/shared/theme/base.css', 'utf8')
+    const body = /^body\s*\{[^}]*\}/m.exec(baseCss)?.[0]
+
+    expect(body).toContain('margin: 0')
+    expect(body).not.toMatch(/min-width|overflow/)
   })
 })
