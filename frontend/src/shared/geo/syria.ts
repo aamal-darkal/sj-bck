@@ -14,6 +14,15 @@ export function isInsideSyria({ latitude, longitude }: GeoPoint): boolean {
   )
 }
 
+/** A point kept as two form strings, or null when either is empty. */
+export function pointFromStrings(latitude: string, longitude: string): GeoPoint | null {
+  return latitude === '' || longitude === '' ? null : { latitude: Number(latitude), longitude: Number(longitude) }
+}
+
+export function pointToStrings(point: GeoPoint | null): { latitude: string; longitude: string } {
+  return { latitude: point ? String(point.latitude) : '', longitude: point ? String(point.longitude) : '' }
+}
+
 /** Five decimals, as the browser location is rounded everywhere. */
 export function roundPoint({ latitude, longitude }: GeoPoint): GeoPoint {
   return { latitude: Number(latitude.toFixed(5)), longitude: Number(longitude.toFixed(5)) }
