@@ -51,11 +51,14 @@ function usePlanMutation<TVariables>(mutationFn: (variables: TVariables) => Prom
   })
 }
 
-export function usePlanForm(plan: Plan | null, onSaved: (plan: Plan) => void) {
+/** `beforeSave` runs once the form is valid, and its failure keeps the plan from being saved. */
+export function usePlanForm(plan: Plan | null, onSaved: (plan: Plan) => void, beforeSave?: () => Promise<void>) {
   const form = useForm<PlanValues>({ resolver: zodResolver(planSchema), defaultValues: planToValues(plan) })
-  const mutation = usePlanMutation((values: PlanValues) =>
-    plan ? plansApi.update(plan.id, valuesToPlanInput(values)) : plansApi.create(valuesToPlanInput(values)),
-  )
+  const mutation = usePlanMutation(async (values: PlanValues) => {
+    await beforeSave?.()
+
+    return plan ? plansApi.update(plan.id, valuesToPlanInput(values)) : plansApi.create(valuesToPlanInput(values))
+  })
 
   const submit = form.handleSubmit((values) =>
     mutation.mutate(values, {

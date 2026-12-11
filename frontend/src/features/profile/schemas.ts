@@ -15,6 +15,13 @@ export type PhoneValues = z.infer<typeof phoneSchema>
 
 export const answerChoices = ['', 'yes', 'no'] as const
 
+export type AnswerChoice = (typeof answerChoices)[number]
+
+export const answerOptions = [
+  { value: 'yes', label: 'نعم' },
+  { value: 'no', label: 'لا' },
+]
+
 export const interestsSchema = z.object({
   answers: z.record(z.string(), z.enum(answerChoices)),
 })
