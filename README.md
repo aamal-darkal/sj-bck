@@ -23,7 +23,7 @@ cd backend
 composer install
 cp .env.example .env
 php artisan key:generate
-# set DB_DATABASE, DB_USERNAME, DB_PASSWORD and FRONTEND_URL in .env
+# create the database, then set DB_DATABASE, DB_USERNAME, DB_PASSWORD and FRONTEND_URL in .env
 php artisan migrate --seed
 php artisan serve
 # in a second terminal: queued emails and booking requests
@@ -36,7 +36,18 @@ The API runs at http://localhost:8000/api. Run the tests with `php artisan test`
 
 `php artisan migrate` also flags the tourism office category for group trips and adds an index on the bookings table (status and creation time) for the admin dashboard and booking follow-up, so an existing database needs no extra step.
 
-Seeded accounts use the password `password`. The admin account is `admin@smartjourney.test`.
+The seeders are split in two:
+
+| Seeder | What it creates | Where it runs |
+| --- | --- | --- |
+| `ReferenceSeeder` | What the platform needs to work: governorates, categories, interests, transport modes, complaint reasons, service templates, public places with their photos, and the main admin | Everywhere |
+| `DemoSeeder` | Demo providers, services, tourists, group trips, bookings, ratings and complaints | Local and testing only; it refuses to run in production |
+
+`php artisan db:seed` runs both in `local` and `testing`, and only the reference data in any other environment. In local development the demo accounts and the admin, `admin@smartjourney.test`, use the password `password`.
+
+In production, set `ADMIN_PASSWORD` in `.env` before seeding (`php artisan db:seed --force`): the main admin is not created without it. Seeding again never changes the password of an existing admin.
+
+A database seeded before demo services had locations can add them with `php artisan db:seed --class=ServiceSeeder`, so those services appear on the map.
 
 In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`. They are sent in Arabic, right to left; set `APP_NAME` in `.env` to the platform name shown in their salutation and footer. Their texts live in `lang/ar.json`.
 
@@ -92,8 +103,8 @@ The code is organised by feature in `src/features/` (each with its `api/`, `hook
 | --- | --- |
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, the result of the email verification link (verified, already verified, or invalid or expired) |
 | Unverified accounts | "Verify your email": the address the link was sent to, resend the link (with the rate-limit message when asked too often), "I verified, continue" (tells the user if the email is still unverified), correct a mistyped email, and logout |
-| Everyone | Group trips: the list of trips of tourism offices (open, full and closed ones, filtered by status, with search) and a trip page with its program, dates, price per person and free seats |
-| Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page; both show the average rating and visitors' ratings by first name |
+| Everyone | Group trips: the list of trips of tourism offices (open, full and closed ones, filtered by status, with search) and a trip page with its program, dates, price per person and free seats; the list can also be filtered by date range |
+| Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page with the provider's public contacts, working hours and images; both show the average rating and visitors' ratings by first name |
 | Everyone | Map: an OpenStreetMap map of public places and provider services in the visible area (up to 300 points, zoom in to see more), with filters by kind, search and interest, governorate, indoor/outdoor and free entry for places, category and bookable for services, a list of the points in view, a details card with a link, and a "my location" button that works inside Syria |
 | Tourist (map) | From the details card: add the place or service to one of the tourist's plans with a day and times, and draw the route to it, starting from a plan's start point, else the plan's first item that has a location, or the tourist's own location (inside Syria). A plan's start point is chosen by tapping the map |
 | Provider and admin (locations) | Business, service and place locations are chosen with a map picker (tap the map, or use "my location"); the admin can also search a place name. A service location is required only for templates that need one |
@@ -122,6 +133,7 @@ The API uses bearer tokens (Laravel Sanctum). Send `Authorization: Bearer <token
 | POST | /api/auth/reset-password | Set a new password with the emailed token |
 
 - Roles: tourist, provider, admin. Blocked accounts cannot log in or use existing tokens.
+- Login is limited to 5 attempts a minute per email and IP address, and 30 a minute per IP address.
 - Email verification: an account can log in before verifying its email, but every protected endpoint answers 403 with `reason: email_unverified` until it is verified. Only the current user, logout, resend and the email correction stay open. The verification link works without being logged in, and an expired, altered or foreign link redirects with `status=invalid`.
 - Sending a verification link (resend or email correction) is limited to one a minute and six an hour per account (429 with `reason: verification_throttled`). Only links actually sent count: a rejected correction (invalid, taken or unchanged email) or a failed send counts nothing, and two requests at the same moment cannot both send. Correction attempts themselves are limited to 10 a minute and 30 an hour (`reason: too_many_attempts`).
 - Registration (tourist and provider together) is limited to 5 a minute and 30 an hour per IP, with an Arabic 429 message (`reason: too_many_attempts`).
@@ -154,7 +166,7 @@ Admin-only endpoints under `/api/admin`:
 
 ### Catalog
 
-Public endpoints (no login needed):
+Public endpoints (no login needed). All public reads (catalog, places, services, ratings, group trips and map points) share a limit of 120 requests a minute per IP address.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -252,7 +264,7 @@ Then set `OSRM_URL=http://localhost:5000`. Re-run the first three commands after
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | /api/services | Visible services of approved providers; filters `category_id`, `sub_category_id`, `search`, and `near=lat,lng` with `radius_km` |
-| GET | /api/services/{service} | A service with its template values |
+| GET | /api/services/{service} | A service with its template values and the provider's public details: business name, main image, public contacts, working hours and images |
 
 Services and places include `avg_rating` and `ratings_count`; `avg_rating` is `null` until the first rating.
 
@@ -337,7 +349,7 @@ Endpoints under `/api/provider` for the signed-in provider's own profile. Pendin
 | PUT | /api/provider/images/order | Reorder the gallery (`image_ids` in the new order) |
 
 - The main category cannot change, and a sub-category used by the provider's services cannot be removed.
-- Contacts are phone, WhatsApp, Telegram or website, each checked for its format; one primary per type, at most ten; `is_public` marks what tourists will see.
+- Contacts are phone, WhatsApp, Telegram or website, each checked for its format; one primary per type, at most ten; `is_public` marks the contacts shown to tourists on the provider's service pages. The account email, private contacts and booking settings are never shown.
 - Working hours use 0 = Saturday … 6 = Friday, with up to two non-overlapping shifts per day; a day without hours is closed.
 - Images are JPG, PNG or WebP (checked by content), at most 2 MB and 200–6000 pixels; the gallery holds up to ten. Files are stored in `backend/public/uploads`.
 
