@@ -35,6 +35,10 @@ class ProviderSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->warn('These are public demo values: change ProviderSeeder::PASSWORD and the tokens before others can reach this server.');
+        }
+
         foreach (self::providers() as $slug => $details) {
             Provider::updateOrCreate(['slug' => $slug], [
                 'name' => $details['name'],
