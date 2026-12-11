@@ -9,6 +9,7 @@ type QuickLink = { to: string; label: string }
 
 const touristLinks: QuickLink[] = [
   { to: '/places', label: 'استكشف الأماكن' },
+  { to: '/map', label: 'الخريطة' },
   { to: '/plans/new', label: 'ابدأ خطة جديدة' },
   { to: '/group-trips', label: 'الرحلات الجماعية' },
   { to: '/bookings', label: 'حجوزاتي' },
@@ -16,6 +17,7 @@ const touristLinks: QuickLink[] = [
 
 const guestLinks: QuickLink[] = [
   { to: '/places', label: 'استكشف الأماكن' },
+  { to: '/map', label: 'الخريطة' },
   { to: '/group-trips', label: 'الرحلات الجماعية' },
   { to: '/login', label: 'تسجيل الدخول' },
   { to: '/register', label: 'إنشاء حساب' },

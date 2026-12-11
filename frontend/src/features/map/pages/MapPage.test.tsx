@@ -1,0 +1,194 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mockApi, renderRoutes } from '../../../test/render'
+import type { MapViewProps } from '../components/MapView'
+import { normalizeFilters, initialMapFilters } from '../hooks/useMap'
+import type { MapPoint } from '../types'
+import { MapPage } from './MapPage'
+
+vi.mock('../components/MapView', () => ({
+  MapView: (props: MapViewProps) => (
+    <div role="region" aria-label={props.label} data-focus={JSON.stringify(props.focus ?? null)}>
+      <button onClick={() => props.onBoundsChange?.({ south: 33.4, west: 36.2, north: 33.6, east: 36.4 })}>تغيير الحدود</button>
+      {(props.markers ?? []).map((marker) => (
+        <button key={marker.id} onClick={() => props.onMarkerSelect?.(marker.id)}>
+          علامة {marker.title}
+        </button>
+      ))}
+    </div>
+  ),
+}))
+
+const citadel: MapPoint = { id: 3, type: 'place', name: 'قلعة دمشق', latitude: 33.51167, longitude: 36.30194, avg_rating: '4.40', ratings_count: 5, tags: ['تاريخ'] }
+const room: MapPoint = { id: 7, type: 'service', name: 'غرفة مزدوجة', latitude: 33.52, longitude: 36.31, avg_rating: null, ratings_count: 0, tags: ['غرف', 'فندق الياسمين'] }
+
+function mockMap(points: MapPoint[] = [citadel, room], meta = { truncated: false, limit: 300 }) {
+  return mockApi([
+    { url: '/map/points', body: { data: points, meta } },
+    { url: '/governorates', body: { data: [{ id: 1, name: 'دمشق' }] } },
+    { url: '/interests', body: { data: [{ id: 2, short_name: 'تاريخ', question_text: '؟', is_active: true }] } },
+    { url: '/categories', body: { data: [{ id: 4, name: 'إقامة', offers_group_trips: false, trip_types: [], sub_categories: [] }] } },
+  ])
+}
+
+function renderMap() {
+  return renderRoutes([{ path: '/map', element: <MapPage /> }, { path: '/places/:id', element: <p>صفحة المكان</p> }], { path: '/map' })
+}
+
+const pointRequests = (requests: ReturnType<typeof mockApi>) => requests.filter((request) => request.url === '/map/points')
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('map page', () => {
+  it('asks for points only once the map reports its visible area', async () => {
+    const requests = mockMap()
+    renderMap()
+
+    expect(pointRequests(requests)).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    await waitFor(() => expect(pointRequests(requests)).toHaveLength(1))
+    expect(pointRequests(requests)[0].params).toMatchObject({ type: 'both', bounds: '33.4,36.2,33.6,36.4' })
+    expect(await screen.findByRole('button', { name: 'علامة قلعة دمشق' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'علامة غرفة مزدوجة' })).toBeInTheDocument()
+  })
+
+  it('shows the details card of a tapped marker with a link to the right page and closes it', async () => {
+    mockMap()
+    renderMap()
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'علامة قلعة دمشق' }))
+
+    const card = screen.getByRole('heading', { name: 'قلعة دمشق', level: 2 }).closest('div')!
+    expect(card).toHaveTextContent('★ 4.40 (5)')
+    expect(within(card).getByRole('link', { name: 'عرض التفاصيل' })).toHaveAttribute('href', '/places/3')
+
+    await userEvent.click(within(card).getByRole('button', { name: 'إغلاق' }))
+    expect(screen.queryByRole('heading', { name: 'قلعة دمشق', level: 2 })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'علامة غرفة مزدوجة' }))
+    expect(screen.getByRole('link', { name: 'عرض التفاصيل' })).toHaveAttribute('href', '/services/7')
+    expect(screen.getByText('لا توجد تقييمات')).toBeInTheDocument()
+  })
+
+  it('moves the map to a point chosen from the list', async () => {
+    mockMap()
+    renderMap()
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    const list = await screen.findByRole('list', { name: 'النقاط في المنطقة الظاهرة' })
+    await userEvent.click(within(list).getByRole('button', { name: /غرفة مزدوجة/ }))
+
+    expect(screen.getByRole('region', { name: 'خريطة الأماكن والخدمات' })).toHaveAttribute('data-focus', JSON.stringify({ latitude: 33.52, longitude: 36.31 }))
+    expect(within(list).getByRole('button', { name: /غرفة مزدوجة/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows only the filters that belong to the chosen kind and sends them', async () => {
+    const requests = mockMap()
+    renderMap()
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+    await screen.findByRole('button', { name: 'علامة قلعة دمشق' })
+
+    expect(screen.queryByLabelText('المحافظة')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('الفئة')).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('العرض'), 'places')
+    await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
+    await userEvent.click(screen.getByLabelText('دخول مجاني فقط'))
+    await userEvent.type(screen.getByLabelText('بحث'), 'قلعة')
+    await userEvent.click(screen.getByRole('button', { name: 'تطبيق' }))
+
+    await waitFor(() => expect(pointRequests(requests).at(-1)?.params).toMatchObject({ type: 'places', governorate_id: '1', free: 1, search: 'قلعة' }))
+
+    await userEvent.selectOptions(screen.getByLabelText('العرض'), 'services')
+    expect(screen.queryByLabelText('المحافظة')).not.toBeInTheDocument()
+    await userEvent.selectOptions(await screen.findByLabelText('الفئة'), '4')
+    await userEvent.click(screen.getByLabelText('خدمات قابلة للحجز فقط'))
+    await userEvent.click(screen.getByRole('button', { name: 'تطبيق' }))
+
+    await waitFor(() => expect(pointRequests(requests).at(-1)?.params).toMatchObject({ type: 'services', category_id: '4', bookable: 1 }))
+    expect(pointRequests(requests).at(-1)?.params).toMatchObject({ governorate_id: undefined, free: undefined })
+  })
+
+  it('warns when the result was cut and says when nothing is in view', async () => {
+    mockMap([citadel], { truncated: true, limit: 300 })
+    const { unmount } = renderMap()
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    expect(await screen.findByText(/النتائج كثيرة/)).toBeInTheDocument()
+    unmount()
+
+    mockMap([])
+    renderMap()
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    expect(await screen.findByText('لا توجد نقاط في المنطقة الظاهرة.')).toBeInTheDocument()
+  })
+
+  it('tells the user when the points cannot be loaded', async () => {
+    mockApi([{ url: '/map/points', status: 500 }])
+    renderMap()
+    await userEvent.click(screen.getByRole('button', { name: 'تغيير الحدود' }))
+
+    expect(await screen.findByText(/تعذّر تحميل النقاط/)).toBeInTheDocument()
+  })
+})
+
+describe('my location', () => {
+  const locate = (latitude: number, longitude: number) =>
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude, longitude } } as GeolocationPosition) },
+    })
+
+  it('centers the map on the user only after the button is pressed', async () => {
+    const getCurrentPosition = vi.fn((success: PositionCallback) => success({ coords: { latitude: 33.511388, longitude: 36.306666 } } as GeolocationPosition))
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } })
+    mockMap()
+    renderMap()
+
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'موقعي' }))
+
+    expect(screen.getByRole('region', { name: 'خريطة الأماكن والخدمات' })).toHaveAttribute(
+      'data-focus',
+      JSON.stringify({ latitude: 33.51139, longitude: 36.30667, zoom: 13 }),
+    )
+  })
+
+  it('does not move the map when the location is outside Syria', async () => {
+    locate(30.0444, 31.2357)
+    mockMap()
+    renderMap()
+
+    await userEvent.click(screen.getByRole('button', { name: 'موقعي' }))
+
+    expect(screen.getByText('هذا الموقع خارج سوريا.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'خريطة الأماكن والخدمات' })).toHaveAttribute('data-focus', 'null')
+  })
+
+  it('keeps the map usable when the location is refused', async () => {
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: (_: unknown, fail: () => void) => fail() } })
+    mockMap()
+    renderMap()
+
+    await userEvent.click(screen.getByRole('button', { name: 'موقعي' }))
+
+    expect(screen.getByText(/تعذّر تحديد موقعك/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'تغيير الحدود' })).toBeEnabled()
+  })
+})
+
+describe('filters', () => {
+  it('clears the filters of a kind that is not shown', () => {
+    const filters = { ...initialMapFilters, governorate_id: '1', free: true, outdoor: '1' as const, category_id: '4', bookable: true }
+
+    expect(normalizeFilters({ ...filters, type: 'both' })).toMatchObject({ governorate_id: '', free: false, outdoor: '', category_id: '', bookable: false })
+    expect(normalizeFilters({ ...filters, type: 'places' })).toMatchObject({ governorate_id: '1', free: true, category_id: '', bookable: false })
+    expect(normalizeFilters({ ...filters, type: 'services' })).toMatchObject({ governorate_id: '', free: false, category_id: '4', bookable: true })
+  })
+})

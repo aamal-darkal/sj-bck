@@ -30,6 +30,7 @@ import { BookingPage, MyBookingsPage } from '../features/bookings/pages/BookingP
 import { ProfilePage } from '../features/profile/pages/ProfilePage'
 import { GroupTripPage, GroupTripsPage, MyGroupTripsPage } from '../features/group-trips/pages/GroupTripPages'
 import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPages'
+import { MapPage } from '../features/map/pages/MapPage'
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
 import { PlacesPage } from '../features/places/pages/PlacesPage'
 import { ServiceDetailPage } from '../features/services/pages/ServiceDetailPage'
@@ -46,6 +47,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: 'email-verified', element: <EmailVerifiedPage /> },
+      { path: 'map', element: <MapPage /> },
       { path: 'places', element: <PlacesPage /> },
       { path: 'places/:placeId', element: <PlaceDetailPage /> },
       { path: 'services/:serviceId', element: <ServiceDetailPage /> },
