@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'user_id', 'service_id', 'plan_item_id', 'plan_id', 'group_trip_id', 'start_date', 'end_date', 'persons',
     'quoted_price', 'external_reference', 'idempotency_key', 'status', 'attempt_count', 'next_poll_at', 'last_error',
+    'cancel_failed_at',
 ])]
 class Booking extends Model
 {
@@ -48,7 +49,7 @@ class Booking extends Model
     public const ALWAYS_FOLLOWED = ['rejected', 'failed'];
 
     /** Why a booking needs the admin's attention. */
-    public const ATTENTION_KINDS = ['late', 'rejected', 'failed'];
+    public const ATTENTION_KINDS = ['late', 'rejected', 'failed', 'cancel_failed'];
 
     /** A confirmed booking can be cancelled until this many days before it starts. */
     public const CANCEL_DAYS_BEFORE = 7;
@@ -70,6 +71,7 @@ class Booking extends Model
             'end_date' => 'date',
             'quoted_price' => 'decimal:2',
             'next_poll_at' => 'datetime',
+            'cancel_failed_at' => 'datetime',
         ];
     }
 
@@ -143,32 +145,40 @@ class Booking extends Model
     }
 
     /**
-     * Late, rejected or failed bookings.
+     * Late, rejected or failed bookings, and cancelled ones the provider still holds.
      *
      * @param  Builder<Booking>  $query
      */
     public function scopeNeedsAttention(Builder $query): void
     {
-        $query->where(fn (Builder $query) => $query->whereIn('status', self::ALWAYS_FOLLOWED)->orWhere(fn (Builder $query) => $query->late()));
+        $query->where(fn (Builder $query) => $query
+            ->whereIn('status', self::ALWAYS_FOLLOWED)
+            ->orWhere(fn (Builder $query) => $query->late())
+            ->orWhereNotNull('cancel_failed_at'));
     }
 
     /**
      * @param  Builder<Booking>  $query
-     * @param  'late'|'rejected'|'failed'  $kind
+     * @param  'late'|'rejected'|'failed'|'cancel_failed'  $kind
      */
     public function scopeOfAttentionKind(Builder $query, string $kind): void
     {
-        $kind === 'late' ? $query->late() : $query->where('status', $kind);
+        match ($kind) {
+            'late' => $query->late(),
+            'cancel_failed' => $query->whereNotNull('cancel_failed_at'),
+            default => $query->where('status', $kind),
+        };
     }
 
     /**
      * Why the admin should follow this booking, or null when there is no reason.
      *
-     * @return 'late'|'rejected'|'failed'|null
+     * @return 'late'|'rejected'|'failed'|'cancel_failed'|null
      */
     public function attentionKind(): ?string
     {
         return match (true) {
+            $this->cancel_failed_at !== null => 'cancel_failed',
             in_array($this->status, self::ALWAYS_FOLLOWED, true) => $this->status,
             in_array($this->status, self::LATE_STATUSES, true) && $this->created_at->lt(now()->subHours(self::LATE_AFTER_HOURS)) => 'late',
             default => null,
@@ -195,7 +205,7 @@ class Booking extends Model
     /**
      * How many bookings need the admin's attention, per reason, optionally for one provider.
      *
-     * @return array{late: int, rejected: int, failed: int}
+     * @return array{late: int, rejected: int, failed: int, cancel_failed: int}
      */
     public static function attentionCounts(?int $providerId = null): array
     {
@@ -212,6 +222,10 @@ class Booking extends Model
             'late' => (int) ($rows->get('sending')?->aged ?? 0) + (int) ($rows->get('pending')?->aged ?? 0),
             'rejected' => (int) ($rows->get('rejected')?->total ?? 0),
             'failed' => (int) ($rows->get('failed')?->total ?? 0),
+            'cancel_failed' => static::query()
+                ->when($providerId, fn (Builder $query, int $id) => $query->ofProvider($id))
+                ->whereNotNull('cancel_failed_at')
+                ->count(),
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\CancelAbandonedBookingAtProvider;
 use App\Jobs\PollBookingStatus;
 use App\Models\Booking;
 use App\Services\Booking\BookingService;
@@ -11,7 +12,8 @@ use Illuminate\Console\Command;
 
 /**
  * Queues a status check for every booking whose next check is due (scheduled every minute); bookings whose
- * end date has passed without a final status are no longer checked.
+ * end date has passed without a final status are no longer checked. Cancelled bookings the provider still
+ * holds are asked to cancel again when their retry is due.
  */
 #[Signature('bookings:poll')]
 #[Description('Check the status of bookings that are waiting on their provider')]
@@ -29,6 +31,16 @@ class PollBookings extends Command
 
         $due->each(fn (Booking $booking) => PollBookingStatus::dispatch($booking));
         $this->info("Queued {$due->count()} status checks.");
+
+        $retries = Booking::query()
+            ->where('status', 'cancelled')
+            ->whereNotNull('cancel_failed_at')
+            ->whereNotNull('external_reference')
+            ->where('next_poll_at', '<=', now())
+            ->get();
+
+        $retries->each(fn (Booking $booking) => CancelAbandonedBookingAtProvider::dispatch($booking));
+        $this->info("Queued {$retries->count()} cancellation retries.");
 
         return self::SUCCESS;
     }
