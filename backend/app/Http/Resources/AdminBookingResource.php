@@ -8,6 +8,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A booking as the admin follows it up: why it needs attention, how old it is and the last delivery error.
+ * The provider's phone is its primary one (or its first), whether or not it is public; the controller loads the
+ * provider's account and phone contacts, so this resource never queries them itself.
  *
  * @mixin Booking
  */
@@ -27,6 +29,8 @@ class AdminBookingResource extends JsonResource
             'provider' => $this->whenLoaded('service', fn () => [
                 'id' => $this->service->provider_id,
                 'name' => $this->service->provider?->business_name,
+                'email' => $this->service->provider?->user?->email,
+                'phone' => $this->service->provider?->contacts->first()?->value,
             ]),
             'customer' => $this->whenLoaded('user', fn () => ['name' => $this->user->name, 'email' => $this->user->email]),
             'start_date' => $this->start_date->toDateString(),

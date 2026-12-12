@@ -7,6 +7,7 @@ use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class BookingAttentionTest extends TestCase
@@ -80,7 +81,7 @@ class BookingAttentionTest extends TestCase
             ->assertJsonPath('data.2.kind', 'rejected')
             ->assertJsonPath('data.2.provider.name', 'عيادة الشام')
             ->assertJsonPath('data.2.customer.email', 'sara@example.com')
-            ->assertJsonPath('counts', ['late' => 1, 'rejected' => 1, 'failed' => 1]);
+            ->assertJsonPath('counts', ['late' => 1, 'rejected' => 1, 'failed' => 1, 'cancel_failed' => 0]);
     }
 
     public function test_a_sending_booking_becomes_late_and_old_rejected_ones_stay_listed(): void
@@ -104,11 +105,11 @@ class BookingAttentionTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $late->id)
-            ->assertJsonPath('counts', ['late' => 1, 'rejected' => 0, 'failed' => 1]);
+            ->assertJsonPath('counts', ['late' => 1, 'rejected' => 0, 'failed' => 1, 'cancel_failed' => 0]);
 
         $this->actingAs($this->admin)->getJson(route('admin.bookings.attention', ['kind' => 'rejected']))
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('counts', ['late' => 2, 'rejected' => 1, 'failed' => 1]);
+            ->assertJsonPath('counts', ['late' => 2, 'rejected' => 1, 'failed' => 1, 'cancel_failed' => 0]);
     }
 
     public function test_the_input_is_validated(): void
@@ -127,6 +128,58 @@ class BookingAttentionTest extends TestCase
 
         $first->assertJsonCount(20, 'data')->assertJsonPath('meta.total', 22);
         $this->assertSame($bookings->pluck('id')->all(), [...$first->json('data.*.id'), ...$second->json('data.*.id')]);
+    }
+
+    public function test_it_shows_the_provider_email_and_primary_phone_even_when_the_phone_is_private(): void
+    {
+        $this->hotel->user->update(['email' => 'hotel@example.com']);
+        $this->hotel->contacts()->createMany([
+            ['type' => 'phone', 'value' => '+963 11 111 1111', 'is_primary' => false, 'is_public' => true],
+            ['type' => 'phone', 'value' => '+963 944 000 111', 'is_primary' => true, 'is_public' => false],
+            ['type' => 'whatsapp', 'value' => '+963 933 999 999', 'is_primary' => true, 'is_public' => true],
+        ]);
+        $this->clinic->user->update(['email' => 'clinic@example.com']);
+        $this->booking($this->hotel, 'failed', 5);
+        $this->booking($this->clinic, 'rejected', 4);
+
+        $response = $this->actingAs($this->admin)->getJson(route('admin.bookings.attention'))->assertOk();
+
+        $response->assertJsonPath('data.0.provider.email', 'hotel@example.com')
+            ->assertJsonPath('data.0.provider.phone', '+963 944 000 111')
+            ->assertJsonPath('data.1.provider.email', 'clinic@example.com')
+            ->assertJsonPath('data.1.provider.phone', null);
+        $this->assertSame(['id', 'name', 'email', 'phone'], array_keys($response->json('data.0.provider')));
+        $this->assertStringNotContainsString('933 999 999', $response->getContent());
+    }
+
+    public function test_the_phone_falls_back_to_the_first_phone_when_none_is_primary(): void
+    {
+        $this->hotel->contacts()->createMany([
+            ['type' => 'phone', 'value' => '+963 11 111 1111', 'is_primary' => false, 'is_public' => false],
+            ['type' => 'phone', 'value' => '+963 11 222 2222', 'is_primary' => false, 'is_public' => true],
+        ]);
+        $this->booking($this->hotel, 'failed', 5);
+
+        $this->actingAs($this->admin)->getJson(route('admin.bookings.attention'))
+            ->assertJsonPath('data.0.provider.phone', '+963 11 111 1111');
+    }
+
+    public function test_the_provider_details_do_not_add_a_query_per_booking(): void
+    {
+        $this->booking($this->hotel, 'failed', 5);
+        DB::enableQueryLog();
+        $this->actingAs($this->admin)->getJson(route('admin.bookings.attention'))->assertOk();
+        $queriesForOne = count(DB::getQueryLog());
+
+        foreach (range(1, 6) as $number) {
+            $provider = ProviderProfile::factory()->create();
+            $provider->contacts()->create(['type' => 'phone', 'value' => '+963 11 000 000'.$number, 'is_primary' => true, 'is_public' => false]);
+            $this->booking($provider, 'failed', 5);
+        }
+        DB::flushQueryLog();
+        $this->actingAs($this->admin)->getJson(route('admin.bookings.attention'))->assertOk()->assertJsonCount(7, 'data');
+
+        $this->assertSame($queriesForOne, count(DB::getQueryLog()));
     }
 
     public function test_the_resource_exposes_no_secrets_or_integration_data(): void

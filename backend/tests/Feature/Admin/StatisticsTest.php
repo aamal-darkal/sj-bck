@@ -57,7 +57,7 @@ class StatisticsTest extends TestCase
         $this->assertSame(['tourists' => 0, 'providers' => 0, 'admins' => 1, 'blocked' => 0], $response->json('data.users'));
         $this->assertSame(['visible' => 0, 'hidden' => 0], $response->json('data.services'));
         $this->assertSame(0, $response->json('data.bookings.recent.total'));
-        $this->assertSame(['late' => 0, 'rejected' => 0, 'failed' => 0], $response->json('data.bookings.attention'));
+        $this->assertSame(['late' => 0, 'rejected' => 0, 'failed' => 0, 'cancel_failed' => 0], $response->json('data.bookings.attention'));
     }
 
     private function statistics(): array
@@ -149,7 +149,7 @@ class StatisticsTest extends TestCase
         $counts = $this->actingAs($this->admin)->getJson(route('admin.statistics.index'))->json('data.bookings.attention');
         $list = $this->actingAs($this->admin)->getJson(route('admin.bookings.attention'));
 
-        $this->assertSame(['late' => 2, 'rejected' => 1, 'failed' => 1], $counts);
+        $this->assertSame(['late' => 2, 'rejected' => 1, 'failed' => 1, 'cancel_failed' => 0], $counts);
         $this->assertSame($counts, $list->json('counts'));
         $this->assertSame(4, $list->json('meta.total'));
     }
