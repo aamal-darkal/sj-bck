@@ -8,6 +8,7 @@ use App\Models\GroupTrip;
 use App\Models\GroupTripRegistration;
 use App\Models\ProviderProfile;
 use App\Models\User;
+use App\Notifications\BookingCancellationFailedForAdmins;
 use App\Notifications\BookingFailedForAdmins;
 use App\Notifications\BookingReceived;
 use App\Notifications\BookingStatusChanged;
@@ -71,6 +72,14 @@ class NotificationService
     }
 
     /**
+     * Tell every active admin that a booking the tourist cancelled could not be cancelled at its provider.
+     */
+    public function notifyAdminsOfFailedProviderCancellation(Booking $booking): void
+    {
+        Notification::send($this->activeAdmins(), new BookingCancellationFailedForAdmins($booking));
+    }
+
+    /**
      * Tell the provider that a new booking reached their booking system.
      */
     public function notifyProviderOfBooking(Booking $booking): void
@@ -112,7 +121,7 @@ class NotificationService
      */
     public function forgetAdminNotifications(User $user): void
     {
-        $user->notifications()->whereIn('type', [NewProviderRegistered::TYPE, NewComplaintFiled::TYPE, BookingFailedForAdmins::TYPE])->delete();
+        $user->notifications()->whereIn('type', [NewProviderRegistered::TYPE, NewComplaintFiled::TYPE, BookingFailedForAdmins::TYPE, BookingCancellationFailedForAdmins::TYPE])->delete();
     }
 
     /**
