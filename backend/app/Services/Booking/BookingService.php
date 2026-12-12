@@ -2,6 +2,7 @@
 
 namespace App\Services\Booking;
 
+use App\Jobs\CancelAbandonedBookingAtProvider;
 use App\Jobs\CancelBookingAtProvider;
 use App\Jobs\SendBookingToProvider;
 use App\Models\Booking;
@@ -97,10 +98,39 @@ class BookingService
             return;
         }
 
-        try {
-            $this->client->cancel($booking);
-        } catch (ProviderCallFailed $exception) {
-            $booking->update(['last_error' => 'Cancelled while sending; the provider cancellation failed: '.$exception->getMessage()]);
+        CancelAbandonedBookingAtProvider::dispatch($booking);
+    }
+
+    /**
+     * The provider cancelled a booking the tourist cancelled while it was being sent.
+     */
+    public function abandonedCancellationSucceeded(Booking $booking): void
+    {
+        $booking->update(['cancel_failed_at' => null, 'next_poll_at' => null, 'last_error' => null]);
+    }
+
+    /**
+     * Every attempt to cancel at the provider failed: the booking stays cancelled for the tourist, the admin is told once
+     * and follows it up, and bookings:poll tries again hourly until the booking's end date.
+     */
+    public function abandonedCancellationFailed(Booking $booking, Throwable $exception): void
+    {
+        $booking->refresh();
+
+        if ($booking->status !== 'cancelled' || $booking->external_reference === null) {
+            return;
+        }
+
+        $isFirstFailure = $booking->cancel_failed_at === null;
+
+        $booking->update([
+            'cancel_failed_at' => $booking->cancel_failed_at ?? now(),
+            'last_error' => 'The provider cancellation failed: '.$exception->getMessage(),
+            'next_poll_at' => $booking->hasEnded() ? null : now()->addHour(),
+        ]);
+
+        if ($isFirstFailure) {
+            $this->notifications->notifyAdminsOfFailedProviderCancellation($booking);
         }
     }
 
