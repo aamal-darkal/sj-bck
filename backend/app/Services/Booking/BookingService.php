@@ -156,6 +156,7 @@ class BookingService
         $booking->recordStatus('failed', 'platform');
         $this->releaseAutoPlan($booking);
         $this->notifications->notifyTouristOfBooking($booking);
+        $this->notifications->notifyAdminsOfFailedBooking($booking);
     }
 
     /**
