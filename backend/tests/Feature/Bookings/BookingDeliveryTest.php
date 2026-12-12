@@ -7,6 +7,7 @@ use App\Jobs\PollBookingStatus;
 use App\Jobs\SendBookingToProvider;
 use App\Models\Booking;
 use App\Models\User;
+use App\Notifications\BookingFailedForAdmins;
 use App\Notifications\BookingStatusChanged;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\ProviderBookingClient;
@@ -86,6 +87,30 @@ class BookingDeliveryTest extends TestCase
         $this->assertSame('failed', $booking->fresh()->status);
         $this->assertSame('failed', $booking->statusHistory()->latest('id')->value('to_status'));
         Notification::assertSentTo($this->tourist, BookingStatusChanged::class, fn (BookingStatusChanged $notification) => $notification->booking->status === 'failed');
+    }
+
+    public function test_active_admins_are_notified_when_a_booking_fails_for_good(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $blockedAdmin = User::factory()->admin()->create(['status' => 'blocked']);
+        $booking = $this->booking('sending');
+
+        (new SendBookingToProvider($booking))->failed(new ProviderCallFailed('Could not reach the provider.'));
+
+        Notification::assertSentToTimes($admin, BookingFailedForAdmins::class, 1);
+        Notification::assertNotSentTo($blockedAdmin, BookingFailedForAdmins::class);
+        Notification::assertNotSentTo($this->tourist, BookingFailedForAdmins::class);
+    }
+
+    public function test_admins_are_not_notified_while_a_booking_is_only_retried(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('Connection refused'));
+        User::factory()->admin()->create();
+        $booking = $this->booking('sending', ['attempt_count' => 0]);
+
+        $this->sendAndExpectRetry($booking);
+
+        Notification::assertNothingSentTo(User::query()->where('role', 'admin')->first());
     }
 
     public function test_a_server_error_or_a_malformed_answer_is_retried(): void

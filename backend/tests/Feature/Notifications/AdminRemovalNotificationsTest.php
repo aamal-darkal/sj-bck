@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Models\Booking;
 use App\Models\Complaint;
 use App\Models\ProviderProfile;
 use App\Models\User;
@@ -24,15 +25,16 @@ class AdminRemovalNotificationsTest extends TestCase
 
         $notifications->notifyAdminsOfNewProvider(ProviderProfile::factory()->pending()->create());
         $notifications->notifyAdminsOfComplaint(Complaint::factory()->create());
+        $notifications->notifyAdminsOfFailedBooking(Booking::factory()->create());
         $removed->notify(new ComplaintHandled(Complaint::factory()->for($removed)->create(['status' => 'resolved'])));
 
-        $this->assertSame(['complaint.filed', 'complaint.handled', 'provider.registered'], $this->types($removed));
+        $this->assertSame(['booking.failed', 'complaint.filed', 'complaint.handled', 'provider.registered'], $this->types($removed));
 
         $this->actingAs($main)->patchJson(route('admin.users.role.update', $removed), ['role' => 'tourist'])->assertOk();
 
         $this->assertSame(['complaint.handled'], $this->types($removed));
-        $this->assertSame(['complaint.filed', 'provider.registered'], $this->types($otherAdmin));
-        $this->assertSame(['complaint.filed', 'provider.registered'], $this->types($main));
+        $this->assertSame(['booking.failed', 'complaint.filed', 'provider.registered'], $this->types($otherAdmin));
+        $this->assertSame(['booking.failed', 'complaint.filed', 'provider.registered'], $this->types($main));
 
         $this->actingAs($removed->fresh())->getJson(route('notifications.index'))
             ->assertOk()

@@ -147,6 +147,7 @@ class BookingService
         $booking->next_poll_at = null;
         $booking->recordStatus('failed', 'platform');
         $this->notifications->notifyTouristOfBooking($booking);
+        $this->notifications->notifyAdminsOfFailedBooking($booking);
     }
 
     /**
