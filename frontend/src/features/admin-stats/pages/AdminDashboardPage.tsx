@@ -71,6 +71,7 @@ export function AdminDashboardPage() {
                   <Stat label="متأخرة" value={data.bookings.attention.late} to="/admin/bookings?kind=late" />
                   <Stat label="مرفوضة" value={data.bookings.attention.rejected} to="/admin/bookings?kind=rejected" />
                   <Stat label="تعذّر إرسالها" value={data.bookings.attention.failed} to="/admin/bookings?kind=failed" />
+                  <Stat label="تعذّر إلغاؤها عند المزوّد" value={data.bookings.attention.cancel_failed} to="/admin/bookings?kind=cancel_failed" />
                 </StatGrid>
               </Stack>
             </Card>

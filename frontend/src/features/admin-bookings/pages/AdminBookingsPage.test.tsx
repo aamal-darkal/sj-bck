@@ -18,7 +18,7 @@ const failed: AttentionBooking = {
   status: 'failed',
   age_hours: 80,
   service: { id: 9, name: 'غرفة مزدوجة' },
-  provider: { id: 2, name: 'فندق الياسمين' },
+  provider: { id: 2, name: 'فندق الياسمين', email: 'hotel@example.com', phone: '+963 11 222 3333' },
   customer: { name: 'سارة أحمد', email: 'sara@example.com' },
   start_date: '2027-01-02',
   end_date: '2027-01-04',
@@ -30,9 +30,18 @@ const failed: AttentionBooking = {
   created_at: '2026-12-01T10:00:00Z',
 }
 
-const late: AttentionBooking = { ...failed, id: 9, kind: 'late', status: 'pending', age_hours: 30, external_reference: 'VBP-123', last_error: null }
+const late: AttentionBooking = {
+  ...failed,
+  id: 9,
+  kind: 'late',
+  status: 'pending',
+  age_hours: 30,
+  external_reference: 'VBP-123',
+  last_error: null,
+  provider: { id: 3, name: 'عيادة الشام', email: null, phone: null },
+}
 
-const body = { data: [failed, late], meta, counts: { late: 1, rejected: 0, failed: 1 } }
+const body = { data: [failed, late], meta, counts: { late: 1, rejected: 0, failed: 1, cancel_failed: 0 } }
 
 describe('admin booking follow-up', () => {
   it('lists the bookings with the reason, the age and the last error, and shows the counts', async () => {
@@ -47,7 +56,19 @@ describe('admin booking follow-up', () => {
     expect(screen.getByText('مرفوض: 0')).toBeInTheDocument()
     expect(screen.getByText('تعذّر الإرسال: 1')).toBeInTheDocument()
     expect(screen.getByText('30 ساعة')).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: '+963 11 222 3333' })).toHaveAttribute('href', 'tel:+963112223333')
+    expect(within(row).getByRole('link', { name: 'hotel@example.com' })).toHaveAttribute('href', 'mailto:hotel@example.com')
     expect(screen.queryByRole('button', { name: /تأكيد|رفض|إعادة/ })).not.toBeInTheDocument()
+  })
+
+  it('shows a dash when the provider has no phone or email', async () => {
+    mockApi([{ url: '/admin/bookings/attention', body }])
+    renderRoutes(routes, { path: '/admin/bookings', auth })
+
+    const row = (await screen.findByText('30 ساعة')).closest('tr')!
+
+    expect(within(row).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(row).getAllByText('—').length).toBeGreaterThanOrEqual(3)
   })
 
   it('filters by kind', async () => {
@@ -76,7 +97,7 @@ describe('admin booking follow-up', () => {
   })
 
   it('says so when nothing needs follow-up', async () => {
-    mockApi([{ url: '/admin/bookings/attention', body: { data: [], meta: { ...meta, total: 0 }, counts: { late: 0, rejected: 0, failed: 0 } } }])
+    mockApi([{ url: '/admin/bookings/attention', body: { data: [], meta: { ...meta, total: 0 }, counts: { late: 0, rejected: 0, failed: 0, cancel_failed: 0 } } }])
     renderRoutes(routes, { path: '/admin/bookings', auth })
 
     expect(await screen.findByText('لا توجد حجوزات تحتاج متابعة.')).toBeInTheDocument()

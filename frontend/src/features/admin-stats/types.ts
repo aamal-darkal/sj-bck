@@ -14,7 +14,7 @@ export type AdminStatistics = {
   bookings: {
     by_status: BookingCounts
     recent: { total: number; by_status: BookingCounts }
-    attention: { late: number; rejected: number; failed: number }
+    attention: { late: number; rejected: number; failed: number; cancel_failed: number }
   }
   complaints: { open: number }
   ratings: { hidden_comments: number }
