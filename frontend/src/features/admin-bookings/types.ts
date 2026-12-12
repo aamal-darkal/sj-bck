@@ -1,17 +1,19 @@
 import type { BookingStatus } from '../bookings/types'
 
-export type AttentionKind = 'late' | 'rejected' | 'failed'
+export type AttentionKind = 'late' | 'rejected' | 'failed' | 'cancel_failed'
 
 export const attentionKindLabels: Record<AttentionKind, string> = {
   late: 'متأخر',
   rejected: 'مرفوض',
   failed: 'تعذّر الإرسال',
+  cancel_failed: 'تعذّر إلغاؤه عند المزوّد',
 }
 
 export const attentionKindTones: Record<AttentionKind, 'warning' | 'danger'> = {
   late: 'warning',
   rejected: 'danger',
   failed: 'danger',
+  cancel_failed: 'danger',
 }
 
 export type AttentionBooking = {
@@ -20,7 +22,7 @@ export type AttentionBooking = {
   status: BookingStatus
   age_hours: number
   service: { id: number; name: string }
-  provider: { id: number; name: string | null }
+  provider: { id: number; name: string | null; email: string | null; phone: string | null }
   customer: { name: string; email: string }
   start_date: string
   end_date: string

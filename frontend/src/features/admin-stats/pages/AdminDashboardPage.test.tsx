@@ -20,7 +20,7 @@ const statistics: AdminStatistics = {
   bookings: {
     by_status: counts,
     recent: { total: 11, by_status: { ...counts, confirmed: 2, pending: 1, sending: 0, rejected: 1, cancelled: 0, failed: 0 } },
-    attention: { late: 2, rejected: 3, failed: 5 },
+    attention: { late: 2, rejected: 3, failed: 5, cancel_failed: 1 },
   },
   complaints: { open: 8 },
   ratings: { hidden_comments: 2 },
@@ -51,6 +51,7 @@ describe('admin dashboard', () => {
     expect(await screen.findByRole('link', { name: 'متأخرة' })).toHaveAttribute('href', '/admin/bookings?kind=late')
     expect(screen.getByRole('link', { name: 'مرفوضة' })).toHaveAttribute('href', '/admin/bookings?kind=rejected')
     expect(screen.getByRole('link', { name: 'تعذّر إرسالها' })).toHaveAttribute('href', '/admin/bookings?kind=failed')
+    expect(screen.getByRole('link', { name: 'تعذّر إلغاؤها عند المزوّد' })).toHaveAttribute('href', '/admin/bookings?kind=cancel_failed')
   })
 
   it('says that the range affects only the recent booking figures', async () => {

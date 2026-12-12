@@ -25,6 +25,28 @@ export function AdminBookingsPage() {
         </Button>
       ),
     },
+    {
+      header: 'هاتف المزوّد',
+      cell: (booking) =>
+        booking.provider.phone ? (
+          <a href={`tel:${booking.provider.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
+            {booking.provider.phone}
+          </a>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      header: 'بريد المزوّد',
+      cell: (booking) =>
+        booking.provider.email ? (
+          <a href={`mailto:${booking.provider.email}`} dir="ltr">
+            {booking.provider.email}
+          </a>
+        ) : (
+          '—'
+        ),
+    },
     { header: 'السائح', cell: (booking) => `${booking.customer.name} (${booking.customer.email})` },
     { header: 'التاريخ', cell: (booking) => `${booking.start_date} → ${booking.end_date}` },
     { header: 'الحالة', cell: (booking) => <BookingStatusBadge status={booking.status} /> },
@@ -38,7 +60,7 @@ export function AdminBookingsPage() {
   return (
     <Page title="متابعة الحجوزات">
       <Stack gap={3}>
-        <Alert tone="info">المتأخر هو حجز بقي قيد الإرسال أو بانتظار المزوّد أكثر من 24 ساعة. المرفوض وما تعذّر إرساله يظهران دائمًا. القائمة للمتابعة فقط، والقرار عند المزوّد.</Alert>
+        <Alert tone="info">المتأخر هو حجز بقي قيد الإرسال أو بانتظار المزوّد أكثر من 24 ساعة. المرفوض وما تعذّر إرساله، وما ألغاه السائح ولم يُلغَ عند المزوّد، تظهر دائمًا. القائمة للمتابعة فقط، والقرار عند المزوّد.</Alert>
         {counts && (
           <Stack direction="row" gap={3} align="center">
             {kinds.map((kind) => (
