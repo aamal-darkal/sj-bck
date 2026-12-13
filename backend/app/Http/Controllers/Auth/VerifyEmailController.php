@@ -4,15 +4,19 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class VerifyEmailController extends Controller
 {
+    public function __construct(private NotificationService $notifications) {}
+
     /**
      * Verify the email from the signed link and redirect to the frontend with the result.
      * The signature is checked before any lookup, so a bad link never reveals whether an account exists.
+     * A provider waiting for review is announced to the admins only now, once the email is confirmed.
      */
     public function __invoke(Request $request, string $id, string $hash): RedirectResponse
     {
@@ -32,6 +36,10 @@ class VerifyEmailController extends Controller
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
+
+            if ($user->providerProfile?->account_status === 'pending') {
+                $this->notifications->notifyAdminsOfNewProvider($user->providerProfile);
+            }
         }
 
         return $this->result('success');

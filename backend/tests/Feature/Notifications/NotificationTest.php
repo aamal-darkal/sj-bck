@@ -10,15 +10,17 @@ use App\Notifications\ProviderAccountReviewed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class NotificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_active_admins_are_notified_when_a_provider_registers(): void
+    public function test_admins_are_not_notified_when_a_provider_registers_only_after_the_email_is_verified(): void
     {
         Notification::fake();
+        config(['app.frontend_url' => 'https://app.example.test']);
         $admin = User::factory()->admin()->create();
         $blockedAdmin = User::factory()->admin()->create(['status' => 'blocked']);
 
@@ -32,8 +34,46 @@ class NotificationTest extends TestCase
             'main_category_id' => Category::factory()->create()->id,
         ])->assertCreated();
 
-        Notification::assertSentTo($admin, NewProviderRegistered::class);
+        Notification::assertNotSentTo($admin, NewProviderRegistered::class);
+
+        $provider = User::where('email', 'hotel@example.com')->firstOrFail();
+        $this->get($this->verificationLink($provider))->assertRedirect('https://app.example.test/email-verified?status=success');
+
+        Notification::assertSentTo($admin, NewProviderRegistered::class, fn (NewProviderRegistered $notification, array $channels): bool => $channels === ['database', 'mail']
+            && $notification->providerProfile->is($provider->providerProfile));
         Notification::assertNotSentTo($blockedAdmin, NewProviderRegistered::class);
+    }
+
+    public function test_verifying_a_provider_twice_notifies_the_admins_once(): void
+    {
+        Notification::fake();
+        config(['app.frontend_url' => 'https://app.example.test']);
+        $admin = User::factory()->admin()->create();
+        $profile = ProviderProfile::factory()->pending()->create();
+        $profile->user->forceFill(['email_verified_at' => null])->save();
+        $link = $this->verificationLink($profile->user);
+
+        $this->get($link)->assertRedirect('https://app.example.test/email-verified?status=success');
+        $this->get($link)->assertRedirect('https://app.example.test/email-verified?status=already');
+
+        Notification::assertSentToTimes($admin, NewProviderRegistered::class, 1);
+    }
+
+    public function test_verifying_a_tourist_or_an_already_reviewed_provider_notifies_no_admin(): void
+    {
+        Notification::fake();
+        config(['app.frontend_url' => 'https://app.example.test']);
+        $admin = User::factory()->admin()->create();
+        $tourist = User::factory()->unverified()->create();
+        $approved = ProviderProfile::factory()->create();
+        $approved->user->forceFill(['email_verified_at' => null])->save();
+
+        $this->get($this->verificationLink($tourist));
+        $this->get($this->verificationLink($approved->user));
+
+        $this->assertTrue($tourist->fresh()->hasVerifiedEmail());
+        $this->assertTrue($approved->user->fresh()->hasVerifiedEmail());
+        Notification::assertNothingSentTo($admin);
     }
 
     public function test_provider_is_notified_of_the_review_result(): void
@@ -126,6 +166,7 @@ class NotificationTest extends TestCase
         ])->assertCreated();
 
         $profile = ProviderProfile::sole();
+        $this->get($this->verificationLink($profile->user));
         $this->actingAs($admin)->patchJson(route('admin.providers.review.update', $profile), ['account_status' => 'approved'])
             ->assertOk();
 
@@ -144,5 +185,10 @@ class NotificationTest extends TestCase
     public function test_guest_cannot_list_notifications(): void
     {
         $this->getJson(route('notifications.index'))->assertUnauthorized();
+    }
+
+    private function verificationLink(User $user): string
+    {
+        return URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
     }
 }
