@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { errorMessage } from '../../../shared/api/ApiError'
+import { errorMessage, isApiError } from '../../../shared/api/ApiError'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Alert, Button, Card, Stack, TextAreaField } from '../../../shared/ui'
 import type { ProviderProfile } from '../../auth/types'
@@ -32,6 +32,7 @@ function RejectForm({ providerId, onCancel }: { providerId: number; onCancel: ()
 export function ProviderReviewCard({ provider }: { provider: ProviderProfile }) {
   const [isRejecting, setIsRejecting] = useState(false)
   const approval = useApproveProvider(provider.id)
+  const canApprove = provider.user?.email_verified !== false
 
   return (
     <Card>
@@ -47,19 +48,24 @@ export function ProviderReviewCard({ provider }: { provider: ProviderProfile }) 
         <p>التصنيف: {provider.main_category_name ?? provider.main_category_id}</p>
         <p>{provider.description}</p>
         {provider.review_note && <Alert>ملاحظة المراجعة: {provider.review_note}</Alert>}
-        {approval.isError && <Alert tone="danger">{errorMessage(approval.error)}</Alert>}
+        {approval.isError && (
+          <Alert tone="danger">{(isApiError(approval.error) && approval.error.fieldErrors.account_status) || errorMessage(approval.error)}</Alert>
+        )}
 
         {provider.account_status === 'pending' &&
           (isRejecting ? (
             <RejectForm providerId={provider.id} onCancel={() => setIsRejecting(false)} />
           ) : (
-            <Stack direction="row" gap={2}>
-              <Button loading={approval.isPending} onClick={approval.approve}>
-                قبول
-              </Button>
-              <Button variant="danger" onClick={() => setIsRejecting(true)}>
-                رفض
-              </Button>
+            <Stack gap={2}>
+              {!canApprove && <Alert tone="warning">لا يمكن قبول المزود قبل تأكيد بريده الإلكتروني.</Alert>}
+              <Stack direction="row" gap={2}>
+                <Button loading={approval.isPending} disabled={!canApprove} onClick={approval.approve}>
+                  قبول
+                </Button>
+                <Button variant="danger" onClick={() => setIsRejecting(true)}>
+                  رفض
+                </Button>
+              </Stack>
             </Stack>
           ))}
       </Stack>

@@ -66,6 +66,38 @@ describe('admin providers page', () => {
     )
   })
 
+  it('disables approval with a hint for an unverified email but keeps rejection available', async () => {
+    const unverified: ProviderProfile = { ...pendingProvider, user: makeUser({ id: 5, role: 'provider', email_verified: false }) }
+    const requests = mockApi([{ url: '/admin/providers', body: { data: [unverified], meta } }])
+    renderRoutes(routes, { path: '/admin/providers', auth: admin })
+
+    expect(await screen.findByText('لا يمكن قبول المزود قبل تأكيد بريده الإلكتروني.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'قبول' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'رفض' })).toBeEnabled()
+    expect(requests.some((request) => request.method === 'PATCH')).toBe(false)
+  })
+
+  it('does not show the hint for a verified email', async () => {
+    mockApi([{ url: '/admin/providers', body: { data: [pendingProvider], meta } }])
+    renderRoutes(routes, { path: '/admin/providers', auth: admin })
+
+    expect(await screen.findByRole('button', { name: 'قبول' })).toBeEnabled()
+    expect(screen.queryByText('لا يمكن قبول المزود قبل تأكيد بريده الإلكتروني.')).not.toBeInTheDocument()
+  })
+
+  it('shows the server refusal when approval is rejected with 422', async () => {
+    const message = 'لا يمكن قبول المزود قبل تأكيد بريده الإلكتروني.'
+    mockApi([
+      { url: '/admin/providers', body: { data: [pendingProvider], meta } },
+      { method: 'PATCH', url: '/admin/providers/7/review', status: 422, body: { message, errors: { account_status: [message] } } },
+    ])
+    renderRoutes(routes, { path: '/admin/providers', auth: admin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'قبول' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+
   it('shows whether each provider account has a verified email', async () => {
     const unverifiedProvider: ProviderProfile = {
       ...pendingProvider,
