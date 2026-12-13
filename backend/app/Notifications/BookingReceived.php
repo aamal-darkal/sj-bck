@@ -10,14 +10,14 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells the provider that a booking reached their booking system (new) or was cancelled there.
+ * Tells the provider that a booking reached their booking system (new), that the tourist asked to cancel it, or that it was cancelled there.
  */
 class BookingReceived extends Notification implements ShouldQueue
 {
     use Queueable;
 
     /**
-     * @param  'new'|'cancelled'  $event
+     * @param  'new'|'cancel_requested'|'cancelled'  $event
      */
     public function __construct(public Booking $booking, public string $event = 'new') {}
 
@@ -39,13 +39,21 @@ class BookingReceived extends Notification implements ShouldQueue
 
     public function databaseType(User $notifiable): string
     {
-        return $this->event === 'new' ? 'booking.received' : 'booking.cancelled';
+        return match ($this->event) {
+            'new' => 'booking.received',
+            'cancel_requested' => 'booking.cancel_requested',
+            default => 'booking.cancelled',
+        };
     }
 
     public function toMail(User $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject($this->event === 'new' ? 'حجز جديد' : 'إلغاء حجز')
+            ->subject(match ($this->event) {
+                'new' => 'حجز جديد',
+                'cancel_requested' => 'طلب إلغاء حجز',
+                default => 'إلغاء حجز',
+            })
             ->line($this->message())
             ->action('عرض الحجوزات', config('app.frontend_url').'/provider/bookings');
     }
@@ -66,8 +74,10 @@ class BookingReceived extends Notification implements ShouldQueue
         $service = $this->booking->service->name;
         $dates = $this->booking->start_date->toDateString().' → '.$this->booking->end_date->toDateString();
 
-        return $this->event === 'new'
-            ? "حجز جديد لخدمة «{$service}» ({$dates}، {$this->booking->persons} أشخاص) بالمرجع {$this->booking->external_reference}."
-            : "أُلغي حجز خدمة «{$service}» ({$dates}) بالمرجع {$this->booking->external_reference}.";
+        return match ($this->event) {
+            'new' => "حجز جديد لخدمة «{$service}» ({$dates}، {$this->booking->persons} أشخاص) بالمرجع {$this->booking->external_reference}.",
+            'cancel_requested' => "طلب السائح إلغاء حجز خدمة «{$service}» ({$dates}) بالمرجع {$this->booking->external_reference}.",
+            default => "أُلغي حجز خدمة «{$service}» ({$dates}) بالمرجع {$this->booking->external_reference}.",
+        };
     }
 }

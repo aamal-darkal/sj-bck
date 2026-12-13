@@ -88,6 +88,14 @@ class NotificationService
     }
 
     /**
+     * Tell the provider that the tourist asked to cancel a booking on their service.
+     */
+    public function notifyProviderOfCancellationRequest(Booking $booking): void
+    {
+        $booking->service->provider->user->notify(new BookingReceived($booking, 'cancel_requested'));
+    }
+
+    /**
      * Tell the provider that a booking on their service was cancelled.
      */
     public function notifyProviderOfCancellation(Booking $booking): void

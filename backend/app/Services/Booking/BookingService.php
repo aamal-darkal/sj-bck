@@ -221,6 +221,7 @@ class BookingService
 
         $booking->next_poll_at = null;
         $booking->recordStatus('cancel_requested', 'tourist');
+        $this->notifications->notifyProviderOfCancellationRequest($booking);
         CancelBookingAtProvider::dispatch($booking);
     }
 
