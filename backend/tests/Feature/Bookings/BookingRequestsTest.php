@@ -164,6 +164,32 @@ class BookingRequestsTest extends TestCase
         Notification::assertSentTo($booking->service->provider->user, BookingReceived::class, fn (BookingReceived $notification) => $notification->event === 'cancelled');
     }
 
+    public function test_the_provider_is_told_when_a_cancellation_is_requested_in_app_and_by_email(): void
+    {
+        $this->providerAnswers('pending');
+        $booking = $this->booking('confirmed', ['start_date' => today()->addDays(10), 'end_date' => today()->addDays(12)]);
+
+        $this->actingAs($this->tourist)->postJson(route('bookings.cancel', $booking))->assertOk()->assertJsonPath('data.status', 'cancel_requested');
+
+        $provider = $booking->service->provider->user;
+        Notification::assertSentToTimes($provider, BookingReceived::class, 1);
+        Notification::assertSentTo($provider, BookingReceived::class, fn (BookingReceived $notification, array $channels): bool => $notification->event === 'cancel_requested'
+            && $channels === ['database', 'mail']
+            && $notification->databaseType($provider) === 'booking.cancel_requested'
+            && str_contains($notification->toArray($provider)['message'], 'طلب السائح إلغاء')
+            && $notification->toMail($provider)->subject === 'طلب إلغاء حجز');
+    }
+
+    public function test_the_provider_is_not_told_of_a_cancellation_request_for_a_booking_still_being_sent(): void
+    {
+        Http::fake();
+        $booking = $this->booking('sending');
+
+        $this->actingAs($this->tourist)->postJson(route('bookings.cancel', $booking))->assertOk();
+
+        Notification::assertNothingSentTo($booking->service->provider->user);
+    }
+
     public function test_a_booking_still_being_sent_is_cancelled_without_calling_the_provider(): void
     {
         Http::fake();
