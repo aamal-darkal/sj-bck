@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\ProviderProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ProviderReviewTest extends TestCase
@@ -34,6 +35,28 @@ class ProviderReviewTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.account_status', 'rejected');
+    }
+
+    public function test_a_provider_with_an_unverified_email_cannot_be_approved_but_can_be_rejected(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->admin()->create();
+        $profile = ProviderProfile::factory()->pending()->create();
+        $profile->user->forceFill(['email_verified_at' => null])->save();
+
+        $this->actingAs($admin)->patchJson(route('admin.providers.review.update', $profile), ['account_status' => 'approved'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['account_status' => 'لا يمكن قبول المزود قبل تأكيد بريده الإلكتروني.']);
+
+        $this->assertSame('pending', $profile->fresh()->account_status);
+        Notification::assertNothingSent();
+
+        $this->actingAs($admin)->patchJson(route('admin.providers.review.update', $profile), ['account_status' => 'rejected', 'review_note' => 'بيانات ناقصة.'])
+            ->assertOk();
+
+        $profile->user->markEmailAsVerified();
+        $other = ProviderProfile::factory()->pending()->create();
+        $this->actingAs($admin)->patchJson(route('admin.providers.review.update', $other), ['account_status' => 'approved'])->assertOk();
     }
 
     public function test_admin_can_approve_a_pending_provider(): void

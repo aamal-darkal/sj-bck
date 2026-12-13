@@ -6,6 +6,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Validator;
 
 class ReviewProviderRequest extends FormRequest
 {
@@ -25,6 +26,24 @@ class ReviewProviderRequest extends FormRequest
         return [
             'account_status' => ['required', 'in:approved,rejected'],
             'review_note' => ['nullable', 'required_if:account_status,rejected', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * A provider is approved only once its email is verified; rejecting does not need that.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $profile = $this->route('providerProfile');
+
+                if ($this->input('account_status') === 'approved' && ! $profile->user->hasVerifiedEmail()) {
+                    $validator->errors()->add('account_status', 'لا يمكن قبول المزود قبل تأكيد بريده الإلكتروني.');
+                }
+            },
         ];
     }
 
