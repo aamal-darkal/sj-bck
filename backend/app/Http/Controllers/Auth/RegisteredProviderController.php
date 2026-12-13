@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterProviderRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
-use App\Services\NotificationService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -14,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 class RegisteredProviderController extends Controller
 {
     /**
-     * Register a provider account with a pending profile and issue an API token.
+     * Register a provider account with a pending profile and issue an API token. The admins are told once the email is verified.
      */
-    public function store(RegisterProviderRequest $request, NotificationService $notifications): JsonResponse
+    public function store(RegisterProviderRequest $request): JsonResponse
     {
         $user = DB::transaction(function () use ($request): User {
             $user = User::forceCreate([
@@ -36,7 +35,6 @@ class RegisteredProviderController extends Controller
         });
 
         event(new Registered($user));
-        $notifications->notifyAdminsOfNewProvider($user->providerProfile);
 
         return UserResource::make($user->load('providerProfile.subCategories'))
             ->additional(['token' => $user->createToken('web')->plainTextToken])
