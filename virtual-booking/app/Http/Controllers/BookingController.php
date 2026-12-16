@@ -30,6 +30,7 @@ class BookingController extends Controller
         try {
             $booking = ProviderBooking::create([
                 ...$request->validated(),
+                'extra' => $request->extra() ?: null,
                 'reference' => ProviderBooking::newReference(),
                 'provider_code' => $provider,
                 'service_code' => $service,

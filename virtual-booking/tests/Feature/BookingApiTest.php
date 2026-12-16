@@ -54,6 +54,29 @@ class BookingApiTest extends TestCase
         $this->get('/p/beit-alward')->assertSee('+963 944 123 456');
     }
 
+    public function test_the_extra_fields_of_a_provider_are_kept_and_shown_on_its_page(): void
+    {
+        $reference = $this->create('key-1', ['room_type' => 'double', 'guests_age' => 7, 'wants_breakfast' => true])->assertCreated()->json('reference');
+        $this->create('key-2')->assertCreated();
+
+        $this->assertSame(['room_type' => 'double', 'guests_age' => 7, 'wants_breakfast' => true], ProviderBooking::where('reference', $reference)->sole()->extra);
+        $this->assertNull(ProviderBooking::where('reference', '!=', $reference)->sole()->extra);
+
+        $this->post('/p/beit-alward/login', ['password' => ProviderSeeder::PASSWORD]);
+        $this->get('/p/beit-alward')->assertSee('room_type: double', false)->assertSee('wants_breakfast: yes', false);
+    }
+
+    public function test_invalid_extra_fields_are_refused(): void
+    {
+        $this->create('key-1', ['Bad Key' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('Bad Key');
+        $this->create('key-2', ['nested' => ['a' => 1]])->assertUnprocessable()->assertJsonValidationErrors('nested');
+        $this->create('key-3', ['notes' => str_repeat('a', 501)])->assertUnprocessable()->assertJsonValidationErrors('notes');
+        $this->create('key-4', collect(range(1, 11))->mapWithKeys(fn (int $number): array => ["field_{$number}" => 'x'])->all())
+            ->assertUnprocessable()->assertJsonValidationErrors('extra');
+
+        $this->assertSame(0, ProviderBooking::count());
+    }
+
     public function test_a_repeated_idempotency_key_returns_the_same_booking(): void
     {
         $first = $this->create()->assertCreated()->json('reference');
