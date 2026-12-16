@@ -67,6 +67,7 @@ export type PlanCost = {
   items_cost: number
   anchor_cost: number | null
   transport_km: number
+  vehicles: number | null
   transport_cost: number | null
   cost_min: number
   cost_max: number
@@ -84,7 +85,7 @@ export type Plan = {
   travellers: number
   budget: string | null
   transport_mode_id: number | null
-  transport_mode: { id: number; name: string; price_per_km: string } | null
+  transport_mode: { id: number; name: string; price_per_km: string; capacity?: number } | null
   anchor_service_id?: number | null
   /** The plan day on which the treatment of a medical trip starts. */
   treatment_day?: number | null

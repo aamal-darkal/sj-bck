@@ -43,7 +43,7 @@ export function PlanForm({ plan, onSaved }: PlanFormProps) {
           <SelectField
             label="نمط التنقل"
             placeholder="بدون تقدير للتنقل"
-            options={(transportModes.data ?? []).map((mode) => ({ value: mode.id, label: `${mode.name} (${mode.price_per_km} $/كم)` }))}
+            options={(transportModes.data ?? []).map((mode) => ({ value: mode.id, label: `${mode.name} (${mode.price_per_km} $/كم للمركبة، تتسع ${mode.capacity})` }))}
             {...form.register('transport_mode_id')}
           />
         </Stack>

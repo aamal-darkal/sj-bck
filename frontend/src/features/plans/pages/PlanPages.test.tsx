@@ -58,6 +58,7 @@ const plan: Plan = {
     items_cost: 12,
     anchor_cost: null,
     transport_km: 6,
+    vehicles: 1,
     transport_cost: 1.8,
     cost_min: 13.62,
     cost_max: 13.98,
@@ -78,7 +79,7 @@ const plan: Plan = {
 }
 
 const lookups = [
-  { url: '/transport-modes', body: { data: [{ id: 2, name: 'تكسي', price_per_km: '0.30' }] } },
+  { url: '/transport-modes', body: { data: [{ id: 2, name: 'تكسي', price_per_km: '0.30', capacity: 4 }] } },
   { url: '/places', body: { data: [{ id: 5, name: 'قصر العظم', governorate_name: 'دمشق' }], meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 } } },
   { url: '/services', body: { data: [{ id: 9, name: 'غرفة مزدوجة', provider_name: 'فندق الياسمين', price: '50.00', pricing_unit: 'per_night' }], meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 } } },
 ]

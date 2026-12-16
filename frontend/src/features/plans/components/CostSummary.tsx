@@ -14,7 +14,7 @@ export function CostSummary({ cost }: { cost: PlanCost }) {
           <span>الأماكن والخدمات: {cost.items_cost} $</span>
           {cost.anchor_cost !== null && <span>منها الخدمة الأساسية: {cost.anchor_cost} $</span>}
           <span>
-            التنقل: {cost.transport_cost === null ? 'غير مقدّر' : `${cost.transport_cost} $`} ({cost.transport_km} كم، ±10٪)
+            التنقل: {cost.transport_cost === null ? 'غير مقدّر' : `${cost.transport_cost} $`} ({cost.transport_km} كم{cost.vehicles !== null && cost.vehicles > 1 ? `، ${cost.vehicles} مركبات` : ''}، ±10٪)
           </span>
         </Stack>
         {cost.warnings.length > 0 && (
