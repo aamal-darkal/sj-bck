@@ -23,6 +23,7 @@ class BookingConfigResource extends JsonResource
             'http_method' => $this->http_method,
             'request_fields' => array_keys($this->request_schema ?? []),
             'response_fields' => collect($extra)->map(fn (string $type, string $name): array => ['name' => $name, 'type' => $type])->values(),
+            'booking_fields' => $this->booking_fields ?? [],
         ];
     }
 }
