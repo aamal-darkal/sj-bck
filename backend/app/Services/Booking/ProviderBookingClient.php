@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Http;
  * base URL, per-service create path and method, status and cancel paths ({reference} placeholder), and token.
  *
  * The request body follows the service's request schema (fields from ServiceBookingConfig::REQUEST_FIELDS; the
- * optional phone is left out when the tourist has none); answers must match its response schema
+ * optional phone is left out when the tourist has none), plus the tourist's answers to the provider's own booking
+ * fields as saved in the booking; answers must match its response schema
  * (at least a "status" the platform understands, and a "reference" when creating).
  *
  * Every call goes through call(): the host is checked by BookingHostGuard at request time and the connection is
@@ -184,7 +185,9 @@ class ProviderBookingClient
         ], fn (mixed $value): bool => $value !== null);
         $schema = $config->request_schema ?: array_diff_key(ServiceBookingConfig::REQUEST_FIELDS, array_flip(ServiceBookingConfig::OPTIONAL_REQUEST_FIELDS));
 
-        return array_intersect_key($values, $schema);
+        $answers = collect($booking->answers ?? [])->mapWithKeys(fn (array $answer): array => [$answer['key'] => $answer['value']])->all();
+
+        return [...array_intersect_key($values, $schema), ...$answers];
     }
 
     /**

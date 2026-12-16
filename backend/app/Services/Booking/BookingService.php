@@ -41,7 +41,7 @@ class BookingService
     }
 
     /**
-     * @param  array{start_date: CarbonInterface, end_date: CarbonInterface, persons: int, plan_item_id: ?int, plan_id?: ?int, group_trip_id?: ?int}  $details
+     * @param  array{start_date: CarbonInterface, end_date: CarbonInterface, persons: int, plan_item_id: ?int, plan_id?: ?int, group_trip_id?: ?int, answers?: array<int, array<string, mixed>>}  $details
      */
     public function create(User $tourist, Service $service, array $details): Booking
     {
@@ -55,6 +55,7 @@ class BookingService
                 'start_date' => $details['start_date'],
                 'end_date' => $details['end_date'],
                 'persons' => $details['persons'],
+                'answers' => ($details['answers'] ?? []) ?: null,
                 'quoted_price' => $this->quote($service, $details['start_date'], $details['end_date'], $details['persons']),
                 'status' => 'sending',
                 'attempt_count' => 0,

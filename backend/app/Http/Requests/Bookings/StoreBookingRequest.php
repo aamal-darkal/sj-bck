@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Plan;
 use App\Models\PlanItem;
 use App\Models\Service;
+use App\Services\Booking\BookingAnswerService;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,6 +15,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * A booking for a service linked to a booking system, optionally for one of the tourist's plan items.
+ * The tourist also answers the extra fields the provider defined for the service.
  */
 class StoreBookingRequest extends FormRequest
 {
@@ -38,6 +40,7 @@ class StoreBookingRequest extends FormRequest
             'persons' => ['required', 'integer', 'min:1', 'max:50'],
             'plan_item_id' => ['nullable', 'integer'],
             'plan_id' => ['nullable', 'integer'],
+            ...app(BookingAnswerService::class)->rules($this->bookedService()),
         ];
     }
 
@@ -47,6 +50,13 @@ class StoreBookingRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                $unknown = app(BookingAnswerService::class)->unknownKeys($this->bookedService(), (array) $this->input('answers', []));
+
+                if ($unknown !== []) {
+                    $validator->errors()->add('answers', 'هذه الحقول غير مطلوبة لهذه الخدمة: '.implode('، ', $unknown));
+                }
+            },
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
                     return;
@@ -89,6 +99,8 @@ class StoreBookingRequest extends FormRequest
             'persons' => 'عدد الأشخاص',
             'plan_item_id' => 'عنصر الخطة',
             'plan_id' => 'الخطة',
+            'answers' => 'بيانات الحجز',
+            ...app(BookingAnswerService::class)->attributes($this->bookedService()),
         ];
     }
 
@@ -97,8 +109,13 @@ class StoreBookingRequest extends FormRequest
         return Service::query()->findOrFail($this->integer('service_id'));
     }
 
+    private function bookedService(): ?Service
+    {
+        return Service::query()->with('bookingConfig')->find($this->integer('service_id'));
+    }
+
     /**
-     * @return array{start_date: Carbon, end_date: Carbon, persons: int, plan_item_id: ?int, plan_id: ?int}
+     * @return array{start_date: Carbon, end_date: Carbon, persons: int, plan_item_id: ?int, plan_id: ?int, answers: array<int, array<string, mixed>>}
      */
     public function details(): array
     {
@@ -108,6 +125,7 @@ class StoreBookingRequest extends FormRequest
             'persons' => (int) $this->validated('persons'),
             'plan_item_id' => $this->filled('plan_item_id') ? $this->integer('plan_item_id') : null,
             'plan_id' => $this->filled('plan_item_id') ? $this->planItem()?->plan_id : ($this->filled('plan_id') ? $this->integer('plan_id') : null),
+            'answers' => app(BookingAnswerService::class)->snapshot($this->bookedService(), (array) $this->validated('answers', [])),
         ];
     }
 

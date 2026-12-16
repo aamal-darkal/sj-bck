@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'user_id', 'service_id', 'plan_item_id', 'plan_id', 'group_trip_id', 'start_date', 'end_date', 'persons',
     'quoted_price', 'external_reference', 'idempotency_key', 'status', 'attempt_count', 'next_poll_at', 'last_error',
-    'cancel_failed_at',
+    'cancel_failed_at', 'answers',
 ])]
 class Booking extends Model
 {
@@ -69,6 +69,7 @@ class Booking extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'answers' => 'array',
             'quoted_price' => 'decimal:2',
             'next_poll_at' => 'datetime',
             'cancel_failed_at' => 'datetime',
