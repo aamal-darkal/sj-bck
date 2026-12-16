@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['name', 'price_per_km'])]
+#[Fillable(['name', 'price_per_km', 'capacity'])]
 class TransportMode extends Model
 {
     /**
@@ -16,7 +16,16 @@ class TransportMode extends Model
     {
         return [
             'price_per_km' => 'decimal:2',
+            'capacity' => 'integer',
         ];
+    }
+
+    /**
+     * How many vehicles of this mode carry the travellers: the price is per vehicle, and a started vehicle is paid in full.
+     */
+    public function vehiclesFor(int $travellers): int
+    {
+        return max(1, (int) ceil($travellers / max(1, $this->capacity)));
     }
 
     /**

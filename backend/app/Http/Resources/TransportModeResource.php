@@ -20,6 +20,7 @@ class TransportModeResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'price_per_km' => $this->price_per_km,
+            'capacity' => $this->capacity,
         ];
     }
 }

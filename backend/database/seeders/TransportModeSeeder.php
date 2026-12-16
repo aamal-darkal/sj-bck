@@ -15,7 +15,7 @@ class TransportModeSeeder extends Seeder
         foreach (require database_path('seeders/data/transport_modes.php') as $transportMode) {
             TransportMode::firstOrCreate(
                 ['name' => $transportMode['name']],
-                ['price_per_km' => $transportMode['price_per_km']],
+                ['price_per_km' => $transportMode['price_per_km'], 'capacity' => $transportMode['capacity']],
             );
         }
     }

@@ -75,15 +75,17 @@ class ReferenceDataManagementTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $modeId = $this->actingAs($admin)
-            ->postJson(route('admin.transport-modes.store'), ['name' => 'سيارة أجرة', 'price_per_km' => 0.4])
+            ->postJson(route('admin.transport-modes.store'), ['name' => 'سيارة أجرة', 'price_per_km' => 0.4, 'capacity' => 4])
             ->assertCreated()
             ->assertJsonPath('data.price_per_km', '0.40')
+            ->assertJsonPath('data.capacity', 4)
             ->json('data.id');
 
         $this->actingAs($admin)
-            ->putJson(route('admin.transport-modes.update', $modeId), ['name' => 'سيارة أجرة', 'price_per_km' => 0.5])
+            ->putJson(route('admin.transport-modes.update', $modeId), ['name' => 'سيارة أجرة', 'price_per_km' => 0.5, 'capacity' => 6])
             ->assertOk()
-            ->assertJsonPath('data.price_per_km', '0.50');
+            ->assertJsonPath('data.price_per_km', '0.50')
+            ->assertJsonPath('data.capacity', 6);
 
         $this->actingAs($admin)->deleteJson(route('admin.transport-modes.destroy', $modeId))->assertNoContent();
 
@@ -93,9 +95,21 @@ class ReferenceDataManagementTest extends TestCase
     public function test_transport_mode_price_must_be_a_non_negative_amount(): void
     {
         $this->actingAs(User::factory()->admin()->create())
-            ->postJson(route('admin.transport-modes.store'), ['name' => 'حافلة', 'price_per_km' => -1])
+            ->postJson(route('admin.transport-modes.store'), ['name' => 'حافلة', 'price_per_km' => -1, 'capacity' => 10])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('price_per_km');
+    }
+
+    public function test_transport_mode_capacity_is_required_and_between_1_and_100(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        foreach ([null, 0, -2, 101, 2.5] as $capacity) {
+            $this->actingAs($admin)
+                ->postJson(route('admin.transport-modes.store'), ['name' => 'حافلة', 'price_per_km' => 0.5, 'capacity' => $capacity])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('capacity');
+        }
     }
 
     public function test_transport_mode_used_by_a_plan_cannot_be_deleted(): void
@@ -144,7 +158,7 @@ class ReferenceDataManagementTest extends TestCase
         $reason = ComplaintReason::factory()->create();
 
         $this->actingAs($tourist)->getJson(route('admin.interests.index'))->assertForbidden();
-        $this->actingAs($tourist)->postJson(route('admin.transport-modes.store'), ['name' => 'حافلة', 'price_per_km' => 0.1])
+        $this->actingAs($tourist)->postJson(route('admin.transport-modes.store'), ['name' => 'حافلة', 'price_per_km' => 0.1, 'capacity' => 10])
             ->assertForbidden();
         $this->actingAs($tourist)->deleteJson(route('admin.complaint-reasons.destroy', $reason))->assertForbidden();
 
