@@ -59,7 +59,8 @@ export function TransportModesPage() {
         emptyMessage="لا توجد أنماط تنقل."
         columns={[
           { header: 'الاسم', cell: (mode) => mode.name },
-          { header: 'سعر الكيلومتر (دولار)', cell: (mode) => mode.price_per_km },
+          { header: 'سعر الكيلومتر للمركبة (دولار)', cell: (mode) => mode.price_per_km },
+          { header: 'السعة', cell: (mode) => mode.capacity },
         ]}
         renderForm={(item, done) => <TransportModeForm item={item} onDone={done} />}
       />

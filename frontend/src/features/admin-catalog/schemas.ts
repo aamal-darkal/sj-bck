@@ -32,6 +32,11 @@ export const transportModeSchema = z.object({
     .string()
     .trim()
     .regex(/^\d+(\.\d{1,2})?$/, 'أدخل سعراً موجباً بمنزلتين عشريتين على الأكثر.'),
+  capacity: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, 'أدخل عدداً صحيحاً من 1 إلى 100.')
+    .refine((value) => Number(value) >= 1 && Number(value) <= 100, 'أدخل عدداً صحيحاً من 1 إلى 100.'),
 })
 
 export const complaintReasonSchema = z.object({

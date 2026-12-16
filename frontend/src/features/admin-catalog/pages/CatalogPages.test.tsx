@@ -187,15 +187,19 @@ describe('reference data pages', () => {
     renderRoutes(routes, { path: '/transport-modes', auth: admin })
 
     await userEvent.type(screen.getByLabelText('الاسم'), 'سيارة أجرة')
-    await userEvent.type(screen.getByLabelText('سعر الكيلومتر (دولار)'), '-1')
+    await userEvent.type(screen.getByLabelText('سعر الكيلومتر للمركبة الواحدة (دولار)'), '-1')
+    await userEvent.type(screen.getByLabelText('السعة (عدد الركاب في المركبة)'), '0')
     await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
     expect(await screen.findByText('أدخل سعراً موجباً بمنزلتين عشريتين على الأكثر.')).toBeInTheDocument()
+    expect(screen.getByText('أدخل عدداً صحيحاً من 1 إلى 100.')).toBeInTheDocument()
 
-    await userEvent.clear(screen.getByLabelText('سعر الكيلومتر (دولار)'))
-    await userEvent.type(screen.getByLabelText('سعر الكيلومتر (دولار)'), '0.45')
+    await userEvent.clear(screen.getByLabelText('سعر الكيلومتر للمركبة الواحدة (دولار)'))
+    await userEvent.type(screen.getByLabelText('سعر الكيلومتر للمركبة الواحدة (دولار)'), '0.45')
+    await userEvent.clear(screen.getByLabelText('السعة (عدد الركاب في المركبة)'))
+    await userEvent.type(screen.getByLabelText('السعة (عدد الركاب في المركبة)'), '4')
     await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
 
-    await waitFor(() => expect(requests.find((request) => request.method === 'POST')?.data).toEqual({ name: 'سيارة أجرة', price_per_km: 0.45 }))
+    await waitFor(() => expect(requests.find((request) => request.method === 'POST')?.data).toEqual({ name: 'سيارة أجرة', price_per_km: 0.45, capacity: 4 }))
   })
 
   it('shows a taken complaint reason from the server on the field', async () => {
