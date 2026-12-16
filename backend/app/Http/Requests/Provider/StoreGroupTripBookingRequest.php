@@ -4,6 +4,7 @@ namespace App\Http\Requests\Provider;
 
 use App\Models\GroupTrip;
 use App\Models\Service;
+use App\Services\Booking\BookingAnswerService;
 use Closure;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -41,6 +42,7 @@ class StoreGroupTripBookingRequest extends FormRequest
             'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'persons' => ['required', 'integer', 'min:1', 'max:500'],
+            ...app(BookingAnswerService::class)->rules($this->bookedService()),
         ];
     }
 
@@ -50,6 +52,13 @@ class StoreGroupTripBookingRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                $unknown = app(BookingAnswerService::class)->unknownKeys($this->bookedService(), (array) $this->input('answers', []));
+
+                if ($unknown !== []) {
+                    $validator->errors()->add('answers', 'هذه الحقول غير مطلوبة لهذه الخدمة: '.implode('، ', $unknown));
+                }
+            },
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
                     return;
@@ -75,11 +84,26 @@ class StoreGroupTripBookingRequest extends FormRequest
             'start_date' => 'تاريخ البداية',
             'end_date' => 'تاريخ النهاية',
             'persons' => 'عدد الأشخاص',
+            'answers' => 'بيانات الحجز',
+            ...app(BookingAnswerService::class)->attributes($this->bookedService()),
         ];
     }
 
     public function service(): Service
     {
         return Service::query()->findOrFail($this->integer('service_id'));
+    }
+
+    /**
+     * @return array<int, array{key: string, label: string, type: string, value: mixed}>
+     */
+    public function answers(): array
+    {
+        return app(BookingAnswerService::class)->snapshot($this->bookedService(), (array) $this->validated('answers', []));
+    }
+
+    private function bookedService(): ?Service
+    {
+        return Service::query()->with('bookingConfig')->find($this->integer('service_id'));
     }
 }

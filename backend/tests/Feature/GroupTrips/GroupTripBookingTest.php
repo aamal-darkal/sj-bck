@@ -164,4 +164,23 @@ class GroupTripBookingTest extends TestCase
         $this->getJson(route('services.index', ['bookable' => 1]))
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $bookable->id);
     }
+
+    public function test_an_office_answers_the_booking_fields_of_the_provider(): void
+    {
+        $this->providerAnswers();
+        $service = $this->bookableService();
+        $service->bookingConfig->update(['booking_fields' => [
+            ['key' => 'group_name', 'label' => 'اسم المجموعة', 'type' => 'text', 'required' => true],
+        ]]);
+
+        $this->book(['service_id' => $service->id])->assertJsonValidationErrors(['answers.group_name' => 'اسم المجموعة']);
+        $this->book(['service_id' => $service->id, 'answers' => ['group_name' => 'x', 'other' => 'y']])->assertJsonValidationErrors('answers');
+        $this->assertSame(0, Booking::count());
+
+        $this->book(['service_id' => $service->id, 'answers' => ['group_name' => 'رحلة الربيع']])
+            ->assertAccepted()
+            ->assertJsonPath('data.answers.0', ['key' => 'group_name', 'label' => 'اسم المجموعة', 'type' => 'text', 'value' => 'رحلة الربيع']);
+
+        $this->assertSame('رحلة الربيع', $this->sentTo('/services/double-room/bookings')->data()['group_name']);
+    }
 }

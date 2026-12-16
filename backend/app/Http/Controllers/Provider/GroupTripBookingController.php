@@ -46,6 +46,7 @@ class GroupTripBookingController extends Controller
                 'persons' => (int) $request->validated('persons'),
                 'plan_item_id' => null,
                 'group_trip_id' => $locked->id,
+                'answers' => $request->answers(),
             ]);
         });
 
