@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'reference', 'provider_code', 'service_code', 'idempotency_key', 'customer_name', 'customer_email', 'customer_phone',
-    'start_date', 'end_date', 'persons', 'status',
+    'start_date', 'end_date', 'persons', 'extra', 'status',
 ])]
 class ProviderBooking extends Model
 {
@@ -30,6 +30,7 @@ class ProviderBooking extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'extra' => 'array',
         ];
     }
 

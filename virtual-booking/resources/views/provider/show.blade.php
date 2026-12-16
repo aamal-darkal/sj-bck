@@ -78,7 +78,7 @@
                             <tr>
                                 <td>{{ $booking->reference }}<br><small>{{ $booking->created_at->format('Y-m-d H:i') }}</small></td>
                                 <td>{{ $booking->service_code }}</td>
-                                <td>{{ $booking->customer_name }}<br><small>{{ $booking->customer_email }}</small>@if ($booking->customer_phone)<br><small dir="ltr">{{ $booking->customer_phone }}</small>@endif</td>
+                                <td>{{ $booking->customer_name }}<br><small>{{ $booking->customer_email }}</small>@if ($booking->customer_phone)<br><small dir="ltr">{{ $booking->customer_phone }}</small>@endif @foreach ($booking->extra ?? [] as $key => $value)<br><small>{{ $key }}: {{ is_bool($value) ? ($value ? 'yes' : 'no') : $value }}</small>@endforeach</td>
                                 <td>{{ $booking->start_date->toDateString() }} → {{ $booking->end_date->toDateString() }}</td>
                                 <td>{{ $booking->persons }}</td>
                                 <td>{{ $booking->status }}</td>
