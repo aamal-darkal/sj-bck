@@ -21,6 +21,7 @@ class TransportModeRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('transport_modes', 'name')->ignore($this->route('transport_mode'))],
             'price_per_km' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:999999.99'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:100'],
         ];
     }
 }
