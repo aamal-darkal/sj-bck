@@ -41,6 +41,10 @@ class ServiceResource extends JsonResource
                 $this->relationLoaded('bookingConfig') && $this->relationLoaded('provider') && $this->provider->relationLoaded('integration'),
                 fn () => $this->isBookable(),
             ),
+            'booking_fields' => $this->when(
+                $this->relationLoaded('bookingConfig'),
+                fn () => $this->bookingFields(),
+            ),
             'is_in_use' => $this->whenHas('is_in_use', fn () => (bool) $this->is_in_use),
             'interest_ids' => $this->whenLoaded('interests', fn () => $this->interests->pluck('id')),
             'periods' => ServicePeriodResource::collection($this->whenLoaded('periods')),

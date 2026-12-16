@@ -54,6 +54,7 @@ class PlanResource extends JsonResource
                 'pricing_unit' => $this->anchorService->pricing_unit,
                 'price' => $this->anchorService->price,
                 'bookable' => $this->anchorService->relationLoaded('bookingConfig') ? $this->anchorService->isBookable() : null,
+                'booking_fields' => $this->anchorService->relationLoaded('bookingConfig') ? $this->anchorService->bookingFields() : [],
             ] : null),
             'start_latitude' => $this->start_latitude,
             'start_longitude' => $this->start_longitude,
