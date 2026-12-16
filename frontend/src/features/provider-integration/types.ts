@@ -1,3 +1,5 @@
+import type { BookingField, BookingFieldType } from '../../shared/forms/bookingFields'
+
 export const statusMethods = ['GET', 'POST'] as const
 export const cancelMethods = ['POST', 'PUT', 'PATCH', 'DELETE'] as const
 export const createMethods = ['POST', 'PUT'] as const
@@ -33,11 +35,29 @@ export const responseFieldTypeLabels: Record<(typeof responseFieldTypes)[number]
   date: 'تاريخ',
 }
 
+export const bookingFieldTypes = ['text', 'number', 'date', 'select', 'boolean'] as const satisfies readonly BookingFieldType[]
+
+export const bookingFieldTypeLabels: Record<BookingFieldType, string> = {
+  text: 'نص',
+  number: 'رقم',
+  date: 'تاريخ',
+  select: 'قائمة اختيار',
+  boolean: 'نعم / لا',
+}
+
+/** Keys the platform uses itself, so a booking field of the provider cannot take them. */
+export const reservedBookingFieldKeys: string[] = [...requestFields, 'reference', 'status']
+
+export const MAX_BOOKING_FIELDS = 10
+export const MAX_BOOKING_FIELD_OPTIONS = 20
+
 export type BookingConfig = {
   create_path: string
   http_method: (typeof createMethods)[number]
   request_fields: RequestField[]
   response_fields: { name: string; type: (typeof responseFieldTypes)[number] }[]
+  /** What the provider asks the tourist for besides the fixed fields. */
+  booking_fields?: BookingField[]
 }
 
 export type ConnectionResult = {

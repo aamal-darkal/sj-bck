@@ -1,6 +1,18 @@
 import { z } from 'zod'
 import type { IntegrationInput } from './api/integrationApi'
-import { cancelMethods, createMethods, requestFields, responseFieldTypes, statusMethods, type BookingConfig, type Integration } from './types'
+import {
+  bookingFieldTypes,
+  cancelMethods,
+  createMethods,
+  MAX_BOOKING_FIELD_OPTIONS,
+  MAX_BOOKING_FIELDS,
+  requestFields,
+  reservedBookingFieldKeys,
+  responseFieldTypes,
+  statusMethods,
+  type BookingConfig,
+  type Integration,
+} from './types'
 
 const referencePath = z
   .string()
@@ -75,9 +87,55 @@ export const bookingConfigSchema = z.object({
       type: z.enum(responseFieldTypes),
     }),
   ),
+  booking_fields: z
+    .array(
+      z.object({
+        key: z
+          .string()
+          .trim()
+          .regex(/^[a-z][a-z0-9_]{0,49}$/, 'مفتاح الحقل بأحرف إنجليزية صغيرة وأرقام وشرطة سفلية، ويبدأ بحرف.')
+          .refine((value) => !reservedBookingFieldKeys.includes(value), 'هذا المفتاح تستخدمه المنصة، اختر مفتاحاً آخر.'),
+        label: z.string().trim().min(1, 'أدخل عنوان الحقل.').max(255, 'أقصى طول 255 حرفاً.'),
+        type: z.enum(bookingFieldTypes),
+        required: z.boolean(),
+        /** One option per line; used only by a list field. */
+        options_text: z.string(),
+      }),
+    )
+    .max(MAX_BOOKING_FIELDS, `أقصى عدد للحقول الإضافية ${MAX_BOOKING_FIELDS}.`)
+    .superRefine((fields, context) => {
+      const seen = new Set<string>()
+
+      fields.forEach((field, index) => {
+        if (seen.has(field.key.trim())) {
+          context.addIssue({ code: 'custom', path: [index, 'key'], message: 'هذا المفتاح مكرر.' })
+        }
+
+        seen.add(field.key.trim())
+
+        if (field.type === 'select') {
+          const options = splitOptions(field.options_text)
+
+          if (options.length === 0) {
+            context.addIssue({ code: 'custom', path: [index, 'options_text'], message: 'أدخل خياراً واحداً على الأقل.' })
+          } else if (options.length > MAX_BOOKING_FIELD_OPTIONS) {
+            context.addIssue({ code: 'custom', path: [index, 'options_text'], message: `أقصى عدد للخيارات ${MAX_BOOKING_FIELD_OPTIONS}.` })
+          } else if (new Set(options).size !== options.length) {
+            context.addIssue({ code: 'custom', path: [index, 'options_text'], message: 'الخيارات يجب ألا تتكرر.' })
+          }
+        }
+      })
+    }),
 })
 
 export type BookingConfigValues = z.infer<typeof bookingConfigSchema>
+
+function splitOptions(text: string): string[] {
+  return text
+    .split('\n')
+    .map((option) => option.trim())
+    .filter((option) => option !== '')
+}
 
 export function bookingConfigToValues(config: BookingConfig | null): BookingConfigValues {
   return {
@@ -85,5 +143,25 @@ export function bookingConfigToValues(config: BookingConfig | null): BookingConf
     http_method: config?.http_method ?? 'POST',
     request_fields: config?.request_fields ?? ['customer_name', 'customer_email', 'start_date', 'end_date', 'persons'],
     response_fields: config?.response_fields ?? [],
+    booking_fields: (config?.booking_fields ?? []).map((field) => ({
+      key: field.key,
+      label: field.label,
+      type: field.type,
+      required: field.required,
+      options_text: (field.options ?? []).join('\n'),
+    })),
+  }
+}
+
+export function valuesToBookingConfigInput(values: BookingConfigValues): BookingConfig {
+  return {
+    ...values,
+    booking_fields: values.booking_fields.map((field) => ({
+      key: field.key.trim(),
+      label: field.label.trim(),
+      type: field.type,
+      required: field.required,
+      ...(field.type === 'select' ? { options: splitOptions(field.options_text) } : {}),
+    })),
   }
 }
