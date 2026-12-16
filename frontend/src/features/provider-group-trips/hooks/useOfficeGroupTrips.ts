@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useRef, useState } from 'react'
+import { useForm, type Resolver } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { isApiError } from '../../../shared/api/ApiError'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
+import { answerDefaults, type BookingField } from '../../../shared/forms/bookingFields'
 import type { User } from '../../auth/types'
 import { waitingStatuses, type Booking } from '../../bookings/types'
 import { catalogApi } from '../../catalog/api/catalogApi'
@@ -12,10 +13,11 @@ import { catalogKeys } from '../../catalog/hooks/useCatalog'
 import { groupTripKeys } from '../../group-trips/hooks/useGroupTrips'
 import type { GroupTrip } from '../../group-trips/types'
 import { officeGroupTripsApi } from '../api/officeGroupTripsApi'
+import type { BookableService } from '../types'
 import {
   emptyTrip,
+  buildTripBookingSchema,
   tripBookingDefaults,
-  tripBookingSchema,
   tripSchema,
   tripToValues,
   valuesToTripBookingInput,
@@ -122,11 +124,30 @@ export function useBookableServices() {
   return { query, search, setSearch }
 }
 
-export function useTripBookingForm(trip: GroupTrip, onBooked: () => void) {
+/**
+ * The office's booking form. The fields the chosen service's provider asks for come from the service list, so the
+ * rules and the sent answers follow the selected service.
+ */
+export function useTripBookingForm(trip: GroupTrip, services: BookableService[], onBooked: () => void) {
   const queryClient = useQueryClient()
-  const form = useForm<TripBookingValues>({ resolver: zodResolver(tripBookingSchema), defaultValues: tripBookingDefaults(trip) })
+  const fieldsRef = useRef<BookingField[]>([])
+  const form = useForm<TripBookingValues>({
+    resolver: (values, context, options) =>
+      (zodResolver(buildTripBookingSchema(fieldsRef.current)) as unknown as Resolver<TripBookingValues>)(values, context, options),
+    defaultValues: tripBookingDefaults(trip),
+  })
+  const serviceId = form.watch('service_id')
+  const fields = services.find((service) => String(service.id) === serviceId)?.booking_fields ?? []
+  const fieldsKey = JSON.stringify(fields)
+
+  useEffect(() => {
+    fieldsRef.current = fields
+    form.setValue('answers', answerDefaults(fields))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serviceId, fieldsKey])
+
   const mutation = useMutation({
-    mutationFn: (values: TripBookingValues) => officeGroupTripsApi.book(trip.id, valuesToTripBookingInput(values)),
+    mutationFn: (values: TripBookingValues) => officeGroupTripsApi.book(trip.id, valuesToTripBookingInput(values, fieldsRef.current)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.bookings(trip.id) }),
   })
 
@@ -135,7 +156,7 @@ export function useTripBookingForm(trip: GroupTrip, onBooked: () => void) {
       onSuccess: onBooked,
       onError: (error) => {
         applyServerErrors(error, form.setError)
-        const message = isApiError(error) ? error.fieldErrors.service_id : undefined
+        const message = isApiError(error) ? (error.fieldErrors.service_id ?? error.fieldErrors.answers) : undefined
 
         if (message) {
           form.setError('root.server', { type: 'server', message })
@@ -144,7 +165,7 @@ export function useTripBookingForm(trip: GroupTrip, onBooked: () => void) {
     }),
   )
 
-  return { form, submit, isPending: mutation.isPending }
+  return { form, submit, isPending: mutation.isPending, fields }
 }
 
 export function useCancelTripBooking(tripId: number) {

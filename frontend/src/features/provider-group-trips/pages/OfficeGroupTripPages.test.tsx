@@ -171,6 +171,38 @@ describe('office trip page', () => {
     )
   })
 
+  it('asks for the fields of the chosen service and sends the answers', async () => {
+    const fields = [{ key: 'group_name', label: 'اسم المجموعة', type: 'text', required: true }]
+    const requests = detailRoutes([
+      {
+        url: '/services',
+        body: {
+          data: [
+            { id: 9, name: 'غرفة مزدوجة', provider_name: 'فندق بيت الورد', price: '40.00', pricing_unit: 'per_night', booking_fields: fields },
+            { id: 10, name: 'جناح', provider_name: 'فندق بيت الورد', price: '90.00', pricing_unit: 'per_night' },
+          ],
+          meta: { current_page: 1, last_page: 1, per_page: 20, total: 2 },
+        },
+      },
+      { method: 'POST', url: '/provider/group-trips/4/bookings', body: { data: booking } },
+    ])
+    renderRoutes(routes, { path: '/provider/group-trips/4', auth: office })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'حجز خدمة للرحلة' }))
+    await userEvent.selectOptions(await screen.findByLabelText('الخدمة'), '10')
+    expect(screen.queryByLabelText('اسم المجموعة')).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('الخدمة'), '9')
+    await userEvent.click(screen.getByRole('button', { name: 'إرسال طلب الحجز' }))
+    expect(await screen.findByText('هذا الحقل مطلوب.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'POST')).toBe(false)
+
+    await userEvent.type(screen.getByLabelText('اسم المجموعة'), 'رحلة الربيع')
+    await userEvent.click(screen.getByRole('button', { name: 'إرسال طلب الحجز' }))
+
+    await waitFor(() => expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ service_id: 9, answers: { group_name: 'رحلة الربيع' } }))
+  })
+
   it('shows the server message when the dates fall outside the trip', async () => {
     detailRoutes([
       { url: '/services', body: { data: [{ id: 9, name: 'غرفة مزدوجة', price: '40.00', pricing_unit: 'per_night' }], meta: {} } },

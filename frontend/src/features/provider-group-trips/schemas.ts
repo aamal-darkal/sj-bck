@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { answersToInput, buildAnswersSchema, type BookingAnswerValues, type BookingField } from '../../shared/forms/bookingFields'
 import type { TripBookingInput, TripInput } from './api/officeGroupTripsApi'
 import type { GroupTrip } from '../group-trips/types'
 
@@ -38,24 +39,40 @@ export function valuesToTripInput(values: TripValues): TripInput {
   return { ...values, price: Number(values.price), capacity: Number(values.capacity) }
 }
 
-export const tripBookingSchema = z
-  .object({
-    service_id: z.string().min(1, 'اختر الخدمة.'),
-    start_date: date,
-    end_date: date,
-    persons: z
-      .string()
-      .regex(/^\d+$/, 'أدخل عدد الأشخاص.')
-      .refine((value) => Number(value) >= 1 && Number(value) <= 500, 'عدد الأشخاص من 1 إلى 500.'),
-  })
-  .refine((values) => values.end_date >= values.start_date, { path: ['end_date'], message: 'يجب ألا يسبق تاريخ النهاية تاريخ البداية.' })
-
-export type TripBookingValues = z.infer<typeof tripBookingSchema>
-
-export function tripBookingDefaults(trip: GroupTrip): TripBookingValues {
-  return { service_id: '', start_date: trip.start_date, end_date: trip.end_date, persons: String(Math.max(1, trip.registered_persons)) }
+/** The office booking form's rules, with the fields the chosen service's provider asks for. */
+export function buildTripBookingSchema(fields: BookingField[] = []) {
+  return z
+    .object({
+      service_id: z.string().min(1, 'اختر الخدمة.'),
+      start_date: date,
+      end_date: date,
+      persons: z
+        .string()
+        .regex(/^\d+$/, 'أدخل عدد الأشخاص.')
+        .refine((value) => Number(value) >= 1 && Number(value) <= 500, 'عدد الأشخاص من 1 إلى 500.'),
+      answers: buildAnswersSchema(fields),
+    })
+    .refine((values) => values.end_date >= values.start_date, { path: ['end_date'], message: 'يجب ألا يسبق تاريخ النهاية تاريخ البداية.' })
 }
 
-export function valuesToTripBookingInput(values: TripBookingValues): TripBookingInput {
-  return { service_id: Number(values.service_id), start_date: values.start_date, end_date: values.end_date, persons: Number(values.persons) }
+export type TripBookingValues = {
+  service_id: string
+  start_date: string
+  end_date: string
+  persons: string
+  answers: BookingAnswerValues
+}
+
+export function tripBookingDefaults(trip: GroupTrip): TripBookingValues {
+  return { service_id: '', start_date: trip.start_date, end_date: trip.end_date, persons: String(Math.max(1, trip.registered_persons)), answers: {} }
+}
+
+export function valuesToTripBookingInput(values: TripBookingValues, fields: BookingField[] = []): TripBookingInput {
+  return {
+    service_id: Number(values.service_id),
+    start_date: values.start_date,
+    end_date: values.end_date,
+    persons: Number(values.persons),
+    ...(fields.length ? { answers: answersToInput(fields, values.answers) } : {}),
+  }
 }

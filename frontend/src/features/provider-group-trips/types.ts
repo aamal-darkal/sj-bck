@@ -1,3 +1,5 @@
+import type { BookingField } from '../../shared/forms/bookingFields'
+
 export type TripRegistrant = {
   id: number
   name: string
@@ -15,6 +17,7 @@ export type BookableService = {
   provider_name?: string
   price: string
   pricing_unit: string
+  booking_fields?: BookingField[]
 }
 
 export const perNightWarning =
