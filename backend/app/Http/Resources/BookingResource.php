@@ -33,6 +33,7 @@ class BookingResource extends JsonResource
             'start_date' => $this->start_date->toDateString(),
             'end_date' => $this->end_date->toDateString(),
             'persons' => $this->persons,
+            'answers' => $this->answers ?? [],
             'quoted_price' => $this->quoted_price,
             'external_reference' => $this->external_reference,
             'polling_stopped' => in_array($this->status, Booking::POLLED, true) && $this->next_poll_at === null && $this->hasEnded(),
