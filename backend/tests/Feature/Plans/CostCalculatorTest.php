@@ -27,7 +27,7 @@ class CostCalculatorTest extends TestCase
         parent::setUp();
 
         $this->tourist = User::factory()->tourist()->create();
-        $this->taxi = TransportMode::create(['name' => 'تكسي', 'price_per_km' => 0.30]);
+        $this->taxi = TransportMode::create(['name' => 'تكسي', 'price_per_km' => 0.30, 'capacity' => 4]);
     }
 
     /**
@@ -110,6 +110,49 @@ class CostCalculatorTest extends TestCase
         $this->assertSame('2.00', $first->fresh()->distance_km_from_prev);
         $this->assertSame('0.60', $first->fresh()->transport_cost);
         $this->assertSame(['13.62', '13.98'], [$plan->fresh()->cost_min, $plan->fresh()->cost_max]);
+    }
+
+    public function test_transport_is_paid_for_every_started_vehicle(): void
+    {
+        $this->osrmTwoKmPerLeg();
+
+        foreach ([[1, 1], [4, 1], [5, 2], [8, 2], [9, 3]] as [$travellers, $vehicles]) {
+            $plan = $this->plan(['duration_days' => 1, 'travellers' => $travellers]);
+            $first = PlanItem::factory()->for($plan)->create(['place_id' => $this->place()->id, 'start_time' => '10:00', 'end_time' => '11:00']);
+
+            $cost = $this->cost($plan);
+
+            $this->assertSame($vehicles, $cost['vehicles'], "{$travellers} travellers");
+            $this->assertEquals(round(4 * 0.30 * $vehicles, 2), $cost['transport_cost']);
+            $this->assertEquals(round(0.60 * $vehicles, 2), $cost['days'][0]['legs'][0]['cost']);
+            $this->assertEquals(round(0.60 * $vehicles, 2), (float) $first->fresh()->transport_cost);
+            $this->assertSame($vehicles > 1, in_array('multiple_vehicles', array_column($cost['warnings'], 'code'), true));
+        }
+    }
+
+    public function test_changing_the_capacity_of_the_mode_recalculates_the_plan(): void
+    {
+        $this->osrmTwoKmPerLeg();
+        $plan = $this->plan(['duration_days' => 1, 'travellers' => 6]);
+        PlanItem::factory()->for($plan)->create(['place_id' => $this->place()->id, 'start_time' => '10:00', 'end_time' => '11:00']);
+        $this->assertSame(2, $this->cost($plan)['vehicles']);
+
+        $this->travel(1)->minutes();
+        $this->taxi->update(['capacity' => 6]);
+
+        $cost = $this->cost($plan);
+        $this->assertSame(1, $cost['vehicles']);
+        $this->assertEquals(1.2, $cost['transport_cost']);
+    }
+
+    public function test_a_plan_without_a_transport_mode_has_no_vehicles(): void
+    {
+        $plan = $this->plan(['transport_mode_id' => null, 'travellers' => 9]);
+
+        $cost = $this->cost($plan);
+
+        $this->assertNull($cost['vehicles']);
+        $this->assertNotContains('multiple_vehicles', array_column($cost['warnings'], 'code'));
     }
 
     public function test_days_after_check_in_start_and_end_at_the_accommodation(): void

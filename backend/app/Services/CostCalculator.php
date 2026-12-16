@@ -15,7 +15,8 @@ use Illuminate\Support\Collection;
  * - Items: a place costs its entry price per traveller (no price = unknown); a service follows its pricing unit;
  *   a stay is charged for each night between check-in and check-out.
  * - Transport: each day goes from its base (the accommodation of the previous night, otherwise the trip start)
- *   through the day's stops in time order and back to the night's base; each leg costs distance × price per km.
+ *   through the day's stops in time order and back to the night's base; each leg costs distance × price per km
+ *   × the vehicles needed (travellers ÷ the mode's capacity, rounded up; a started vehicle is paid in full).
  * - Commitments from the anchor service are stops at its location, in time order with the items; consecutive
  *   stops at the same location add no distance. The anchor is priced by its unit: per session for each commitment,
  *   per day or night for each commitment day, per person for each traveller, otherwise once.
@@ -36,7 +37,8 @@ class CostCalculator
         $plan->loadMissing(['transportMode', 'anchorService', 'commitments.service', 'items.place.workingHours', 'items.service.provider']);
         $items = $plan->items;
         $commitments = $plan->commitments;
-        $pricePerKm = $plan->transportMode ? (float) $plan->transportMode->price_per_km : null;
+        $vehicles = $plan->transportMode?->vehiclesFor($plan->travellers) ?? 1;
+        $pricePerKm = $plan->transportMode ? (float) $plan->transportMode->price_per_km * $vehicles : null;
         $warnings = $notices;
         $legsPerItem = [];
         $days = [];
@@ -113,6 +115,10 @@ class CostCalculator
             $warnings[] = ['code' => 'unknown_prices', 'message' => 'أسعار غير متوفرة: '.implode('، ', array_filter($unknownPrices)).'. لا يمكن ضمان الالتزام بالميزانية.'];
         }
 
+        if ($vehicles > 1) {
+            $warnings[] = ['code' => 'multiple_vehicles', 'message' => "عدد المسافرين ({$plan->travellers}) أكبر من سعة «{$plan->transportMode->name}» ({$plan->transportMode->capacity})، فتُحسب {$vehicles} مركبات."];
+        }
+
         if ($hasLegs && $pricePerKm === null) {
             $warnings[] = ['code' => 'no_transport_mode', 'message' => 'اختر نمط تنقل لتقدير تكلفة التنقل.'];
         }
@@ -129,6 +135,7 @@ class CostCalculator
             'items_cost' => round($itemsCost, 2),
             'anchor_cost' => $anchorCost,
             'transport_km' => round($transportKm, 2),
+            'vehicles' => $plan->transportMode ? $vehicles : null,
             'transport_cost' => $transportCost,
             'cost_min' => $costMin,
             'cost_max' => $costMax,
