@@ -1,4 +1,6 @@
+import { Fragment } from 'react'
 import { Stack } from '../../../shared/ui'
+import { formatAnswer } from '../../../shared/forms/bookingFields'
 import { formatDateTime } from '../../../shared/utils/formatDate'
 import { bookingStatusLabels, historySourceLabels, type Booking } from '../types'
 import { BookingStatusBadge } from './BookingStatusBadge'
@@ -24,6 +26,12 @@ export function BookingDetails({ booking }: { booking: Booking }) {
         <dd>{booking.persons}</dd>
         <dt>السعر التقديري</dt>
         <dd>{Number(booking.quoted_price)} $</dd>
+        {booking.answers?.map((answer) => (
+          <Fragment key={answer.key}>
+            <dt>{answer.label}</dt>
+            <dd>{formatAnswer(answer)}</dd>
+          </Fragment>
+        ))}
         {booking.external_reference && (
           <>
             <dt>رقم الحجز لدى المزوّد</dt>

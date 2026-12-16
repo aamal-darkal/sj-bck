@@ -1,5 +1,6 @@
 import { api } from '../../../shared/api/client'
 import type { Paginated, Resource } from '../../../shared/api/types'
+import type { BookingAnswerValues } from '../../../shared/forms/bookingFields'
 import type { Booking } from '../types'
 
 export type BookingInput = {
@@ -9,6 +10,7 @@ export type BookingInput = {
   start_date: string
   end_date: string
   persons: number
+  answers?: BookingAnswerValues
 }
 
 export const bookingsApi = {

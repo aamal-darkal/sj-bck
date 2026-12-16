@@ -74,6 +74,7 @@ function itemDraft(plan: Plan, item: PlanItem): BookingDraft | null {
     startDate,
     endDate: item.end_day_no ? addDays(plan.start_date, item.end_day_no - 1) : startDate,
     persons: plan.travellers,
+    fields: item.service.booking_fields,
   }
 }
 
@@ -89,6 +90,7 @@ function anchorDraft(plan: Plan, anchor: NonNullable<Plan['anchor_service']>): B
     startDate: treatmentDate ?? plan.start_date,
     endDate: treatmentDate ?? addDays(plan.start_date, plan.duration_days - 1),
     persons: plan.travellers,
+    fields: anchor.booking_fields,
   }
 }
 
