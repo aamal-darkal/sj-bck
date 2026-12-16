@@ -1,3 +1,5 @@
+import type { BookingAnswer, BookingField } from '../../shared/forms/bookingFields'
+
 export type BookingStatus = 'sending' | 'pending' | 'confirmed' | 'rejected' | 'cancel_requested' | 'cancelled' | 'failed'
 
 export const bookingStatusLabels: Record<BookingStatus, string> = {
@@ -40,6 +42,8 @@ export type Booking = {
   start_date: string
   end_date: string
   persons: number
+  /** What the tourist answered to the provider's own booking fields, as saved when booking. */
+  answers?: BookingAnswer[]
   quoted_price: string
   external_reference: string | null
   polling_stopped?: boolean
@@ -62,4 +66,6 @@ export type BookingDraft = {
   startDate: string
   endDate: string
   persons: number
+  /** The extra fields the provider asks for when booking this service. */
+  fields?: BookingField[]
 }

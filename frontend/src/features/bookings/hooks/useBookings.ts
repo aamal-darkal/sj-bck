@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useMemo, useState } from 'react'
+import { useForm, type Resolver } from 'react-hook-form'
 import { isApiError } from '../../../shared/api/ApiError'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
 import { bookingsApi } from '../api/bookingsApi'
-import { bookingSchema, draftToValues, valuesToBookingInput, type BookingValues } from '../schemas'
+import { buildBookingSchema, draftToValues, valuesToBookingInput, type BookingValues } from '../schemas'
 import { waitingStatuses, type Booking, type BookingDraft } from '../types'
 
 export const bookingKeys = {
@@ -44,7 +44,8 @@ function useStoreBooking() {
 
 export function useBookingForm(draft: BookingDraft, onBooked: (booking: Booking) => void) {
   const store = useStoreBooking()
-  const form = useForm<BookingValues>({ resolver: zodResolver(bookingSchema), defaultValues: draftToValues(draft) })
+  const schema = useMemo(() => buildBookingSchema(draft.fields), [draft.fields])
+  const form = useForm<BookingValues>({ resolver: zodResolver(schema) as unknown as Resolver<BookingValues>, defaultValues: draftToValues(draft) })
   const mutation = useMutation({ mutationFn: (values: BookingValues) => bookingsApi.create(valuesToBookingInput(draft, values)), onSuccess: store })
 
   const submit = form.handleSubmit((values) =>
@@ -52,7 +53,7 @@ export function useBookingForm(draft: BookingDraft, onBooked: (booking: Booking)
       onSuccess: onBooked,
       onError: (error) => {
         applyServerErrors(error, form.setError)
-        const notOnTheForm = isApiError(error) ? (error.fieldErrors.service_id ?? error.fieldErrors.plan_item_id ?? error.fieldErrors.plan_id ?? error.fieldErrors.create_plan) : undefined
+        const notOnTheForm = isApiError(error) ? (error.fieldErrors.service_id ?? error.fieldErrors.plan_item_id ?? error.fieldErrors.plan_id ?? error.fieldErrors.create_plan ?? error.fieldErrors.answers) : undefined
 
         if (notOnTheForm) {
           form.setError('root.server', { type: 'server', message: notOnTheForm })

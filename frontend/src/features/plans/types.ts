@@ -1,3 +1,4 @@
+import type { BookingField } from '../../shared/forms/bookingFields'
 import type { BookingStatus } from '../bookings/types'
 import type { TripType } from '../catalog/types'
 
@@ -20,7 +21,7 @@ export type PlanItem = {
   start_time: string
   end_time: string
   place: { id: number; name: string; latitude: string; longitude: string } | null
-  service: { id: number; name: string; provider_name: string | null; latitude?: string | null; longitude?: string | null; pricing_unit: string; price: string; bookable?: boolean | null } | null
+  service: { id: number; name: string; provider_name: string | null; latitude?: string | null; longitude?: string | null; pricing_unit: string; price: string; bookable?: boolean | null; booking_fields?: BookingField[] } | null
   booking?: { id: number; status: BookingStatus } | null
   distance_km_from_prev: string | null
   transport_cost: string | null
@@ -89,7 +90,7 @@ export type Plan = {
   anchor_service_id?: number | null
   /** Created by the platform for a booking made from a service page. */
   created_by_booking?: boolean
-  anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null } | null
+  anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null; booking_fields?: BookingField[] } | null
   start_latitude: string | null
   start_longitude: string | null
   cost_min: string | null

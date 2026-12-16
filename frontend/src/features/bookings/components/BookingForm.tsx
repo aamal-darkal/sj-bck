@@ -1,3 +1,4 @@
+import { BookingAnswerFields } from '../../../shared/forms/BookingAnswerFields'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Button, Stack, TextField } from '../../../shared/ui'
 import { useBookingForm } from '../hooks/useBookings'
@@ -25,6 +26,11 @@ export function BookingForm({ draft, onBooked, onCancel }: BookingFormProps) {
           <TextField label="إلى تاريخ" type="date" error={errors.end_date?.message} {...form.register('end_date')} />
           <TextField label="عدد الأشخاص" type="number" min={1} max={50} error={errors.persons?.message} {...form.register('persons')} />
         </Stack>
+        <BookingAnswerFields
+          fields={draft.fields ?? []}
+          register={(name) => form.register(name)}
+          errors={Object.fromEntries(Object.entries(errors.answers ?? {}).map(([key, error]) => [key, error?.message]))}
+        />
         <Stack direction="row" gap={2}>
           <Button type="submit" loading={isPending}>
             إرسال طلب الحجز

@@ -1,3 +1,4 @@
+import type { BookingField } from '../../shared/forms/bookingFields'
 import type { ContactType } from '../provider-profile/types'
 
 export type PricingUnit = 'per_night' | 'per_person' | 'per_session' | 'per_day' | 'fixed'
@@ -43,6 +44,8 @@ export type ServiceDetail = {
   avg_rating: string | null
   ratings_count: number
   bookable?: boolean
+  /** The extra fields the provider asks for when booking. */
+  booking_fields?: BookingField[]
   /** Sent with a single service only, like `details`. */
   provider?: PublicProvider
   details?: ServiceField[]

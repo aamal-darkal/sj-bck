@@ -53,6 +53,28 @@ describe('my bookings', () => {
     expect(screen.getByText('مؤكّد')).toBeInTheDocument()
   })
 
+  it('shows what the tourist answered to the provider\'s fields', async () => {
+    mockApi([
+      {
+        url: '/bookings/5',
+        body: {
+          data: {
+            ...booking,
+            answers: [
+              { key: 'room_type', label: 'نوع الغرفة', type: 'select', value: 'مزدوجة' },
+              { key: 'wants_breakfast', label: 'إفطار', type: 'boolean', value: false },
+            ],
+          },
+        },
+      },
+    ])
+    renderRoutes(routes, { path: '/bookings/5', auth })
+
+    expect(await screen.findByText('نوع الغرفة')).toBeInTheDocument()
+    expect(screen.getByText('مزدوجة')).toBeInTheDocument()
+    expect(screen.getByText('إفطار').nextElementSibling).toHaveTextContent('لا')
+  })
+
   it('shows a booking with its history and cancels it after confirmation', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const requests = mockApi([
