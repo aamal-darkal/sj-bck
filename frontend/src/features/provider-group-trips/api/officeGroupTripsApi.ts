@@ -1,5 +1,6 @@
 import { api } from '../../../shared/api/client'
 import type { Paginated, Resource } from '../../../shared/api/types'
+import type { BookingAnswerValues } from '../../../shared/forms/bookingFields'
 import type { Booking } from '../../bookings/types'
 import type { GroupTrip } from '../../group-trips/types'
 import type { BookableService, TripRegistrant } from '../types'
@@ -18,6 +19,7 @@ export type TripBookingInput = {
   start_date: string
   end_date: string
   persons: number
+  answers?: BookingAnswerValues
 }
 
 const base = '/provider/group-trips'

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { errorMessage } from '../../../shared/api/ApiError'
+import { BookingAnswerFields } from '../../../shared/forms/BookingAnswerFields'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Alert, Button, Card, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
 import { BookingStatusBadge } from '../../bookings/components/BookingStatusBadge'
@@ -9,8 +10,8 @@ import { useBookableServices, useCancelTripBooking, useTripBookingForm, useTripB
 import { perNightWarning } from '../types'
 
 function TripBookingForm({ trip, onDone }: { trip: GroupTrip; onDone: () => void }) {
-  const { form, submit, isPending } = useTripBookingForm(trip, onDone)
   const services = useBookableServices()
+  const { form, submit, isPending, fields } = useTripBookingForm(trip, services.query.data ?? [], onDone)
   const { errors } = form.formState
 
   return (
@@ -34,6 +35,11 @@ function TripBookingForm({ trip, onDone }: { trip: GroupTrip; onDone: () => void
           <TextField label="إلى تاريخ" type="date" min={trip.start_date} max={trip.end_date} error={errors.end_date?.message} {...form.register('end_date')} />
           <TextField label="عدد الأشخاص" type="number" min={1} max={500} error={errors.persons?.message} {...form.register('persons')} />
         </Stack>
+        <BookingAnswerFields
+          fields={fields}
+          register={(name) => form.register(name)}
+          errors={Object.fromEntries(Object.entries(errors.answers ?? {}).map(([key, error]) => [key, error?.message]))}
+        />
         <Stack direction="row" gap={2}>
           <Button type="submit" loading={isPending}>
             إرسال طلب الحجز
