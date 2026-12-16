@@ -8,6 +8,28 @@ use Illuminate\Database\Seeder;
 class ProviderIntegrationSeeder extends Seeder
 {
     /**
+     * Demo booking fields by template code: what a provider of that kind might ask the tourist for when booking.
+     *
+     * @var array<string, array<int, array<string, mixed>>>
+     */
+    private const BOOKING_FIELDS = [
+        'hotel_room' => [
+            ['key' => 'bed_preference', 'label' => 'تفضيل الأسرّة', 'type' => 'select', 'required' => false, 'options' => ['سرير مزدوج', 'سريران منفصلان']],
+            ['key' => 'special_requests', 'label' => 'طلبات خاصة', 'type' => 'text', 'required' => false],
+        ],
+        'restaurant_meal' => [
+            ['key' => 'seating', 'label' => 'مكان الجلوس', 'type' => 'select', 'required' => true, 'options' => ['داخلي', 'خارجي']],
+        ],
+        'checkup' => [
+            ['key' => 'visit_reason', 'label' => 'سبب الزيارة', 'type' => 'text', 'required' => true],
+            ['key' => 'first_visit', 'label' => 'زيارة أولى', 'type' => 'boolean', 'required' => true],
+        ],
+        'language_course' => [
+            ['key' => 'current_level', 'label' => 'المستوى الحالي', 'type' => 'select', 'required' => true, 'options' => ['مبتدئ', 'متوسط', 'متقدم']],
+        ],
+    ];
+
+    /**
      * Add missing integrations with the Virtual Booking Provider and the booking config of each service.
      */
     public function run(): void
@@ -34,7 +56,7 @@ class ProviderIntegrationSeeder extends Seeder
                 ],
             );
 
-            foreach ($servicesData[$providerKey] as [$serviceCode, , $serviceName]) {
+            foreach ($servicesData[$providerKey] as [$serviceCode, $templateCode, $serviceName]) {
                 $service = $provider->services()->where('name', $serviceName)->first();
 
                 $service?->bookingConfig()->firstOrCreate([], [
@@ -48,6 +70,7 @@ class ProviderIntegrationSeeder extends Seeder
                         'persons' => 'integer',
                     ],
                     'response_schema' => ['reference' => 'string', 'status' => 'string'],
+                    'booking_fields' => self::BOOKING_FIELDS[$templateCode] ?? [],
                 ]);
             }
         }

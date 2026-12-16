@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\ProviderIntegration;
 use App\Models\ProviderProfile;
 use App\Models\Service;
+use App\Models\ServiceBookingConfig;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +84,27 @@ class ProviderSeederTest extends TestCase
 
         foreach ($paths as $serviceName => $path) {
             $this->assertSame($path, Service::where('name', $serviceName)->sole()->bookingConfig->create_path);
+        }
+    }
+
+    public function test_demo_services_ask_for_valid_booking_fields_by_their_template(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $room = Service::where('name', 'غرفة مزدوجة تراثية')->sole()->bookingConfig;
+        $this->assertSame(['bed_preference', 'special_requests'], array_column($room->booking_fields, 'key'));
+
+        foreach (ServiceBookingConfig::all() as $config) {
+            $keys = array_column($config->booking_fields, 'key');
+
+            $this->assertSame($keys, array_values(array_unique($keys)));
+            $this->assertSame([], array_intersect($keys, ServiceBookingConfig::reservedFieldKeys()));
+            $this->assertLessThanOrEqual(ServiceBookingConfig::MAX_BOOKING_FIELDS, count($keys));
+
+            foreach ($config->booking_fields as $field) {
+                $this->assertContains($field['type'], ServiceBookingConfig::BOOKING_FIELD_TYPES);
+                $this->assertSame($field['type'] === 'select', isset($field['options']));
+            }
         }
     }
 }
