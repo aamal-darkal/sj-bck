@@ -151,6 +151,16 @@ class Service extends Model
         return $this->bookingConfig !== null && $this->provider?->integration !== null;
     }
 
+    /**
+     * The extra fields the provider asks the tourist for when booking (empty when none are defined).
+     *
+     * @return array<int, array{key: string, label: string, type: string, required: bool, options?: array<int, string>}>
+     */
+    public function bookingFields(): array
+    {
+        return $this->bookingConfig?->booking_fields ?? [];
+    }
+
     public function isPubliclyVisible(): bool
     {
         return static::query()->publiclyVisible()->whereKey($this->id)->exists();
