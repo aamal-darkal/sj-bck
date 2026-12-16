@@ -37,6 +37,7 @@ export type TransportMode = {
   id: number
   name: string
   price_per_km: string
+  capacity: number
 }
 
 export type ComplaintReason = {

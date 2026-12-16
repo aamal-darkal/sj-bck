@@ -71,14 +71,14 @@ export function useInterestForm(interest: Interest | null, onSaved: () => void) 
 export function useTransportModeForm(mode: TransportMode | null, onSaved: () => void) {
   return useSaveForm<TransportModeValues>({
     schema: transportModeSchema,
-    defaultValues: { name: mode?.name ?? '', price_per_km: mode?.price_per_km ?? '' },
+    defaultValues: { name: mode?.name ?? '', price_per_km: mode?.price_per_km ?? '', capacity: mode ? String(mode.capacity) : '' },
     save: (values) => {
-      const input = { name: values.name, price_per_km: Number(values.price_per_km) }
+      const input = { name: values.name, price_per_km: Number(values.price_per_km), capacity: Number(values.capacity) }
       return mode ? adminCatalogApi.transportModes.update(mode.id, input) : adminCatalogApi.transportModes.create(input)
     },
     invalidates: [catalogKeys.transportModes],
     onSaved,
-    formFields: ['name', 'price_per_km'],
+    formFields: ['name', 'price_per_km', 'capacity'],
   })
 }
 

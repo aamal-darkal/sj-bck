@@ -42,7 +42,8 @@ export function TransportModeForm({ item, onDone }: FormProps<TransportMode>) {
         <h2>{item ? 'تعديل نمط التنقل' : 'إضافة نمط تنقل'}</h2>
         <FormRootError errors={errors} />
         <TextField label="الاسم" error={errors.name?.message} {...form.register('name')} />
-        <TextField label="سعر الكيلومتر (دولار)" inputMode="decimal" error={errors.price_per_km?.message} {...form.register('price_per_km')} />
+        <TextField label="سعر الكيلومتر للمركبة الواحدة (دولار)" inputMode="decimal" error={errors.price_per_km?.message} {...form.register('price_per_km')} />
+        <TextField label="السعة (عدد الركاب في المركبة)" inputMode="numeric" error={errors.capacity?.message} {...form.register('capacity')} />
         <FormActions isEditing={item !== null} isPending={isPending} onCancel={onDone} />
       </Stack>
     </form>

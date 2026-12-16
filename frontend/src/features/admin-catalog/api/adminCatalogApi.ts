@@ -4,7 +4,7 @@ import type { Category, CategoryTripType, ComplaintReason, Interest, SubCategory
 
 export type CategoryInput = { name: string; offers_group_trips: boolean; trip_types: CategoryTripType[] }
 export type InterestInput = Omit<Interest, 'id'>
-export type TransportModeInput = { name: string; price_per_km: number }
+export type TransportModeInput = { name: string; price_per_km: number; capacity: number }
 export type ComplaintReasonInput = Omit<ComplaintReason, 'id'>
 
 async function post<T>(url: string, body: unknown): Promise<T> {
