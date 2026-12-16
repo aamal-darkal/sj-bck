@@ -4,6 +4,7 @@ namespace Tests\Feature\ProviderIntegration;
 
 use App\Models\ProviderProfile;
 use App\Models\Service;
+use App\Models\ServiceBookingConfig;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -102,5 +103,63 @@ class BookingConfigTest extends TestCase
         $this->save(service: $other)->assertNotFound();
         $this->actingAs($this->provider->user)->getJson(route('provider.services.booking-config.show', $other))->assertNotFound();
         $this->actingAs($this->provider->user)->deleteJson(route('provider.services.booking-config.destroy', $other))->assertNotFound();
+    }
+
+    public function test_a_provider_defines_extra_booking_fields_and_may_change_them_freely(): void
+    {
+        $fields = [
+            ['key' => 'room_type', 'label' => 'نوع الغرفة', 'type' => 'select', 'required' => true, 'options' => ['single', 'double']],
+            ['key' => 'notes', 'label' => 'ملاحظات', 'type' => 'text', 'required' => false],
+        ];
+
+        $this->save(['booking_fields' => $fields])->assertOk()->assertJsonPath('data.booking_fields', $fields);
+        $this->assertSame($fields, $this->service->bookingConfig()->first()->booking_fields);
+
+        $this->save(['booking_fields' => [['key' => 'guests_age', 'label' => 'العمر', 'type' => 'number', 'required' => true]]])
+            ->assertOk()
+            ->assertJsonPath('data.booking_fields.0.key', 'guests_age');
+
+        $this->save(['booking_fields' => []])->assertOk()->assertJsonPath('data.booking_fields', []);
+    }
+
+    public function test_a_config_without_extra_fields_still_works(): void
+    {
+        $this->save()->assertOk()->assertJsonPath('data.booking_fields', []);
+    }
+
+    public function test_bad_booking_fields_are_refused(): void
+    {
+        $this->save(['booking_fields' => [
+            ['key' => 'persons', 'label' => 'x', 'type' => 'text', 'required' => true],
+            ['key' => 'status', 'label' => 'x', 'type' => 'text', 'required' => true],
+            ['key' => 'Bad Key', 'label' => 'x', 'type' => 'text', 'required' => true],
+            ['key' => 'a', 'label' => 'x', 'type' => 'file', 'required' => true],
+            ['key' => 'b', 'label' => 'x', 'type' => 'select', 'required' => true],
+            ['key' => 'a', 'label' => 'x', 'type' => 'text', 'required' => 'maybe'],
+        ]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'booking_fields.0.key' => 'هذا المفتاح تستخدمه المنصة، اختر مفتاحاً آخر.',
+                'booking_fields.1.key',
+                'booking_fields.2.key',
+                'booking_fields.3.type',
+                'booking_fields.4.options',
+                'booking_fields.5.key',
+                'booking_fields.5.required',
+            ]);
+    }
+
+    public function test_booking_fields_have_a_ceiling_on_their_number_and_options(): void
+    {
+        $tooMany = collect(range(1, ServiceBookingConfig::MAX_BOOKING_FIELDS + 1))
+            ->map(fn (int $number): array => ['key' => "field_{$number}", 'label' => 'x', 'type' => 'text', 'required' => false])
+            ->all();
+
+        $this->save(['booking_fields' => $tooMany])->assertJsonValidationErrors('booking_fields');
+
+        $options = array_map(fn (int $number): string => "option {$number}", range(1, ServiceBookingConfig::MAX_BOOKING_FIELD_OPTIONS + 1));
+
+        $this->save(['booking_fields' => [['key' => 'size', 'label' => 'x', 'type' => 'select', 'required' => true, 'options' => $options]]])
+            ->assertJsonValidationErrors('booking_fields.0.options');
     }
 }

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['service_id', 'create_path', 'http_method', 'request_schema', 'response_schema'])]
+#[Fillable(['service_id', 'create_path', 'http_method', 'request_schema', 'response_schema', 'booking_fields'])]
 class ServiceBookingConfig extends Model
 {
     /**
@@ -24,6 +24,25 @@ class ServiceBookingConfig extends Model
 
     public const OPTIONAL_REQUEST_FIELDS = ['customer_phone'];
 
+    /** Types of the extra fields a provider asks the tourist for. */
+    public const BOOKING_FIELD_TYPES = ['text', 'number', 'date', 'select', 'boolean'];
+
+    public const MAX_BOOKING_FIELDS = 10;
+
+    public const MAX_BOOKING_FIELD_OPTIONS = 20;
+
+    public const MAX_BOOKING_TEXT_LENGTH = 500;
+
+    /**
+     * Keys a provider-defined field cannot use: the platform's own request fields and the answer's required fields.
+     *
+     * @return array<int, string>
+     */
+    public static function reservedFieldKeys(): array
+    {
+        return [...array_keys(self::REQUEST_FIELDS), 'reference', 'status'];
+    }
+
     /**
      * @return array<string, string>
      */
@@ -32,6 +51,7 @@ class ServiceBookingConfig extends Model
         return [
             'request_schema' => 'array',
             'response_schema' => 'array',
+            'booking_fields' => 'array',
         ];
     }
 
