@@ -1,14 +1,25 @@
 import { useFieldArray } from 'react-hook-form'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { FormRootError } from '../../../shared/forms/FormRootError'
-import { Alert, Button, Card, CheckboxField, QueryState, SelectField, Stack, TextField } from '../../../shared/ui'
+import { Alert, Button, Card, CheckboxField, QueryState, SelectField, Stack, TextAreaField, TextField } from '../../../shared/ui'
 import { useBookingConfig, useBookingConfigForm, useDeleteBookingConfig } from '../hooks/useIntegration'
-import { createMethods, requestFieldLabels, requestFields, responseFieldTypeLabels, responseFieldTypes, type BookingConfig } from '../types'
+import {
+  bookingFieldTypeLabels,
+  bookingFieldTypes,
+  createMethods,
+  MAX_BOOKING_FIELDS,
+  requestFieldLabels,
+  requestFields,
+  responseFieldTypeLabels,
+  responseFieldTypes,
+  type BookingConfig,
+} from '../types'
 
 function BookingConfigForm({ serviceId, config }: { serviceId: number; config: BookingConfig | null }) {
   const { form, submit, isPending, savedAt } = useBookingConfigForm(serviceId, config)
   const remove = useDeleteBookingConfig(serviceId)
   const extra = useFieldArray({ control: form.control, name: 'response_fields' })
+  const askFor = useFieldArray({ control: form.control, name: 'booking_fields' })
   const { errors } = form.formState
 
   return (
@@ -28,6 +39,54 @@ function BookingConfigForm({ serviceId, config }: { serviceId: number; config: B
               <CheckboxField key={field} label={requestFieldLabels[field]} value={field} {...form.register('request_fields')} />
             ))}
             {errors.request_fields?.message && <Alert tone="danger">{errors.request_fields.message}</Alert>}
+          </Stack>
+        </fieldset>
+        <fieldset>
+          <legend>بيانات إضافية تطلبها من السائح عند الحجز</legend>
+          <Stack gap={3}>
+            <p>تظهر هذه الحقول للسائح في نموذج الحجز وتُرسل إلى نظامك باسم المفتاح نفسه، إلى جانب الحقول أعلاه. لا تطلب بيانات شخصية حساسة لا تحتاجها.</p>
+            {askFor.fields.map((field, index) => {
+              const fieldErrors = errors.booking_fields?.[index]
+
+              return (
+                <Card key={field.id}>
+                  <Stack gap={2}>
+                    <Stack direction="row" gap={2} align="start">
+                      <TextField label={`مفتاح حقل الحجز ${index + 1}`} dir="ltr" error={fieldErrors?.key?.message} {...form.register(`booking_fields.${index}.key`)} />
+                      <TextField label={`عنوان حقل الحجز ${index + 1}`} error={fieldErrors?.label?.message} {...form.register(`booking_fields.${index}.label`)} />
+                      <SelectField
+                        label={`نوع حقل الحجز ${index + 1}`}
+                        options={bookingFieldTypes.map((type) => ({ value: type, label: bookingFieldTypeLabels[type] }))}
+                        {...form.register(`booking_fields.${index}.type`)}
+                      />
+                    </Stack>
+                    {form.watch(`booking_fields.${index}.type`) === 'select' && (
+                      <TextAreaField
+                        label={`خيارات حقل الحجز ${index + 1}`}
+                        hint="خيار في كل سطر"
+                        error={fieldErrors?.options_text?.message}
+                        {...form.register(`booking_fields.${index}.options_text`)}
+                      />
+                    )}
+                    <CheckboxField label={`إلزامي (حقل الحجز ${index + 1})`} {...form.register(`booking_fields.${index}.required`)} />
+                    <div>
+                      <Button variant="secondary" onClick={() => askFor.remove(index)}>
+                        إزالة حقل الحجز {index + 1}
+                      </Button>
+                    </div>
+                  </Stack>
+                </Card>
+              )
+            })}
+            {errors.booking_fields?.message && <Alert tone="danger">{errors.booking_fields.message}</Alert>}
+            {errors.booking_fields?.root?.message && <Alert tone="danger">{errors.booking_fields.root.message}</Alert>}
+            {askFor.fields.length < MAX_BOOKING_FIELDS && (
+              <div>
+                <Button variant="secondary" onClick={() => askFor.append({ key: '', label: '', type: 'text', required: false, options_text: '' })}>
+                  إضافة حقل للحجز
+                </Button>
+              </div>
+            )}
           </Stack>
         </fieldset>
         <fieldset>

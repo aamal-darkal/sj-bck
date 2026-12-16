@@ -240,6 +240,65 @@ describe('service booking settings', () => {
     expect([...fields].sort()).toEqual(['customer_name', 'customer_phone', 'end_date', 'persons', 'start_date'])
   })
 
+  it('defines the fields the tourist is asked for, with the options of a list field', async () => {
+    const requests = mockApi([
+      { url: '/provider/services/4/booking-config', body: { data: { create_path: '/b', http_method: 'POST', request_fields: ['persons'], response_fields: [], booking_fields: [] } } },
+      { method: 'PUT', url: '/provider/services/4/booking-config', body: { data: { create_path: '/b', http_method: 'POST', request_fields: ['persons'], response_fields: [], booking_fields: [] } } },
+    ])
+    renderRoutes(routes, { path: '/provider/services/4', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات حجز الخدمة' })
+    await userEvent.click(within(form).getByRole('button', { name: 'إضافة حقل للحجز' }))
+    await userEvent.type(within(form).getByLabelText('مفتاح حقل الحجز 1'), 'room_type')
+    await userEvent.type(within(form).getByLabelText('عنوان حقل الحجز 1'), 'نوع الغرفة')
+    await userEvent.selectOptions(within(form).getByLabelText('نوع حقل الحجز 1'), 'select')
+    await userEvent.type(within(form).getByLabelText('خيارات حقل الحجز 1'), 'مفردة{enter}مزدوجة{enter}')
+    await userEvent.click(within(form).getByLabelText('إلزامي (حقل الحجز 1)'))
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ إعدادات الحجز' }))
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.method === 'PUT')?.data).toMatchObject({
+        booking_fields: [{ key: 'room_type', label: 'نوع الغرفة', type: 'select', required: true, options: ['مفردة', 'مزدوجة'] }],
+      }),
+    )
+  })
+
+  it('refuses reserved, repeated and incomplete booking fields', async () => {
+    const requests = mockApi([{ url: '/provider/services/4/booking-config', body: { data: { create_path: '/b', http_method: 'POST', request_fields: ['persons'], response_fields: [] } } }])
+    renderRoutes(routes, { path: '/provider/services/4', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات حجز الخدمة' })
+    await userEvent.click(within(form).getByRole('button', { name: 'إضافة حقل للحجز' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'إضافة حقل للحجز' }))
+    await userEvent.type(within(form).getByLabelText('مفتاح حقل الحجز 1'), 'persons')
+    await userEvent.type(within(form).getByLabelText('عنوان حقل الحجز 1'), 'x')
+    await userEvent.type(within(form).getByLabelText('مفتاح حقل الحجز 2'), 'size')
+    await userEvent.type(within(form).getByLabelText('عنوان حقل الحجز 2'), 'x')
+    await userEvent.selectOptions(within(form).getByLabelText('نوع حقل الحجز 2'), 'select')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ إعدادات الحجز' }))
+
+    expect(await within(form).findByText('هذا المفتاح تستخدمه المنصة، اختر مفتاحاً آخر.')).toBeInTheDocument()
+    expect(within(form).getByText('أدخل خياراً واحداً على الأقل.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'PUT')).toBe(false)
+
+    await userEvent.click(within(form).getByRole('button', { name: 'إزالة حقل الحجز 1' }))
+    expect(within(form).queryByLabelText('مفتاح حقل الحجز 2')).not.toBeInTheDocument()
+  })
+
+  it('shows a server error on the booking field it belongs to', async () => {
+    mockApi([
+      { url: '/provider/services/4/booking-config', body: { data: { create_path: '/b', http_method: 'POST', request_fields: ['persons'], response_fields: [], booking_fields: [{ key: 'notes', label: 'ملاحظات', type: 'text', required: false }] } } },
+      { method: 'PUT', url: '/provider/services/4/booking-config', status: 422, body: { message: 'x', errors: { 'booking_fields.0.label': ['عنوان الحقل غير صالح.'] } } },
+    ])
+    renderRoutes(routes, { path: '/provider/services/4', auth })
+
+    const form = await screen.findByRole('form', { name: 'إعدادات حجز الخدمة' })
+    expect(within(form).getByLabelText('مفتاح حقل الحجز 1')).toHaveValue('notes')
+    await userEvent.click(within(form).getByRole('button', { name: 'حفظ إعدادات الحجز' }))
+
+    expect(await within(form).findByText('عنوان الحقل غير صالح.')).toBeInTheDocument()
+  })
+
   it('refuses no request fields and the reserved response names', async () => {
     const requests = mockApi([{ url: '/provider/services/4/booking-config', body: { data: { create_path: '/b', http_method: 'POST', request_fields: ['persons'], response_fields: [] } } }])
     renderRoutes(routes, { path: '/provider/services/4', auth })

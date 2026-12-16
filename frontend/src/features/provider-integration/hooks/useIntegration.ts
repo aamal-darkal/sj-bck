@@ -11,6 +11,7 @@ import {
   integrationSchema,
   integrationToValues,
   removeTokenInput,
+  valuesToBookingConfigInput,
   valuesToIntegrationInput,
   type BookingConfigValues,
   type IntegrationValues,
@@ -107,7 +108,7 @@ export function useBookingConfigForm(serviceId: number, config: BookingConfig | 
   const queryClient = useQueryClient()
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const form = useForm<BookingConfigValues>({ resolver: zodResolver(bookingConfigSchema), defaultValues: bookingConfigToValues(config) })
-  const mutation = useMutation({ mutationFn: (values: BookingConfigValues) => integrationApi.saveBookingConfig(serviceId, values) })
+  const mutation = useMutation({ mutationFn: (values: BookingConfigValues) => integrationApi.saveBookingConfig(serviceId, valuesToBookingConfigInput(values)) })
 
   const submit = form.handleSubmit((values) =>
     mutation.mutate(values, {
