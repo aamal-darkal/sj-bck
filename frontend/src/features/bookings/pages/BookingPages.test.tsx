@@ -162,6 +162,7 @@ describe('booking from a plan', () => {
       items_cost: 60,
       anchor_cost: null,
       transport_km: 0,
+      vehicles: null,
       transport_cost: null,
       cost_min: 60,
       cost_max: 60,
