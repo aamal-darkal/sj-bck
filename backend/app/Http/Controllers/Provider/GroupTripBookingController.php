@@ -27,7 +27,7 @@ class GroupTripBookingController extends Controller
         Gate::authorize('manage', $trip);
 
         return BookingResource::collection(
-            $trip->bookings()->with('service.provider')->latest('id')->get()
+            $trip->bookings()->with('service.provider.integration')->latest('id')->get()
         );
     }
 
@@ -78,6 +78,6 @@ class GroupTripBookingController extends Controller
 
     private function detailed(Booking $booking): BookingResource
     {
-        return BookingResource::make($booking->fresh(['service.provider', 'statusHistory']));
+        return BookingResource::make($booking->fresh(['service.provider.integration', 'statusHistory']));
     }
 }
