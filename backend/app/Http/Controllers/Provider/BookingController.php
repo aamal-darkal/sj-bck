@@ -22,7 +22,7 @@ class BookingController extends Controller
         $bookings = Booking::query()
             ->whereHas('service', fn (Builder $service) => $service->where('provider_id', $request->user()->providerProfile->id))
             ->when($status, fn (Builder $query, string $value) => $query->where('status', $value))
-            ->with(['service.provider', 'user'])
+            ->with(['service.provider.integration', 'user'])
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
@@ -34,6 +34,6 @@ class BookingController extends Controller
     {
         Gate::authorize('viewAsProvider', $booking);
 
-        return BookingResource::make($booking->load(['service.provider', 'user', 'statusHistory']));
+        return BookingResource::make($booking->load(['service.provider.integration', 'user', 'statusHistory']));
     }
 }

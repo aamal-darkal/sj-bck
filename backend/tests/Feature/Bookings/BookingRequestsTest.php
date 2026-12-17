@@ -219,6 +219,26 @@ class BookingRequestsTest extends TestCase
         }
     }
 
+    public function test_a_booking_cannot_be_cancelled_here_when_the_provider_has_no_cancel_path(): void
+    {
+        Http::fake();
+        $service = $this->bookableService();
+        $service->provider->integration->update(['cancel_path' => null]);
+
+        foreach (['sending', 'pending', 'confirmed'] as $status) {
+            $booking = $this->booking($status, ['service' => $service, 'start_date' => today()->addDays(10), 'end_date' => today()->addDays(12)]);
+
+            $this->actingAs($this->tourist)->getJson(route('bookings.show', $booking))
+                ->assertJsonPath('data.can_cancel', false)
+                ->assertJsonPath('data.cancel_blocked_reason', 'لا يقبل المزوّد الإلغاء عبر المنصة. تواصل معه مباشرة لإلغاء الحجز.');
+            $this->actingAs($this->tourist)->postJson(route('bookings.cancel', $booking))->assertForbidden();
+
+            $this->assertSame($status, $booking->fresh()->status);
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_tourists_reach_only_their_own_bookings(): void
     {
         $mine = $this->booking('pending');

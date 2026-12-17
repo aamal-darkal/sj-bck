@@ -241,13 +241,29 @@ class Booking extends Model
      */
     public function cancellationProblem(): ?string
     {
-        return match (true) {
+        $problem = match (true) {
             in_array($this->status, ['sending', 'pending'], true) => null,
             $this->status === 'confirmed' && today()->addDays(self::CANCEL_DAYS_BEFORE)->lte($this->start_date) => null,
             $this->status === 'confirmed' => 'لا يمكن إلغاء حجز مؤكد قبل أقل من '.self::CANCEL_DAYS_BEFORE.' أيام من بدايته.',
             $this->status === 'cancel_requested' => 'طلب الإلغاء قيد المعالجة لدى المزوّد.',
             default => 'لا يمكن إلغاء هذا الحجز.',
         };
+
+        if ($problem === null && ! $this->providerAcceptsCancellation()) {
+            return 'لا يقبل المزوّد الإلغاء عبر المنصة. تواصل معه مباشرة لإلغاء الحجز.';
+        }
+
+        return $problem;
+    }
+
+    /**
+     * Whether the provider entered a cancel path, so the platform can ask it to cancel.
+     */
+    public function providerAcceptsCancellation(): bool
+    {
+        $this->loadMissing('service.provider.integration');
+
+        return filled($this->service->provider->integration?->cancel_path);
     }
 
     /** Stored in last_error when status checks stop for a booking whose dates have passed. */

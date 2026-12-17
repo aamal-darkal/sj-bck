@@ -23,7 +23,7 @@ class BookingController extends Controller
     {
         $bookings = Booking::query()
             ->whereBelongsTo($request->user())
-            ->with(['service.provider', 'planItem'])
+            ->with(['service.provider.integration', 'planItem'])
             ->latest('id')
             ->paginate(20);
 
@@ -60,6 +60,6 @@ class BookingController extends Controller
 
     private function detailed(Booking $booking): BookingResource
     {
-        return BookingResource::make($booking->fresh(['service.provider', 'planItem', 'statusHistory']));
+        return BookingResource::make($booking->fresh(['service.provider.integration', 'planItem', 'statusHistory']));
     }
 }
