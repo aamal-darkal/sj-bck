@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { Alert, Button, Card, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
+import { Alert, Button, Card, LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import { ComplaintSection } from '../../complaints/components/ComplaintSection'
 import { GroupTripStatusBadge } from '../components/GroupTripStatusBadge'
@@ -70,7 +70,9 @@ export function GroupTripsPage() {
   return (
     <Page title="الرحلات الجماعية" subtitle="رحلات منظَّمة من مكاتب سياحية معتمدة.">
       <Stack>
-        <FiltersForm filters={filters} onApply={applyFilters} />
+        <Card>
+          <FiltersForm filters={filters} onApply={applyFilters} />
+        </Card>
         <QueryState isPending={query.isPending} error={query.error} isEmpty={trips.length === 0} emptyMessage="لا توجد رحلات جماعية مطابقة.">
           <div className={styles.grid}>
             {trips.map((trip) => (
@@ -90,7 +92,7 @@ export function GroupTripPage() {
   const data = trip.data
 
   return (
-    <Page title={data?.title ?? 'رحلة جماعية'} actions={<Link to="/group-trips">كل الرحلات</Link>}>
+    <Page title={data?.title ?? 'رحلة جماعية'} actions={<LinkButton to="/group-trips" variant="secondary">كل الرحلات</LinkButton>}>
       <QueryState isPending={trip.isPending} error={trip.error}>
         {data && (
           <div className={styles.detail}>
@@ -147,7 +149,7 @@ export function MyGroupTripsPage() {
   ]
 
   return (
-    <Page title="رحلاتي الجماعية">
+    <Page title="رحلاتي الجماعية" subtitle="الرحلات التي سجّلت فيها.">
       <QueryState isPending={query.isPending} error={query.error} isEmpty={registrations.length === 0} emptyMessage="لم تسجّل في أي رحلة جماعية بعد.">
         <Table columns={columns} rows={registrations} rowKey={(registration) => registration.id} />
       </QueryState>

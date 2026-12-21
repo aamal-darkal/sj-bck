@@ -111,6 +111,7 @@ export function PlanPage() {
   return (
     <Page
       title={data?.title ?? 'الخطة'}
+      subtitle={data && `${tripTypeLabels[data.trip_type]} · من ${data.start_date} · ${data.duration_days} أيام · ${data.travellers} مسافر${data.transport_mode ? ` · ${data.transport_mode.name}` : ''}`}
       actions={
         data && (
           <Stack direction="row" gap={2}>
@@ -130,10 +131,6 @@ export function PlanPage() {
       <QueryState isPending={plan.isPending} error={plan.error}>
         {data && (
           <Stack gap={5}>
-            <p>
-              {tripTypeLabels[data.trip_type]} · من {data.start_date} · {data.duration_days} أيام · {data.travellers} مسافر
-              {data.transport_mode && ` · ${data.transport_mode.name}`}
-            </p>
             {isEditingPlan && (
               <Card>
                 <PlanForm key={data.id} plan={data} onSaved={() => setIsEditingPlan(false)} />

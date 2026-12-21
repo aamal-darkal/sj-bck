@@ -21,8 +21,7 @@ export function MyComplaintsPage() {
   ]
 
   return (
-    <Page title="شكاواي">
-      <p>لتقديم شكوى، افتح صفحة الخدمة (أو صفحة رحلة جماعية للشكوى على المكتب) واضغط «تقديم شكوى».</p>
+    <Page title="شكاواي" subtitle="لتقديم شكوى، افتح صفحة الخدمة (أو صفحة رحلة جماعية للشكوى على المكتب) واضغط «تقديم شكوى».">
       <QueryState isPending={query.isPending} error={query.error} isEmpty={complaints.length === 0} emptyMessage="لم تقدّم أي شكوى بعد.">
         <Table columns={columns} rows={complaints} rowKey={(complaint) => complaint.id} />
         {query.data && <Pagination meta={query.data.meta} onPageChange={goToPage} />}

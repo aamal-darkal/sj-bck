@@ -34,6 +34,7 @@ export function MapPage() {
   return (
     <Page
       title="الخريطة"
+      subtitle="ابحث عن أماكن وخدمات قريبة وأضفها إلى خطتك."
       actions={
         <Button variant="secondary" loading={explorer.isLocating} onClick={explorer.locate}>
           موقعي

@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, ConfirmButton, Page, Pagination, QueryState, Table, type Column } from '../../../shared/ui'
+import { Alert, ConfirmButton, LinkButton, Page, Pagination, QueryState, Table, type Column } from '../../../shared/ui'
 import { BookingDetails } from '../components/BookingDetails'
 import { BookingStatusBadge } from '../components/BookingStatusBadge'
 import { useBooking, useBookings, useCancelBooking } from '../hooks/useBookings'
@@ -37,7 +37,14 @@ export function BookingPage() {
       title={data ? `حجز ${data.service.name}` : 'الحجز'}
       actions={
         <>
-          {data?.plan_id && <Link to={`/plans/${data.plan_id}`}>العودة إلى الخطة</Link>} <Link to="/bookings">حجوزاتي</Link>
+          {data?.plan_id && (
+            <LinkButton to={`/plans/${data.plan_id}`} variant="secondary">
+              العودة إلى الخطة
+            </LinkButton>
+          )}
+          <LinkButton to="/bookings" variant="secondary">
+            حجوزاتي
+          </LinkButton>
         </>
       }
     >
