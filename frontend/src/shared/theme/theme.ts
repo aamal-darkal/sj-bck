@@ -1,3 +1,8 @@
+import '@fontsource/tajawal/arabic-400.css'
+import '@fontsource/tajawal/arabic-500.css'
+import '@fontsource/tajawal/arabic-700.css'
+import '@fontsource/el-messiri/arabic-600.css'
+import '@fontsource/el-messiri/arabic-700.css'
 import './tokens.css'
 import './base.css'
 

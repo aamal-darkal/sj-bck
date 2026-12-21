@@ -71,12 +71,12 @@
   padding: var(--space-4);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
 }
 
 @media (min-width: 768px) {
   .card {
-    padding: var(--space-5);
+    padding: var(--space-6);
   }
 }

@@ -1,38 +1,42 @@
 /*
  * Design tokens. Every color, font, size, radius and spacing value used by components lives here.
- * Values are neutral placeholders until the final designs arrive.
+ * Theme "a" follows the final design; fonts are loaded in theme.ts.
  * Theme "a" is the default; theme "b" overrides only what differs.
  * Breakpoints cannot be CSS variables inside media queries; the project uses one: 768px (tablet and up).
  */
 
 :root,
 [data-theme='a'] {
-  --color-bg: #f5f5f5;
+  --color-bg: #f3f6fa;
   --color-surface: #ffffff;
-  --color-surface-muted: #ededed;
-  --color-text: #1f1f1f;
-  --color-text-muted: #616161;
-  --color-border: #d0d0d0;
-  --color-primary: #424242;
-  --color-primary-hover: #212121;
+  --color-surface-muted: #eef1f5;
+  --color-text: #0f1b2d;
+  --color-text-muted: #5a6780;
+  --color-border: #dde4ee;
+  --color-primary: #1f5bd8;
+  --color-primary-hover: #163f9a;
   --color-on-primary: #ffffff;
+  --color-primary-soft: #e8effc;
+  --color-primary-strong: #163f9a;
+  --color-accent: #e8664a;
   --color-star: #f5a623;
-  --color-danger: #8e1c1c;
-  --color-danger-bg: #f7e4e4;
-  --color-success: #1f5f2c;
-  --color-success-bg: #e2f1e5;
-  --color-warning: #6b4e00;
-  --color-warning-bg: #f6eed6;
-  --color-focus: #757575;
-  --color-badge: #616161;
-  --color-on-badge: #ffffff;
+  --color-danger: #a3301c;
+  --color-danger-bg: #fde9e5;
+  --color-success: #0b6656;
+  --color-success-bg: #e2f5f1;
+  --color-warning: #8a5300;
+  --color-warning-bg: #fff1db;
+  --color-focus: #1f5bd8;
+  --color-badge: #eef1f5;
+  --color-on-badge: #4a5872;
   --color-backdrop: rgb(15 27 45 / 0.45);
   --color-map-place: var(--color-success);
-  --color-map-service: var(--color-warning);
+  --color-map-service: var(--color-accent);
   --color-map-point: var(--color-primary);
   --color-map-route: var(--color-primary);
 
-  --font-family: Tahoma, 'Segoe UI', 'Noto Sans Arabic', sans-serif;
+  --font-family: Tajawal, Tahoma, 'Segoe UI', sans-serif;
+  --font-family-display: 'El Messiri', Tajawal, Tahoma, sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
@@ -40,6 +44,7 @@
   --font-size-xl: 1.5rem;
   --font-size-2xl: 2rem;
   --font-weight-regular: 400;
+  --font-weight-medium: 500;
   --font-weight-bold: 700;
   --line-height: 1.6;
 
@@ -51,20 +56,23 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 1rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 2rem;
   --radius-full: 999px;
 
   --border-width: 1px;
   --focus-ring-width: 2px;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(15 27 45 / 0.04);
+  --shadow-md: 0 12px 32px rgb(15 27 45 / 0.08);
   --opacity-disabled: 0.6;
 
   --layout-content-width: 72rem;
-  --layout-form-width: 28rem;
+  --layout-form-width: 32rem;
   --dialog-width: 24rem;
-  --control-height: 2.5rem;
+  --control-height: 3rem;
+  --sidebar-width: 15rem;
   --image-thumb-size: 10rem;
   --image-thumb-aspect: 4 / 3;
   --stat-min-width: 9rem;
@@ -74,17 +82,14 @@
 }
 
 [data-theme='b'] {
-  --color-bg: #f2f4f5;
-  --color-surface: #fdfdfd;
-  --color-surface-muted: #e7eaec;
-  --color-text: #1c2023;
-  --color-text-muted: #5a6066;
-  --color-border: #c9cfd3;
-  --color-primary: #4a5157;
-  --color-primary-hover: #2b3034;
-  --color-focus: #6f777d;
+  --color-primary: #0b6656;
+  --color-primary-hover: #084b3f;
+  --color-primary-soft: #e2f5f1;
+  --color-primary-strong: #084b3f;
+  --color-focus: #0b6656;
 
-  --radius-sm: 0.125rem;
-  --radius-md: 0.25rem;
-  --radius-lg: 0.5rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
 }

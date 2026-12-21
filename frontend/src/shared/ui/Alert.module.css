@@ -1,12 +1,13 @@
 .alert {
   padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid transparent;
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
 }
 
 .info {
-  background: var(--color-surface-muted);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }
 
 .success {
