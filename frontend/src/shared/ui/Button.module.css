@@ -37,3 +37,24 @@
   color: var(--color-danger);
   border-color: transparent;
 }
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.link.primary,
+.link.primary:hover {
+  color: var(--color-on-primary);
+  text-decoration: none;
+}
+
+.link.secondary {
+  color: var(--color-text);
+}
+
+.link:hover {
+  text-decoration: none;
+}

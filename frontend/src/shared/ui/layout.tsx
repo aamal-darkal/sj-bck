@@ -44,6 +44,7 @@ export function Stack({ direction = 'column', gap = 4, align, children }: StackP
   )
 }
 
-export function Card({ children }: { children: ReactNode }) {
-  return <div className={styles.card}>{children}</div>
+/** A surface; `highlighted` marks something that needs attention, such as an unread item. */
+export function Card({ children, highlighted = false }: { children: ReactNode; highlighted?: boolean }) {
+  return <div className={`${styles.card} ${highlighted ? styles.highlighted : ''}`}>{children}</div>
 }

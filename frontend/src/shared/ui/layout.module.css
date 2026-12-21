@@ -97,3 +97,8 @@
     padding: var(--space-6);
   }
 }
+
+.highlighted {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
