@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
-import { Alert, Card, Page, Stack } from '../../../shared/ui'
+import { Alert, LinkButton, Page, Stack } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import type { User } from '../../auth/types'
 import { useInterestAnswers } from '../../profile/hooks/useTouristProfile'
 import { hasAnswers } from '../../profile/schemas'
+import styles from './HomePage.module.css'
 
 type QuickLink = { to: string; label: string }
 
@@ -29,13 +30,13 @@ function providerLinks(user: User): QuickLink[] {
 
 function QuickLinks({ links }: { links: QuickLink[] }) {
   return (
-    <Stack direction="row" gap={3}>
-      {links.map((link) => (
-        <Link key={link.to} to={link.to}>
+    <div className={styles.links}>
+      {links.map((link, index) => (
+        <LinkButton key={link.to} to={link.to} variant={index === 0 ? 'primary' : 'secondary'}>
           {link.label}
-        </Link>
+        </LinkButton>
       ))}
-    </Stack>
+    </div>
   )
 }
 
@@ -59,15 +60,14 @@ export function HomePage() {
   const verifiedTourist = user?.role === 'tourist' && user.email_verified
 
   return (
-    <Page title={user ? `مرحباً، ${user.name}` : 'مرحباً بك في Smart Journey'}>
+    <Page title={user ? `مرحباً، ${user.name}` : 'مرحباً بك في Smart Journey'} subtitle="خطط لرحلتك داخل سوريا: سياحية أو علاجية أو تعليمية.">
       <Stack>
-        <p>خطط لرحلتك داخل سوريا: سياحية أو علاجية أو تعليمية.</p>
         {verifiedTourist && <InterestsPrompt />}
-        <Card>
+        <div className={styles.hero}>
           <QuickLinks
             links={!user ? guestLinks : user.role === 'tourist' ? touristLinks : user.role === 'provider' ? providerLinks(user) : [{ to: '/admin', label: 'لوحة الإدارة' }]}
           />
-        </Card>
+        </div>
       </Stack>
     </Page>
   )

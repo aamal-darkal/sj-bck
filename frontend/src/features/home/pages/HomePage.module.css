@@ -1,0 +1,12 @@
+.hero {
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(160deg, var(--color-primary-soft), var(--color-success-bg));
+  box-shadow: var(--shadow-sm);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
