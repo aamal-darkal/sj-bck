@@ -3,17 +3,21 @@ import styles from './layout.module.css'
 
 type PageProps = {
   title: string
+  subtitle?: string
   actions?: ReactNode
   narrow?: boolean
   children: ReactNode
 }
 
 /** A page with a heading row; narrow pages (forms) are limited to the form width. */
-export function Page({ title, actions, narrow = false, children }: PageProps) {
+export function Page({ title, subtitle, actions, narrow = false, children }: PageProps) {
   return (
     <section className={`${styles.page} ${narrow ? styles.narrow : ''}`}>
       <header className={styles.pageHeader}>
-        <h1>{title}</h1>
+        <div className={styles.titleBlock}>
+          <h1>{title}</h1>
+          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        </div>
         {actions && <div className={styles.actions}>{actions}</div>}
       </header>
       {children}
