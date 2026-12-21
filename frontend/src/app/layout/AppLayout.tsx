@@ -5,7 +5,7 @@ import { useLogout } from '../../features/auth/hooks/useLogout'
 import { NotificationBell } from '../../features/notifications/components/NotificationBell'
 import type { Role } from '../../features/auth/types'
 import { useOffersGroupTrips } from '../../features/provider-group-trips/hooks/useOfficeGroupTrips'
-import { Button } from '../../shared/ui'
+import { Button, Logo } from '../../shared/ui'
 import styles from './AppLayout.module.css'
 
 type NavItem = { to: string; label: string }
@@ -47,11 +47,14 @@ export function AppLayout() {
   const offersGroupTrips = useOffersGroupTrips(user)
   const officeLinks: NavItem[] = offersGroupTrips ? [{ to: '/provider/group-trips', label: 'الرحلات الجماعية' }] : []
 
+  const sidebar = user?.email_verified !== false && (user?.role === 'provider' || user?.role === 'admin')
+  const initial = user?.name?.trim().charAt(0)
+
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${sidebar ? styles.withSidebar : ''}`}>
       <header className={styles.header}>
-        <NavLink to="/" className={styles.brand}>
-          Smart Journey
+        <NavLink to="/" className={styles.brand} aria-label="رحلة ذكية">
+          <Logo />
         </NavLink>
         <nav className={styles.nav} aria-label="القائمة الرئيسية">
           {user && !user.email_verified ? (
@@ -71,6 +74,11 @@ export function AppLayout() {
                 </NavLink>
               ))}
               <NotificationBell className={styles.link} />
+              {initial && (
+                <span className={styles.avatar} aria-hidden="true">
+                  {initial}
+                </span>
+              )}
               <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
                 تسجيل الخروج
               </Button>

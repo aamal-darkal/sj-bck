@@ -1,4 +1,4 @@
-.shell {
+﻿.shell {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -16,9 +16,6 @@
 }
 
 .brand {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text);
   text-decoration: none;
 }
 
@@ -26,21 +23,40 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-4);
 }
 
 .link {
-  color: var(--color-text-muted);
+  padding: var(--space-1) 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text);
+  font-weight: var(--font-weight-regular);
   text-decoration: none;
 }
 
+.link:hover {
+  color: var(--color-primary);
+}
+
 .link:global(.active) {
-  color: var(--color-text);
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
   font-weight: var(--font-weight-bold);
 }
 
 .main {
   flex: 1;
+  min-width: 0;
   padding: var(--space-5) var(--space-4);
 }
 
@@ -60,4 +76,52 @@
   .main {
     padding: var(--space-6);
   }
+
+  /* Provider and admin: the header becomes a sidebar on the start side. */
+  .withSidebar {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .withSidebar .header {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--space-5);
+    width: var(--sidebar-width);
+    flex-shrink: 0;
+    padding: var(--space-5) var(--space-4);
+    border-bottom: none;
+    border-inline-end: var(--border-width) solid var(--color-border);
+  }
+
+  .withSidebar .nav {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+
+  .withSidebar .link {
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--radius-full);
+  }
+
+  .withSidebar .link:global(.active) {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .withSidebar .nav {
+    flex: 1;
+  }
+
+  .withSidebar .avatar {
+    align-self: flex-start;
+    margin-top: auto;
+  }
 }
+
