@@ -13,6 +13,7 @@ export function NotificationsPage() {
   return (
     <Page
       title="الإشعارات"
+      subtitle={unread > 0 ? `لديك ${unread} إشعارات غير مقروءة` : undefined}
       actions={
         unread > 0 && (
           <Button variant="secondary" loading={markAllRead.isPending} onClick={() => markAllRead.mutate()}>
@@ -25,8 +26,8 @@ export function NotificationsPage() {
       <QueryState isPending={query.isPending} error={query.error} isEmpty={notifications.length === 0} emptyMessage="لا توجد إشعارات.">
         <Stack gap={3}>
           {notifications.map((notification) => (
-            <Card key={notification.id}>
-              <Stack gap={2}>
+            <Card key={notification.id} highlighted={notification.read_at === null}>
+              <Stack gap={2} align="start">
                 <Stack direction="row" gap={2} align="center">
                   {notification.read_at === null && <Badge tone="warning">جديد</Badge>}
                   <time dateTime={notification.created_at}>{formatDateTime(notification.created_at)}</time>
