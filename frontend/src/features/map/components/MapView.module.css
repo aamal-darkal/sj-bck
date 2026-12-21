@@ -4,7 +4,7 @@
   min-height: var(--map-min-height);
   max-height: 70vh;
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
   background: var(--color-surface-muted);
   direction: ltr;
   z-index: 0;

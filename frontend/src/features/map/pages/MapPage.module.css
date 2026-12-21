@@ -4,6 +4,13 @@
   gap: var(--space-4);
 }
 
+.side {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
 .side,
 .main {
   display: flex;
