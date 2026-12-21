@@ -9,6 +9,7 @@ import { ServiceBooking } from '../components/ServiceBooking'
 import { ServiceFields } from '../components/ServiceFields'
 import { useService } from '../hooks/useServices'
 import { pricingUnitLabels } from '../types'
+import styles from './ServiceDetailPage.module.css'
 
 export function ServiceDetailPage() {
   const service = useService(Number(useParams().serviceId))
@@ -18,29 +19,33 @@ export function ServiceDetailPage() {
     <Page title={data?.name ?? 'الخدمة'}>
       <QueryState isPending={service.isPending} error={service.error}>
         {data && (
-          <Stack gap={5}>
-            <Stack direction="row" gap={2} align="center">
-              <span>{data.provider_name}</span>
-              {data.template_name && <Badge>{data.template_name}</Badge>}
-              <Badge tone={data.avg_rating === null ? 'neutral' : 'success'}>{formatRating(data.avg_rating, data.ratings_count)}</Badge>
-            </Stack>
-            <Card>
-              <Stack gap={2}>
-                <span>
-                  {data.price} $ {pricingUnitLabels[data.pricing_unit]}
-                </span>
-                {formatDuration(data.estimated_duration_minutes) && <span>المدة التقديرية: {formatDuration(data.estimated_duration_minutes)}</span>}
+          <div className={styles.layout}>
+            <Stack gap={5}>
+              <Stack direction="row" gap={2} align="center">
+                <span>{data.provider_name}</span>
+                {data.template_name && <Badge>{data.template_name}</Badge>}
+                <Badge tone={data.avg_rating === null ? 'neutral' : 'success'}>{formatRating(data.avg_rating, data.ratings_count)}</Badge>
               </Stack>
-            </Card>
-            {data.bookable && <ServiceBooking service={{ id: data.id, name: data.name, booking_fields: data.booking_fields }} />}
-            {!!data.details?.length && <ServiceFields fields={data.details} />}
-            {data.provider && <ProviderDetails provider={data.provider} />}
-            <RatingsSection target={{ kind: 'service', id: data.id }} average={data.avg_rating} count={data.ratings_count} />
-            <ComplaintSection
-              service={{ id: data.id, name: data.name }}
-              provider={data.provider && { id: data.provider.id, name: data.provider.business_name }}
-            />
-          </Stack>
+              {!!data.details?.length && <ServiceFields fields={data.details} />}
+              {data.provider && <ProviderDetails provider={data.provider} />}
+              <RatingsSection target={{ kind: 'service', id: data.id }} average={data.avg_rating} count={data.ratings_count} />
+              <ComplaintSection
+                service={{ id: data.id, name: data.name }}
+                provider={data.provider && { id: data.provider.id, name: data.provider.business_name }}
+              />
+            </Stack>
+            <aside className={styles.side}>
+              <Card>
+                <Stack gap={2}>
+                  <span className={styles.price}>
+                    {data.price} $ {pricingUnitLabels[data.pricing_unit]}
+                  </span>
+                  {formatDuration(data.estimated_duration_minutes) && <span>المدة التقديرية: {formatDuration(data.estimated_duration_minutes)}</span>}
+                </Stack>
+              </Card>
+              {data.bookable && <ServiceBooking service={{ id: data.id, name: data.name, booking_fields: data.booking_fields }} />}
+            </aside>
+          </div>
         )}
       </QueryState>
     </Page>
