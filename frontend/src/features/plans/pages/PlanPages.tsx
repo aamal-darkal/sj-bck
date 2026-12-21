@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Button, Card, ConfirmButton, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
+import { Alert, Button, Card, ConfirmButton, LinkButton, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
 import { tripTypeLabels } from '../../catalog/types'
 import { AnchorPicker } from '../components/AnchorPicker'
 import { CommitmentForm } from '../components/CommitmentForm'
@@ -14,15 +14,16 @@ import { BookingForm } from '../../bookings/components/BookingForm'
 import { addDays } from '../../bookings/schemas'
 import type { BookingDraft } from '../../bookings/types'
 import type { Plan, PlanCommitment, PlanItem } from '../types'
+import styles from './PlanPages.module.css'
 
 export function PlansPage() {
   const { query, goToPage } = usePlans()
   const plans = query.data?.data ?? []
 
   return (
-    <Page title="خططي" actions={<Link to="new">خطة جديدة</Link>}>
+    <Page title="خططي" subtitle="كل رحلاتك المحفوظة في مكان واحد." actions={<LinkButton to="new">خطة جديدة</LinkButton>}>
       <QueryState isPending={query.isPending} error={query.error} isEmpty={plans.length === 0} emptyMessage="لم تنشئ أي خطة بعد.">
-        <Stack gap={3}>
+        <div className={styles.plansGrid}>
           {plans.map((plan) => (
             <Card key={plan.id}>
               <Stack gap={2}>
@@ -40,8 +41,8 @@ export function PlansPage() {
               </Stack>
             </Card>
           ))}
-          {query.data && <Pagination meta={query.data.meta} onPageChange={goToPage} />}
-        </Stack>
+        </div>
+        {query.data && <Pagination meta={query.data.meta} onPageChange={goToPage} />}
       </QueryState>
     </Page>
   )
@@ -51,7 +52,7 @@ export function NewPlanPage() {
   const navigate = useNavigate()
 
   return (
-    <Page title="خطة جديدة" actions={<Link to="/plans">خططي</Link>}>
+    <Page title="خطة جديدة" actions={<LinkButton to="/plans" variant="secondary">خططي</LinkButton>}>
       <Card>
         <PlanForm plan={null} onSaved={(plan) => navigate(`/plans/${plan.id}`, { replace: true })} />
       </Card>
