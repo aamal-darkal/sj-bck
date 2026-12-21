@@ -17,7 +17,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <Page title="إعادة تعيين كلمة المرور" narrow>
+    <Page title="إعادة تعيين كلمة المرور" subtitle="اختر كلمة مرور جديدة لحسابك." narrow>
       <Card>
         {doneMessage ? (
           <Stack>

@@ -8,7 +8,7 @@ export function LoginPage() {
   const { errors } = form.formState
 
   return (
-    <Page title="تسجيل الدخول" narrow>
+    <Page title="مرحباً بعودتك" subtitle="سجّل الدخول لمتابعة رحلاتك وحجوزاتك." narrow>
       <Card>
         <form onSubmit={submit} noValidate>
           <Stack>

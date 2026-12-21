@@ -8,7 +8,7 @@ export function ForgotPasswordPage() {
   const { errors } = form.formState
 
   return (
-    <Page title="استعادة كلمة المرور" narrow>
+    <Page title="استعادة كلمة المرور" subtitle="أدخل بريدك الإلكتروني ونرسل لك رابط إعادة التعيين." narrow>
       <Card>
         {sentMessage ? (
           <Stack>

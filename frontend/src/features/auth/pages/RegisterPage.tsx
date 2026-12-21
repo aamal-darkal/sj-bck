@@ -9,7 +9,7 @@ export function RegisterPage() {
   const { errors } = form.formState
 
   return (
-    <Page title="إنشاء حساب سائح" narrow>
+    <Page title="إنشاء حساب سائح" subtitle="دقيقة واحدة وتبدأ التخطيط لرحلتك." narrow>
       <Card>
         <form onSubmit={submit} noValidate>
           <Stack>

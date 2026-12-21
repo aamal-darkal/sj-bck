@@ -18,7 +18,7 @@ export function MyBookingsPage() {
   ]
 
   return (
-    <Page title="حجوزاتي">
+    <Page title="حجوزاتي" subtitle="تابع حالة طلباتك وألغِ ما لا تحتاجه.">
       <QueryState isPending={query.isPending} error={query.error} isEmpty={bookings.length === 0} emptyMessage="لم ترسل أي طلب حجز بعد.">
         <Table columns={columns} rows={bookings} rowKey={(booking) => booking.id} />
         {query.data && <Pagination meta={query.data.meta} onPageChange={goToPage} />}
