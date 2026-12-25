@@ -13,7 +13,7 @@ export function CategoriesPage() {
   const [editing, setEditing] = useState<Category | null>(null)
 
   return (
-    <Page title="التصنيفات">
+    <Page title="التصنيفات" subtitle="التصنيفات الرئيسية والفرعية للمزودين.">
       <Card>
         <div key={editing?.id ?? 'new'}>
           <CategoryForm category={editing} onDone={() => setEditing(null)} />
@@ -32,7 +32,7 @@ export function CategoriesPage() {
 
 export function InterestsPage() {
   return (
-    <Page title="الاهتمامات">
+    <Page title="الاهتمامات" subtitle="تُسأل عنها السياح وتُربط بالأماكن.">
       <CrudSection
         query={useAdminInterests()}
         emptyMessage="لا توجد اهتمامات."
@@ -52,7 +52,7 @@ export function InterestsPage() {
 
 export function TransportModesPage() {
   return (
-    <Page title="أنماط التنقل">
+    <Page title="أنماط التنقل" subtitle="تُستخدم في تقدير تكلفة التنقل داخل الخطة.">
       <CrudSection
         query={useTransportModes()}
         remove={useDeleteTransportMode()}
@@ -70,7 +70,7 @@ export function TransportModesPage() {
 
 export function ComplaintReasonsPage() {
   return (
-    <Page title="أسباب الشكاوى">
+    <Page title="أسباب الشكاوى" subtitle="الأسباب التي يختار منها السائح عند تقديم شكوى.">
       <CrudSection
         query={useComplaintReasons()}
         remove={useDeleteComplaintReason()}
