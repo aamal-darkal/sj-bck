@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { VerifyEmailBanner } from '../../features/auth/components/VerifyEmailBanner'
 import { useAuth } from '../../features/auth/hooks/AuthContext'
 import { useLogout } from '../../features/auth/hooks/useLogout'
@@ -6,6 +7,8 @@ import { NotificationBell } from '../../features/notifications/components/Notifi
 import type { Role } from '../../features/auth/types'
 import { useOffersGroupTrips } from '../../features/provider-group-trips/hooks/useOfficeGroupTrips'
 import { Button, Logo } from '../../shared/ui'
+import { homePath } from '../routing/homePath'
+import { Footer } from './Footer'
 import { NavIcon, type NavIconName } from './NavIcon'
 import styles from './AppLayout.module.css'
 
@@ -42,32 +45,53 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
 }
 
+const guestNav: NavItem[] = [
+  { to: '/places', label: 'الأماكن' },
+  { to: '/map', label: 'الخريطة' },
+  { to: '/group-trips', label: 'الرحلات الجماعية' },
+  { to: '/login', label: 'تسجيل الدخول' },
+  { to: '/register', label: 'إنشاء حساب' },
+]
+
 export function AppLayout() {
   const { user } = useAuth()
   const logout = useLogout()
   const offersGroupTrips = useOffersGroupTrips(user)
   const officeLinks: NavItem[] = offersGroupTrips ? [{ to: '/provider/group-trips', label: 'الرحلات الجماعية', icon: 'map' }] : []
 
-  const sidebar = user?.email_verified !== false && (user?.role === 'provider' || user?.role === 'admin')
-  const initial = user?.name?.trim().charAt(0)
+  const { key: locationKey } = useLocation()
+  // The page the menu was opened on, so that following a link closes it.
+  const [menuOpenedAt, setMenuOpenedAt] = useState<string | null>(null)
+  const isMenuOpen = menuOpenedAt === locationKey
+
+  const verified = user !== null && user.email_verified
+  const sidebar = verified && (user.role === 'provider' || user.role === 'admin')
+  const layout = sidebar ? styles.withSidebar : verified ? styles.withTwoRows : ''
 
   return (
-    <div className={`${styles.shell} ${sidebar ? styles.withSidebar : ''}`}>
-      <header className={styles.header}>
-        <NavLink to="/" className={styles.brand} aria-label="رحلة ذكية">
+    <div className={`${styles.shell} ${layout} ${isMenuOpen ? styles.menuOpen : ''}`}>
+      <header className={styles.header} onKeyDown={(event) => event.key === 'Escape' && setMenuOpenedAt(null)}>
+        <NavLink to={sidebar ? homePath(user) : '/'} className={styles.brand} aria-label="رحلة ذكية">
           <Logo />
         </NavLink>
-        {sidebar && <span className={styles.role}>{user?.role === 'admin' ? 'مدير النظام' : 'مزوّد خدمة'}</span>}
-        <nav className={styles.nav} aria-label="القائمة الرئيسية">
+        <button
+          type="button"
+          className={styles.menuButton}
+          aria-label={isMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+          aria-expanded={isMenuOpen}
+          aria-controls="main-nav"
+          onClick={() => setMenuOpenedAt(isMenuOpen ? null : locationKey)}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d={isMenuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+          </svg>
+        </button>
+        {sidebar && <span className={styles.role}>{user.role === 'admin' ? 'مدير النظام' : 'مزوّد خدمة'}</span>}
+        <nav id="main-nav" className={styles.nav} aria-label="القائمة الرئيسية">
           {user && !user.email_verified ? (
-            <>
-              <NavLink to="/verify-email" className={styles.link}>
-                تأكيد البريد
-              </NavLink>
-              <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
-                تسجيل الخروج
-              </Button>
-            </>
+            <NavLink to="/verify-email" className={styles.link}>
+              تأكيد البريد
+            </NavLink>
           ) : user ? (
             <>
               {[...navByRole[user.role], ...(user.role === 'provider' ? officeLinks : [])].map((item) => (
@@ -77,41 +101,28 @@ export function AppLayout() {
                 </NavLink>
               ))}
               <NotificationBell className={styles.link} icon={sidebar && <NavIcon name="bell" className={styles.icon} />} />
-              {initial && (
-                <span className={styles.account}>
-                  <span className={styles.avatar} aria-hidden="true">
-                    {initial}
-                  </span>
-                  <span className={styles.identity}>
-                    <span className={styles.name}>{user?.name}</span>
-                    <span className={styles.email}>{user?.email}</span>
-                  </span>
-                </span>
-              )}
-              <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
-                تسجيل الخروج
-              </Button>
             </>
           ) : (
-            <>
-              <NavLink to="/places" className={styles.link}>
-                الأماكن
+            guestNav.map((item) => (
+              <NavLink key={item.to} to={item.to} className={styles.link}>
+                {item.label}
               </NavLink>
-              <NavLink to="/map" className={styles.link}>
-                الخريطة
-              </NavLink>
-              <NavLink to="/group-trips" className={styles.link}>
-                الرحلات الجماعية
-              </NavLink>
-              <NavLink to="/login" className={styles.link}>
-                تسجيل الدخول
-              </NavLink>
-              <NavLink to="/register" className={styles.link}>
-                إنشاء حساب
-              </NavLink>
-            </>
+            ))
           )}
         </nav>
+        {user && (
+          <div className={styles.account}>
+            {verified && (
+              <span className={styles.identity}>
+                <span className={styles.name}>{user.name}</span>
+                <span className={styles.email}>{user.email}</span>
+              </span>
+            )}
+            <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
+              تسجيل الخروج
+            </Button>
+          </div>
+        )}
       </header>
       <main className={styles.main}>
         <div className={styles.content}>
@@ -119,6 +130,7 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+      {user?.role !== 'provider' && user?.role !== 'admin' && <Footer />}
     </div>
   )
 }

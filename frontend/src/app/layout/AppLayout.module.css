@@ -9,7 +9,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-3) var(--space-5);
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
   border-bottom: var(--border-width) solid var(--color-border);
@@ -19,23 +19,40 @@
   text-decoration: none;
 }
 
-.nav {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-4);
-  width: 100%;
-  overflow-x: auto;
-  white-space: nowrap;
+.menuButton {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
 }
 
-.nav > * {
-  flex-shrink: 0;
+.menuButton:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* Narrow screens: the links and the account are a vertical menu behind the button. */
+.nav,
+.account {
+  display: none;
+  flex-direction: column;
+  width: 100%;
+}
+
+.menuOpen .nav,
+.menuOpen .account {
+  display: flex;
 }
 
 .link {
-  padding: var(--space-1) 0;
-  border-bottom: 2px solid transparent;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
   color: var(--color-text);
   font-weight: var(--font-weight-regular);
   text-decoration: none;
@@ -46,35 +63,48 @@
 }
 
 .link:global(.active) {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-}
-
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-full);
   background: var(--color-primary-soft);
   color: var(--color-primary-strong);
   font-weight: var(--font-weight-bold);
 }
 
-.role,
-.icon,
-.identity {
-  display: none;
+.account {
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
 }
 
-.account {
-  display: contents;
+.identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name,
+.email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: var(--font-weight-bold);
+}
+
+.email {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.role,
+.icon {
+  display: none;
 }
 
 .main {
   flex: 1;
   min-width: 0;
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-4);
 }
 
 /* Provider and admin pages hold many forms and tables, so their controls are more compact,
@@ -107,18 +137,32 @@
     padding-inline: var(--space-6);
   }
 
-  .nav {
-    flex-wrap: wrap;
-    width: auto;
-    overflow-x: visible;
+  .main {
+    padding: var(--space-4) var(--space-6) var(--space-6);
   }
 
-  .main {
-    padding: var(--space-6);
+  /* Visitors: few links, on the logo's row. */
+  .shell:not(.withTwoRows) .menuButton {
+    display: none;
+  }
+
+  .shell:not(.withTwoRows) .nav,
+  .shell:not(.withTwoRows) .account {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    padding: 0;
+    border: none;
+  }
+
+  .shell:not(.withTwoRows) .nav {
+    gap: var(--space-2);
+    margin-inline-start: auto;
   }
 
   /* Provider and admin: the header becomes a sidebar on the start side. */
-  .withSidebar {
+  .shell.withSidebar {
     flex-direction: row;
     align-items: stretch;
   }
@@ -136,27 +180,20 @@
     border-inline-end: var(--border-width) solid var(--color-border);
   }
 
-  .withSidebar .nav {
+  .shell.withSidebar .nav {
+    flex: 1;
     flex-direction: column;
-    flex-wrap: nowrap;
     align-items: stretch;
     gap: var(--space-1);
+    margin: 0;
   }
 
   .withSidebar .link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
-    border: none;
     border-radius: var(--radius-full);
-  }
-
-  .withSidebar .link:global(.active) {
-    background: var(--color-primary-soft);
-    color: var(--color-primary-strong);
-    font-weight: var(--font-weight-bold);
-  }
-
-  .withSidebar .nav {
-    flex: 1;
   }
 
   .role {
@@ -170,46 +207,46 @@
     font-weight: var(--font-weight-bold);
   }
 
-  .withSidebar .link {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
   .icon {
     display: block;
     flex-shrink: 0;
   }
 
-  .withSidebar .account {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-    margin-top: auto;
+  .shell.withSidebar .account {
+    flex-direction: column;
+    align-items: stretch;
     padding-top: var(--space-4);
     border-top: var(--border-width) solid var(--color-border);
   }
-
-  .identity {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .name {
-    overflow: hidden;
-    font-weight: var(--font-weight-bold);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .email {
-    overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
+/* Tourists: the account sits on the logo's row and the links get a row of their own. */
+@media (min-width: 1024px) {
+  .withTwoRows .menuButton {
+    display: none;
+  }
+
+  .withTwoRows .account {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    order: 1;
+    width: auto;
+    gap: var(--space-4);
+    padding: 0;
+    border: none;
+  }
+
+  .withTwoRows .email {
+    display: none;
+  }
+
+  .withTwoRows .nav {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    order: 2;
+    padding-top: var(--space-2);
+    border-top: var(--border-width) solid var(--color-border);
+  }
+}

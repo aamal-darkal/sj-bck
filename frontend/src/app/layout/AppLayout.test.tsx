@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { makeAuth, makeUser, mockApi, renderRoutes } from '../../test/render'
@@ -27,9 +28,45 @@ describe('app layout', () => {
     const requests = mockApi([notifications])
     renderRoutes(routes, { auth: makeAuth({ user: makeUser() }) })
 
-    expect(screen.getByRole('link', { name: 'خططي' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'القائمة الرئيسية' })).getByRole('link', { name: 'خططي' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'الإشعارات' })).toBeInTheDocument()
     await waitFor(() => expect(requests.map((request) => request.url)).toContain('/notifications'))
+  })
+
+  it('shows the footer to guests and tourists only, and the logo takes the others to their dashboard', async () => {
+    mockApi([notifications])
+    const guest = renderRoutes(routes, { auth: makeAuth() })
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+    guest.unmount()
+
+    const tourist = renderRoutes(routes, { auth: makeAuth({ user: makeUser() }) })
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'رحلة ذكية' })).toHaveAttribute('href', '/')
+    tourist.unmount()
+
+    const provider = { id: 1, main_category_id: 5, business_name: 'فندق الياسمين', description: '', account_status: 'approved' as const, review_note: null }
+    for (const [user, home] of [
+      [makeUser({ role: 'provider', provider }), '/provider'],
+      [makeUser({ role: 'admin' }), '/admin'],
+    ] as const) {
+      const view = renderRoutes(routes, { auth: makeAuth({ user }) })
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'رحلة ذكية' })).toHaveAttribute('href', home)
+      view.unmount()
+    }
+  })
+
+  it('opens the menu with its button and closes it with Escape and when a link is followed', async () => {
+    mockApi([notifications])
+    renderRoutes(routes, { auth: makeAuth({ user: makeUser() }) })
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'فتح القائمة' }))
+    expect(screen.getByRole('button', { name: 'إغلاق القائمة' })).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'فتح القائمة' }))
+    await user.click(screen.getByRole('link', { name: 'الرئيسية' }))
+    expect(await screen.findByRole('button', { name: 'فتح القائمة' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('shows the group trips entry only to approved providers whose category offers them', async () => {
