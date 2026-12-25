@@ -1,29 +1,44 @@
-import { useState } from 'react'
-import { Badge, Card, Page, QueryState, Stack } from '../../../shared/ui'
+import { useRef, useState } from 'react'
+import { Badge, Card, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
 import { useCategories, useComplaintReasons, useTransportModes } from '../../catalog/hooks/useCatalog'
 import type { Category } from '../../catalog/types'
-import { CategoryCard } from '../components/CategoryCard'
+import { CategoryItem } from '../components/CategoryItem'
 import { CategoryForm } from '../components/CategoryForm'
 import { CrudSection } from '../components/CrudSection'
 import { ComplaintReasonForm, InterestForm, TransportModeForm } from '../components/ReferenceForms'
 import { useAdminInterests, useDeleteComplaintReason, useDeleteTransportMode } from '../hooks/useAdminCatalog'
+import { usePagedList } from '../hooks/usePagedList'
+import styles from './CatalogPages.module.css'
+
+const noCategories: Category[] = []
 
 export function CategoriesPage() {
   const categories = useCategories()
+  const { rows, meta, goToPage } = usePagedList(categories.data ?? noCategories)
   const [editing, setEditing] = useState<Category | null>(null)
+  const formRef = useRef<HTMLDivElement>(null)
+
+  const startEditing = (category: Category) => {
+    setEditing(category)
+    formRef.current?.scrollIntoView?.({ block: 'center' })
+  }
 
   return (
-    <Page title="التصنيفات" subtitle="التصنيفات الرئيسية والفرعية للمزودين.">
+    <Page title="التصنيفات" info="التصنيفات الرئيسية والفرعية للمزودين.">
       <Card>
-        <div key={editing?.id ?? 'new'}>
+        <div key={editing?.id ?? 'new'} ref={formRef}>
           <CategoryForm category={editing} onDone={() => setEditing(null)} />
         </div>
       </Card>
-      <QueryState isPending={categories.isPending} error={categories.error} isEmpty={categories.data?.length === 0} emptyMessage="لا توجد تصنيفات.">
+      <QueryState isPending={categories.isPending} error={categories.error} isEmpty={meta.total === 0} emptyMessage="لا توجد تصنيفات.">
         <Stack>
-          {categories.data?.map((category) => (
-            <CategoryCard key={category.id} category={category} onEdit={setEditing} />
-          ))}
+          <h2>التصنيفات الرئيسية ({meta.total})</h2>
+          <div className={styles.list}>
+            {rows.map((category) => (
+              <CategoryItem key={category.id} category={category} onEdit={startEditing} />
+            ))}
+          </div>
+          <Pagination meta={meta} onPageChange={goToPage} />
         </Stack>
       </QueryState>
     </Page>
@@ -32,7 +47,7 @@ export function CategoriesPage() {
 
 export function InterestsPage() {
   return (
-    <Page title="الاهتمامات" subtitle="تُسأل عنها السياح وتُربط بالأماكن.">
+    <Page title="الاهتمامات" info="تُسأل عنها السياح وتُربط بالأماكن.">
       <CrudSection
         query={useAdminInterests()}
         emptyMessage="لا توجد اهتمامات."
@@ -52,7 +67,7 @@ export function InterestsPage() {
 
 export function TransportModesPage() {
   return (
-    <Page title="أنماط التنقل" subtitle="تُستخدم في تقدير تكلفة التنقل داخل الخطة.">
+    <Page title="أنماط التنقل" info="تُستخدم في تقدير تكلفة التنقل داخل الخطة.">
       <CrudSection
         query={useTransportModes()}
         remove={useDeleteTransportMode()}
@@ -70,7 +85,7 @@ export function TransportModesPage() {
 
 export function ComplaintReasonsPage() {
   return (
-    <Page title="أسباب الشكاوى" subtitle="الأسباب التي يختار منها السائح عند تقديم شكوى.">
+    <Page title="أسباب الشكاوى" info="الأسباب التي يختار منها السائح عند تقديم شكوى.">
       <CrudSection
         query={useComplaintReasons()}
         remove={useDeleteComplaintReason()}

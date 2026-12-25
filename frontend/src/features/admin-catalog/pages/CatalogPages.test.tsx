@@ -155,6 +155,27 @@ describe('categories page', () => {
 })
 
 describe('reference data pages', () => {
+  it('splits a long list into pages and opens the page of a new record', async () => {
+    const reasons = Array.from({ length: 11 }, (_, index) => ({ id: index + 1, label: `سبب رقم ${index + 1}` }))
+    const list = { url: '/complaint-reasons', body: { data: reasons } }
+    mockApi([list, { method: 'POST', url: '/admin/complaint-reasons', body: { data: {} } }])
+    renderRoutes(routes, { path: '/complaint-reasons', auth: admin })
+
+    expect(await screen.findByText('سبب رقم 10')).toBeInTheDocument()
+    expect(screen.queryByText('سبب رقم 11')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'التالي' }))
+    expect(screen.getByText('سبب رقم 11')).toBeInTheDocument()
+    expect(screen.queryByText('سبب رقم 10')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'السابق' }))
+    list.body = { data: [...reasons, { id: 12, label: 'سبب جديد' }] }
+    await userEvent.type(screen.getByLabelText('السبب'), 'سبب جديد')
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
+
+    expect(await screen.findByRole('cell', { name: 'سبب جديد' })).toBeInTheDocument()
+  })
+
   it('lists interests including inactive ones and edits one', async () => {
     const requests = mockApi([
       {

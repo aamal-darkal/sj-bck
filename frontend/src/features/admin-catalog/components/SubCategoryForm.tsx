@@ -1,8 +1,9 @@
 import { FormRootError } from '../../../shared/forms/FormRootError'
-import { Stack, TextField } from '../../../shared/ui'
+import { TextField } from '../../../shared/ui'
 import type { SubCategory } from '../../catalog/types'
 import { useSubCategoryForm } from '../hooks/useAdminCatalog'
 import { FormActions } from './FormActions'
+import styles from './SubCategoryForm.module.css'
 
 type SubCategoryFormProps = {
   categoryId: number
@@ -15,16 +16,16 @@ export function SubCategoryForm({ categoryId, subCategory, onDone }: SubCategory
   const { errors } = form.formState
 
   return (
-    <form onSubmit={submit} noValidate>
-      <Stack gap={2}>
-        <FormRootError errors={errors} />
+    <form onSubmit={submit} className={styles.form} noValidate>
+      <FormRootError errors={errors} />
+      <div className={styles.fields}>
         <TextField
           label={subCategory ? 'الاسم الجديد للتصنيف الفرعي' : 'تصنيف فرعي جديد'}
           error={errors.name?.message}
           {...form.register('name')}
         />
         <FormActions isEditing={subCategory !== null} isPending={isPending} onCancel={onDone} />
-      </Stack>
+      </div>
     </form>
   )
 }

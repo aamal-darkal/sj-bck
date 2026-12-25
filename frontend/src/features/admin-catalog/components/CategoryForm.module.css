@@ -1,0 +1,19 @@
+.tripTypes {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+}
+
+/* The anchor option belongs to the trip type above it. */
+.anchor {
+  margin-block-start: var(--space-1);
+  margin-inline-start: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@media (min-width: 1024px) {
+  .tripTypes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

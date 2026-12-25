@@ -1,0 +1,47 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.shortcut {
+  align-self: flex-start;
+}
+
+.form {
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  scroll-margin-block: var(--space-4);
+}
+
+.editing {
+  border-color: var(--color-primary);
+}
+
+/* The form sits beside the table and stays in view while the table scrolls. */
+@media (min-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: start;
+  }
+
+  .records .shortcut {
+    display: none;
+  }
+
+  .form {
+    position: sticky;
+    inset-block-start: var(--space-4);
+  }
+}

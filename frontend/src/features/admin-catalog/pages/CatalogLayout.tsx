@@ -14,7 +14,7 @@ const sections = [
 export function CatalogLayout() {
   return (
     <Stack>
-      <nav className={styles.tabs} aria-label="أقسام الكتالوج">
+      <nav className={styles.tabs} aria-label="أقسام الجداول المرجعية">
         {sections.map((section) => (
           <NavLink key={section.to} to={section.to} className={styles.tab}>
             {section.label}

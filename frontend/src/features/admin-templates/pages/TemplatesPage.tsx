@@ -1,17 +1,23 @@
+import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Card, ConfirmButton, Page, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
+import { Alert, ConfirmButton, Page, Pagination, QueryState, SelectField, Table, type Column } from '../../../shared/ui'
+import { TableWithForm } from '../../admin-catalog/components/TableWithForm'
+import { usePagedList } from '../../admin-catalog/hooks/usePagedList'
 import { useCategories } from '../../catalog/hooks/useCatalog'
 import type { ServiceTemplate } from '../../templates/types'
 import { TemplateForm } from '../components/TemplateForm'
 import { useDeleteTemplate, useTemplates } from '../hooks/useAdminTemplates'
 
+const noTemplates: ServiceTemplate[] = []
+
 export function TemplatesPage() {
   const navigate = useNavigate()
+  const formRef = useRef<HTMLDivElement>(null)
   const categories = useCategories()
   const { query, categoryId, setCategoryId } = useTemplates()
   const deleteTemplate = useDeleteTemplate()
-  const templates = query.data ?? []
+  const { rows, meta, goToPage } = usePagedList(query.data ?? noTemplates)
 
   const columns: Column<ServiceTemplate>[] = [
     { header: 'القالب', cell: (template) => <Link to={String(template.id)}>{template.name}</Link> },
@@ -35,23 +41,28 @@ export function TemplatesPage() {
   ]
 
   return (
-    <Page title="قوالب الخدمات" subtitle="يختارها المزود عند إنشاء خدمة لتعبئة الحقول تلقائياً.">
-      <Card>
-        <TemplateForm template={null} onSaved={(template) => navigate(String(template.id))} />
-      </Card>
-      <Stack>
+    <Page title="قوالب الخدمات" info="يختارها المزود عند إنشاء خدمة لتعبئة الحقول تلقائياً.">
+      <TableWithForm
+        formRef={formRef}
+        onAdd={() => formRef.current?.scrollIntoView?.({ block: 'nearest' })}
+        form={<TemplateForm template={null} onSaved={(template) => navigate(String(template.id))} />}
+      >
         <SelectField
           label="عرض قوالب التصنيف"
           placeholder="كل التصنيفات"
           options={(categories.data ?? []).map((category) => ({ value: category.id, label: category.name }))}
           value={categoryId ?? ''}
-          onChange={(event) => setCategoryId(event.target.value ? Number(event.target.value) : null)}
+          onChange={(event) => {
+            goToPage(1)
+            setCategoryId(event.target.value ? Number(event.target.value) : null)
+          }}
         />
         {deleteTemplate.isError && <Alert tone="danger">{errorMessage(deleteTemplate.error)}</Alert>}
-        <QueryState isPending={query.isPending} error={query.error} isEmpty={templates.length === 0} emptyMessage="لا توجد قوالب.">
-          <Table columns={columns} rows={templates} rowKey={(template) => template.id} />
+        <QueryState isPending={query.isPending} error={query.error} isEmpty={meta.total === 0} emptyMessage="لا توجد قوالب.">
+          <Table columns={columns} rows={rows} rowKey={(template) => template.id} />
+          <Pagination meta={meta} onPageChange={goToPage} />
         </QueryState>
-      </Stack>
+      </TableWithForm>
     </Page>
   )
 }
