@@ -27,6 +27,15 @@ export function useProviderBookings() {
   }
 }
 
+/** The newest bookings, shared with the first page of the unfiltered list. */
+export function useLatestProviderBookings(count: number) {
+  return useQuery({
+    queryKey: ['provider-bookings', 'list', 1, ''],
+    queryFn: () => providerBookingsApi.list(1, ''),
+    select: (bookings) => bookings.data.slice(0, count),
+  })
+}
+
 export function useProviderBooking(id: number) {
   return useQuery({ queryKey: ['provider-bookings', 'detail', id], queryFn: () => providerBookingsApi.get(id) })
 }

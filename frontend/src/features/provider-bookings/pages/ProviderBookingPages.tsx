@@ -12,7 +12,7 @@ export function ProviderBookingsPage() {
   const columns: Column<Booking>[] = [
     { header: 'الخدمة', cell: (booking) => <Link to={String(booking.id)}>{booking.service.name}</Link> },
     { header: 'السائح', cell: (booking) => booking.customer?.name },
-    { header: 'التاريخ', cell: (booking) => `${booking.start_date} → ${booking.end_date}` },
+    { header: 'التاريخ', nowrap: true, cell: (booking) => `${booking.start_date} → ${booking.end_date}` },
     { header: 'الأشخاص', cell: (booking) => booking.persons },
     { header: 'المرجع', cell: (booking) => booking.external_reference ?? '—' },
     { header: 'الحالة', cell: (booking) => <BookingStatusBadge status={booking.status} /> },
