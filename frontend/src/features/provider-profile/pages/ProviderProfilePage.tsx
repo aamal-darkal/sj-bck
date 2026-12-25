@@ -10,7 +10,7 @@ export function ProviderProfilePage() {
   const readOnly = profile ? !canEditProfile(profile) : true
 
   return (
-    <Page title="ملفي">
+    <Page title="ملفي" subtitle="تظهر هذه البيانات للسائحين.">
       <QueryState isPending={isPending} error={error}>
         {profile && (
           <Stack gap={5}>

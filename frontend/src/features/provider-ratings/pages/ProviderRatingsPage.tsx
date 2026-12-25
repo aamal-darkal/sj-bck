@@ -34,7 +34,7 @@ export function ProviderRatingsPage() {
   const ratings = query.data?.data ?? []
 
   return (
-    <Page title="تقييمات خدماتي">
+    <Page title="تقييمات خدماتي" subtitle="ما قاله السائحون عن خدماتك.">
       <Stack gap={5}>
         <Stack gap={3}>
           <h2>ملخص التقييمات</h2>
