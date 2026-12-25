@@ -28,7 +28,7 @@ class RatingController extends Controller
                 : $query->whereNull('hidden_at'))
             ->with(['user', 'place', 'service.provider', 'hiddenBy'])
             ->latest('id')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return AdminRatingResource::collection($ratings);

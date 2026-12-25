@@ -19,7 +19,7 @@ class ProviderController extends Controller
             ->with(['user', 'mainCategory', 'subCategories'])
             ->where('account_status', $request->validated('account_status') ?? 'pending')
             ->oldest('id')
-            ->paginate(20);
+            ->paginate(10);
 
         return ProviderProfileResource::collection($providers);
     }

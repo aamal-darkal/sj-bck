@@ -26,7 +26,7 @@ class ComplaintController extends Controller
             ->when($request->validated('provider_id'), fn (Builder $query, int $id) => $query->where('provider_id', $id))
             ->with(self::RELATIONS)
             ->latest('id')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return AdminComplaintResource::collection($complaints);

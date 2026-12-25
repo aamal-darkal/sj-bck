@@ -28,7 +28,7 @@ class PlaceController extends Controller
             ->when($request->validated('search'), fn (Builder $query, string $search) => $query->whereLike('name', "%{$search}%"))
             ->orderBy('governorate_id')
             ->orderBy('name')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return PlaceResource::collection($places);

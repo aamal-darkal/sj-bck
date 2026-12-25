@@ -121,12 +121,12 @@ class BookingAttentionTest extends TestCase
 
     public function test_the_list_is_paginated_with_ties_broken_by_id(): void
     {
-        $bookings = collect(range(1, 22))->map(fn () => $this->booking($this->hotel, 'rejected', 10));
+        $bookings = collect(range(1, 12))->map(fn () => $this->booking($this->hotel, 'rejected', 10));
 
         $first = $this->actingAs($this->admin)->getJson(route('admin.bookings.attention'));
         $second = $this->actingAs($this->admin)->getJson(route('admin.bookings.attention', ['page' => 2]));
 
-        $first->assertJsonCount(20, 'data')->assertJsonPath('meta.total', 22);
+        $first->assertJsonCount(10, 'data')->assertJsonPath('meta.total', 12);
         $this->assertSame($bookings->pluck('id')->all(), [...$first->json('data.*.id'), ...$second->json('data.*.id')]);
     }
 

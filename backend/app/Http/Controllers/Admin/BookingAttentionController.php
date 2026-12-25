@@ -33,7 +33,7 @@ class BookingAttentionController extends Controller
             ])
             ->orderBy('created_at')
             ->orderBy('id')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return AdminBookingResource::collection($bookings)->additional(['counts' => Booking::attentionCounts($providerId)]);

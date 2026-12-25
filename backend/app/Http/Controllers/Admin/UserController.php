@@ -24,7 +24,7 @@ class UserController extends Controller
                 fn (Builder $query) => $query->whereLike('name', "%{$search}%")->orWhereLike('email', "%{$search}%")
             ))
             ->latest('id')
-            ->paginate(20);
+            ->paginate(10);
 
         return UserResource::collection($users);
     }
