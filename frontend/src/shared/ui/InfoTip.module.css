@@ -1,0 +1,51 @@
+.heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.trigger {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-primary);
+  cursor: help;
+}
+
+.trigger:hover,
+.trigger:focus-visible {
+  background: var(--color-primary-soft);
+}
+
+/* Placed against the heading, not the icon, so it never leaves the screen on phones. */
+.tip {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(100%, 20rem);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-primary-soft) 80%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  visibility: hidden;
+}
+
+.trigger:hover + .tip,
+.trigger:focus + .tip,
+.tip:hover {
+  visibility: visible;
+}
