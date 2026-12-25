@@ -14,7 +14,7 @@ export function AdminDashboardPage() {
   const data = query.data
 
   return (
-    <Page title="لوحة التحكم">
+    <Page title="لوحة التحكم" subtitle="نظرة عامة على نشاط المنصة.">
       <QueryState isPending={query.isPending} error={query.error}>
         {data && (
           <Stack gap={5}>

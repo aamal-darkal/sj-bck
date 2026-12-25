@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import { Alert, Badge, Button, Card, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
 import { formatDateTime } from '../../../shared/utils/formatDate'
 import { ComplaintStatusBadge } from '../../complaints/components/ComplaintStatusBadge'
 import { complaintStatusLabels, complaintTypeLabels, type ComplaintStatus } from '../../complaints/types'
@@ -22,7 +22,7 @@ export function AdminComplaintsPage() {
   const complaints = query.data?.data ?? []
 
   return (
-    <Page title="الشكاوى">
+    <Page title="الشكاوى" subtitle="شكاوى السائحين ضد المزوّدين.">
       <Stack gap={3}>
         <SelectField
           label="الحالة"
@@ -53,7 +53,11 @@ export function AdminComplaintPage() {
   const data = complaint.data
 
   return (
-    <Page title={data ? `شكوى عن ${data.service?.name ?? data.provider.name}` : 'الشكوى'} actions={<Link to="/admin/complaints">كل الشكاوى</Link>}>
+    <Page title={data ? `شكوى عن ${data.service?.name ?? data.provider.name}` : 'الشكوى'} actions={
+        <LinkButton to="/admin/complaints" variant="secondary">
+          كل الشكاوى
+        </LinkButton>
+      }>
       <QueryState isPending={complaint.isPending} error={complaint.error}>
         {data && (
           <Stack gap={5}>

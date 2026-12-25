@@ -14,7 +14,7 @@ export function AdminProvidersPage() {
   const providers = query.data?.data ?? []
 
   return (
-    <Page title="مزودو الخدمة">
+    <Page title="مزودو الخدمة" subtitle="راجع حسابات المزودين وقرّر قبولها أو رفضها.">
       <Stack>
         <SelectField
           label="حالة الحساب"

@@ -97,6 +97,8 @@ The app runs at http://localhost:5173 (set the backend's `FRONTEND_URL` to this 
 
 The code is organised by feature in `src/features/` (each with its `api/`, `hooks/`, `components/` and `pages/`), with shared code in `src/shared/` and routing in `src/app/`. All colors, fonts, sizes, radii and spacing are CSS variables in `src/shared/theme/tokens.css`, with one block per theme.
 
+The look follows the final design: theme `a` is the main design (blue accents, pill buttons and fields, rounded cards) and theme `b` keeps the same layout with a green accent and sharper corners. The Tajawal and El Messiri fonts are bundled with the app through `@fontsource` (no external font service). Tourists get a top header; provider and admin accounts get a sidebar from 768px wide, and on phones the menu is a single row that scrolls inside itself. Pages use the shared `Page` (with an optional `subtitle`), `Card`, `Button` and `LinkButton` components, so a restyle is made in `src/shared/` and the theme file.
+
 ## Features
 
 ### Web app pages
