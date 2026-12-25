@@ -36,7 +36,7 @@ export function AdminPlacesPage() {
   ]
 
   return (
-    <Page title="الأماكن السياحية" subtitle="الأماكن العامة التي تظهر على الخريطة وتُربط بالاهتمامات." actions={<LinkButton to="new">إضافة مكان</LinkButton>}>
+    <Page title="الأماكن السياحية" info="الأماكن العامة التي تظهر على الخريطة وتُربط بالاهتمامات." actions={<LinkButton to="new">إضافة مكان</LinkButton>}>
       <Stack>
         <form
           role="search"

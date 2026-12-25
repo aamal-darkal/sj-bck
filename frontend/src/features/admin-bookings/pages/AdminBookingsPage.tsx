@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
+import { Badge, Button, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
 import { formatDateTime } from '../../../shared/utils/formatDate'
 import { BookingStatusBadge } from '../../bookings/components/BookingStatusBadge'
 import { useAttentionBookings } from '../hooks/useAttentionBookings'
@@ -16,7 +16,7 @@ export function AdminBookingsPage() {
   const counts = query.data?.counts
 
   const columns: Column<AttentionBooking>[] = [
-    { header: 'الخدمة', cell: (booking) => booking.service.name },
+    { header: 'الخدمة', nowrap: true, cell: (booking) => booking.service.name },
     {
       header: 'المزوّد',
       cell: (booking) => (
@@ -27,6 +27,7 @@ export function AdminBookingsPage() {
     },
     {
       header: 'هاتف المزوّد',
+      nowrap: true,
       cell: (booking) =>
         booking.provider.phone ? (
           <a href={`tel:${booking.provider.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
@@ -38,6 +39,7 @@ export function AdminBookingsPage() {
     },
     {
       header: 'بريد المزوّد',
+      nowrap: true,
       cell: (booking) =>
         booking.provider.email ? (
           <a href={`mailto:${booking.provider.email}`} dir="ltr">
@@ -48,19 +50,30 @@ export function AdminBookingsPage() {
         ),
     },
     { header: 'السائح', cell: (booking) => `${booking.customer.name} (${booking.customer.email})` },
-    { header: 'التاريخ', cell: (booking) => `${booking.start_date} → ${booking.end_date}` },
+    { header: 'التاريخ', nowrap: true, cell: (booking) => `${booking.start_date} → ${booking.end_date}` },
     { header: 'الحالة', cell: (booking) => <BookingStatusBadge status={booking.status} /> },
     { header: 'السبب', cell: (booking) => <Badge tone={attentionKindTones[booking.kind]}>{attentionKindLabels[booking.kind]}</Badge> },
-    { header: 'منذ', cell: (booking) => formatAge(booking.age_hours) },
-    { header: 'المرجع', cell: (booking) => booking.external_reference ?? '—' },
+    { header: 'منذ', nowrap: true, cell: (booking) => formatAge(booking.age_hours) },
+    { header: 'المرجع', nowrap: true, cell: (booking) => booking.external_reference ?? '—' },
     { header: 'آخر خطأ', cell: (booking) => booking.last_error ?? '—' },
-    { header: 'أُنشئ', cell: (booking) => formatDateTime(booking.created_at) },
+    { header: 'أُنشئ', nowrap: true, cell: (booking) => formatDateTime(booking.created_at) },
   ]
 
   return (
-    <Page title="متابعة الحجوزات" subtitle="تابع الحجوزات المتأخرة والمرفوضة وتواصل مع الأطراف.">
+    <Page
+      title="متابعة الحجوزات"
+      info="تابع الحجوزات المتأخرة والمرفوضة وتواصل مع الأطراف. المتأخر هو حجز بقي قيد الإرسال أو بانتظار المزوّد أكثر من 24 ساعة. المرفوض وما تعذّر إرساله، وما ألغاه السائح ولم يُلغَ عند المزوّد، تظهر دائمًا. القائمة للمتابعة فقط، والقرار عند المزوّد."
+      actions={
+        <SelectField
+          label="نوع المتابعة"
+          placeholder="الكل"
+          value={filters.kind}
+          onChange={(event) => filterByKind(event.target.value as AttentionKind | '')}
+          options={kinds.map((value) => ({ value, label: attentionKindLabels[value] }))}
+        />
+      }
+    >
       <Stack gap={3}>
-        <Alert tone="info">المتأخر هو حجز بقي قيد الإرسال أو بانتظار المزوّد أكثر من 24 ساعة. المرفوض وما تعذّر إرساله، وما ألغاه السائح ولم يُلغَ عند المزوّد، تظهر دائمًا. القائمة للمتابعة فقط، والقرار عند المزوّد.</Alert>
         {counts && (
           <Stack direction="row" gap={3} align="center">
             {kinds.map((kind) => (
@@ -70,13 +83,6 @@ export function AdminBookingsPage() {
             ))}
           </Stack>
         )}
-        <SelectField
-          label="نوع المتابعة"
-          placeholder="الكل"
-          value={filters.kind}
-          onChange={(event) => filterByKind(event.target.value as AttentionKind | '')}
-          options={kinds.map((value) => ({ value, label: attentionKindLabels[value] }))}
-        />
         {filters.providerId && (
           <Stack direction="row" gap={2} align="center">
             <Badge>المزوّد: {providerName ?? filters.providerId}</Badge>

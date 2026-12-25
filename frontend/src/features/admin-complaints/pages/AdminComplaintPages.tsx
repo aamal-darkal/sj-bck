@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import { Alert, Badge, Button, Card, LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, InfoHeading, LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
 import { formatDateTime } from '../../../shared/utils/formatDate'
 import { ComplaintStatusBadge } from '../../complaints/components/ComplaintStatusBadge'
 import { complaintStatusLabels, complaintTypeLabels, type ComplaintStatus } from '../../complaints/types'
@@ -14,7 +14,7 @@ const columns: Column<AdminComplaint>[] = [
   { header: 'السائح', cell: (complaint) => complaint.user.name },
   { header: 'السبب', cell: (complaint) => complaint.reason.label },
   { header: 'الحالة', cell: (complaint) => <ComplaintStatusBadge status={complaint.status} /> },
-  { header: 'التاريخ', cell: (complaint) => formatDateTime(complaint.created_at) },
+  { header: 'التاريخ', nowrap: true, cell: (complaint) => formatDateTime(complaint.created_at) },
 ]
 
 export function AdminComplaintsPage() {
@@ -22,8 +22,10 @@ export function AdminComplaintsPage() {
   const complaints = query.data?.data ?? []
 
   return (
-    <Page title="الشكاوى" subtitle="شكاوى السائحين ضد المزوّدين.">
-      <Stack gap={3}>
+    <Page
+      title="الشكاوى"
+      info="شكاوى السائحين ضد المزوّدين."
+      actions={
         <SelectField
           label="الحالة"
           placeholder="كل الحالات"
@@ -31,6 +33,9 @@ export function AdminComplaintsPage() {
           onChange={(event) => filterByStatus(event.target.value as ComplaintStatus | '')}
           options={(Object.keys(complaintStatusLabels) as ComplaintStatus[]).map((value) => ({ value, label: complaintStatusLabels[value] }))}
         />
+      }
+    >
+      <Stack gap={3}>
         {filters.providerId && (
           <Stack direction="row" gap={2} align="center">
             <Badge>المزوّد: {providerName ?? filters.providerId}</Badge>
@@ -83,8 +88,9 @@ export function AdminComplaintPage() {
             </Card>
             <Card>
               <Stack gap={2}>
-                <h2>متابعة المزوّد</h2>
-                <p>أي إجراء بحق المزوّد (كحظر حسابه) يتم من إدارة الحسابات.</p>
+                <InfoHeading info="أي إجراء بحق المزوّد (كحظر حسابه) يتم من إدارة الحسابات.">
+                  <h2>متابعة المزوّد</h2>
+                </InfoHeading>
                 <Stack direction="row" gap={3}>
                   <Link to={`/admin/users?search=${encodeURIComponent(data.provider.email)}`}>فتح حساب المزوّد في إدارة المستخدمين</Link>
                   <Link to={`/admin/complaints?provider_id=${data.provider.id}&provider_name=${encodeURIComponent(data.provider.name)}`}>كل شكاوى هذا المزوّد</Link>

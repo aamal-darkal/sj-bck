@@ -26,7 +26,7 @@ export function AdminRatingsPage() {
     { header: 'السائح', cell: (rating) => rating.user.name },
     { header: 'النجوم', cell: (rating) => <span aria-label={`${rating.stars} من 5`}>{'★'.repeat(rating.stars)}</span> },
     { header: 'التعليق', cell: (rating) => rating.comment },
-    { header: 'التاريخ', cell: (rating) => formatDateTime(rating.created_at) },
+    { header: 'التاريخ', nowrap: true, cell: (rating) => formatDateTime(rating.created_at) },
     {
       header: 'الحالة',
       cell: (rating) => (rating.is_hidden ? <Badge tone="warning">مخفي</Badge> : <Badge tone="success">ظاهر</Badge>),
@@ -48,9 +48,8 @@ export function AdminRatingsPage() {
   return (
     <Page
       title="تعليقات التقييمات"
-      subtitle="إخفاء التعليق يحذف نصّه من صفحات المنصة وصفحة المزوّد، وتبقى النجوم محسوبة في متوسط التقييم. يرى صاحب التعليق أنه مخفي."
-    >
-      <Stack gap={3}>
+      info="راجع تعليقات السياح وأخفِ المخالف منها. إخفاء التعليق يحذف نصّه من صفحات المنصة وصفحة المزوّد، وتبقى النجوم محسوبة في متوسط التقييم. يرى صاحب التعليق أنه مخفي."
+      actions={
         <SelectField
           label="الحالة"
           placeholder="كل التعليقات"
@@ -58,6 +57,9 @@ export function AdminRatingsPage() {
           onChange={(event) => filterByHidden(event.target.value as HiddenFilter)}
           options={hiddenOptions}
         />
+      }
+    >
+      <Stack gap={3}>
         {toggle.isError && <Alert tone="danger">{errorMessage(toggle.error)}</Alert>}
         <QueryState isPending={query.isPending} error={query.error} isEmpty={ratings.length === 0} emptyMessage="لا توجد تعليقات مطابقة.">
           <Table columns={columns} rows={ratings} rowKey={(rating) => rating.id} />

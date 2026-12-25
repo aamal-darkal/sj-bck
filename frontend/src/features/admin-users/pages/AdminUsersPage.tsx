@@ -66,7 +66,7 @@ export function AdminUsersPage() {
   ]
 
   return (
-    <Page title="المستخدمون" subtitle="استعرض الحسابات واحظر أو فعّل حساباً عند الحاجة.">
+    <Page title="المستخدمون" info="استعرض الحسابات واحظر أو فعّل حساباً عند الحاجة.">
       <Stack>
         <UserFiltersForm initial={{ role: filters.role, status: filters.status, search: filters.search }} onApply={applyFilters} />
         {updateStatus.isError && <Alert tone="danger">{errorMessage(updateStatus.error)}</Alert>}
