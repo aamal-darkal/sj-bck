@@ -20,7 +20,7 @@
 
 .table th,
 .table td {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--table-cell-padding) var(--space-4);
   border-bottom: var(--border-width) solid var(--color-border);
   text-align: start;
   vertical-align: middle;
@@ -33,14 +33,13 @@
   white-space: nowrap;
 }
 
-.table th:first-child {
-  border-start-start-radius: var(--radius-md);
-  border-end-start-radius: var(--radius-md);
+.table td {
+  --control-height: var(--table-control-height);
 }
 
-.table th:last-child {
-  border-start-end-radius: var(--radius-md);
-  border-end-end-radius: var(--radius-md);
+.table .nowrap,
+.table td button {
+  white-space: nowrap;
 }
 
 .table tbody tr:last-child td {

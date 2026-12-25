@@ -1,11 +1,14 @@
 .button {
   min-height: var(--control-height);
-  padding: var(--space-2) var(--space-5);
+  padding: var(--control-padding-block) var(--button-padding-inline);
   border: var(--border-width) solid transparent;
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-md);
+  border-radius: var(--button-radius);
+  font-size: var(--button-font-size);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
+  transition:
+    background-color 150ms,
+    color 150ms;
 }
 
 .button:disabled {
@@ -24,18 +27,24 @@
 
 .secondary {
   background: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border);
+  color: var(--button-secondary-color);
+  border-color: var(--button-secondary-border);
 }
 
 .secondary:hover:not(:disabled) {
-  background: var(--color-primary-soft);
+  background: var(--button-secondary-hover-bg);
+  color: var(--button-secondary-hover-color);
 }
 
 .danger {
   background: var(--color-danger-bg);
   color: var(--color-danger);
-  border-color: transparent;
+  border-color: var(--button-danger-border);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--color-danger);
+  color: var(--color-on-primary);
 }
 
 .link {
@@ -52,7 +61,7 @@
 }
 
 .link.secondary {
-  color: var(--color-text);
+  color: var(--button-secondary-color);
 }
 
 .link:hover {

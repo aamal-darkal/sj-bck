@@ -57,9 +57,9 @@
   --space-7: 3rem;
 
   --radius-sm: 0.5rem;
-  --radius-md: 1rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 2rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
   --radius-full: 999px;
 
   --border-width: 1px;
@@ -72,6 +72,18 @@
   --layout-form-width: 32rem;
   --dialog-width: 24rem;
   --control-height: 3rem;
+  --control-padding-block: var(--space-2);
+  --button-padding-inline: var(--space-5);
+  --button-font-size: var(--font-size-md);
+  --button-radius: var(--radius-lg);
+  --button-secondary-color: var(--color-text);
+  --button-secondary-border: var(--color-border);
+  --button-secondary-hover-bg: var(--color-primary-soft);
+  --button-secondary-hover-color: var(--color-text);
+  --button-danger-border: transparent;
+  --field-radius: var(--radius-lg);
+  --table-cell-padding: var(--space-3);
+  --table-control-height: var(--control-height);
   --sidebar-width: 15rem;
   --image-thumb-size: 10rem;
   --image-thumb-aspect: 4 / 3;

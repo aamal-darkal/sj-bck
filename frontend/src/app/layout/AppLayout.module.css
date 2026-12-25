@@ -1,4 +1,4 @@
-﻿.shell {
+.shell {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -75,6 +75,23 @@
   flex: 1;
   min-width: 0;
   padding: var(--space-5) var(--space-4);
+}
+
+/* Provider and admin pages hold many forms and tables, so their controls are more compact,
+   and buttons are outlined rectangles that cannot be mistaken for the pill-shaped status badges. */
+.withSidebar .main {
+  --control-height: 2.5rem;
+  --control-padding-block: var(--space-1);
+  --button-padding-inline: var(--space-4);
+  --button-font-size: var(--font-size-sm);
+  --button-radius: var(--radius-sm);
+  --button-secondary-color: var(--color-primary);
+  --button-secondary-border: var(--color-primary);
+  --button-secondary-hover-bg: var(--color-primary);
+  --button-secondary-hover-color: var(--color-on-primary);
+  --button-danger-border: var(--color-danger);
+  --table-cell-padding: var(--space-2);
+  --table-control-height: 2rem;
 }
 
 .content {
