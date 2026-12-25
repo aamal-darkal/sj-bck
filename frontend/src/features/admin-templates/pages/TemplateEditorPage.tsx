@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { Card, Page, QueryState, Stack } from '../../../shared/ui'
+import { useParams } from 'react-router'
+import { Card, LinkButton, Page, QueryState, Stack } from '../../../shared/ui'
 import type { TemplateField } from '../../templates/types'
 import { FieldForm } from '../components/FieldForm'
 import { FieldList } from '../components/FieldList'
@@ -14,9 +14,9 @@ export function TemplateEditorPage() {
 
   return (
     <Page title={template.data ? `القالب: ${template.data.name}` : 'القالب'} actions={
-        <Link to=".." relative="path">
+        <LinkButton to=".." relative="path" variant="secondary">
           العودة إلى القوالب
-        </Link>
+        </LinkButton>
       }>
       <QueryState isPending={template.isPending} error={template.error}>
         {template.data && (

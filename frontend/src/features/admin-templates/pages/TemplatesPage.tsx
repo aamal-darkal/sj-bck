@@ -35,7 +35,7 @@ export function TemplatesPage() {
   ]
 
   return (
-    <Page title="قوالب الخدمات">
+    <Page title="قوالب الخدمات" subtitle="يختارها المزود عند إنشاء خدمة لتعبئة الحقول تلقائياً.">
       <Card>
         <TemplateForm template={null} onSaved={(template) => navigate(String(template.id))} />
       </Card>
