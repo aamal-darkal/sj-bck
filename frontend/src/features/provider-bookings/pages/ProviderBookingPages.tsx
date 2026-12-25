@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import { Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
+import { LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
 import { BookingDetails } from '../../bookings/components/BookingDetails'
 import { BookingStatusBadge } from '../../bookings/components/BookingStatusBadge'
 import { bookingStatusLabels, type Booking, type BookingStatus } from '../../bookings/types'
@@ -19,9 +19,8 @@ export function ProviderBookingsPage() {
   ]
 
   return (
-    <Page title="الحجوزات">
+    <Page title="الحجوزات" subtitle="تصل الطلبات إلى نظام الحجز لديك، وفيه تؤكّدها أو ترفضها؛ تعرض هذه الصفحة حالتها في المنصة.">
       <Stack gap={3}>
-        <p>تصل الطلبات إلى نظام الحجز لديك، وفيه تؤكّدها أو ترفضها؛ تعرض هذه الصفحة حالتها في المنصة.</p>
         <SelectField
           label="الحالة"
           placeholder="كل الحالات"
@@ -42,7 +41,11 @@ export function ProviderBookingPage() {
   const booking = useProviderBooking(Number(useParams().bookingId))
 
   return (
-    <Page title={booking.data ? `حجز ${booking.data.service.name}` : 'الحجز'} actions={<Link to="/provider/bookings">الحجوزات</Link>}>
+    <Page title={booking.data ? `حجز ${booking.data.service.name}` : 'الحجز'} actions={
+        <LinkButton to="/provider/bookings" variant="secondary">
+          الحجوزات
+        </LinkButton>
+      }>
       <QueryState isPending={booking.isPending} error={booking.error}>
         {booking.data && <BookingDetails booking={booking.data} />}
       </QueryState>
