@@ -19,7 +19,7 @@ const statistics: AdminStatistics = {
   services: { visible: 21, hidden: 6 },
   bookings: {
     by_status: counts,
-    recent: { total: 11, by_status: { ...counts, confirmed: 2, pending: 1, sending: 0, rejected: 1, cancelled: 0, failed: 0 } },
+    recent: { total: 11, by_status: { ...counts, confirmed: 2, pending: 1, sending: 0, rejected: 1, cancelled: 0, failed: 0 }, by_day: [{ date: '2027-01-01', count: 4 }, { date: '2027-01-02', count: 7 }] },
     attention: { late: 2, rejected: 3, failed: 5, cancel_failed: 1 },
   },
   complaints: { open: 8 },
@@ -81,8 +81,10 @@ describe('admin dashboard', () => {
     renderRoutes(routes, { path: '/admin', auth })
 
     const recent = await screen.findByRole('region', { name: 'الحجوزات المنشأة في آخر 30 يومًا' })
-    expect(within(recent).getByText('الإجمالي').closest('div')).toHaveTextContent('11')
-    expect(within(recent).getByText('مؤكّد').closest('div')).toHaveTextContent('2')
+    expect(within(recent).getByText('11')).toBeInTheDocument()
+    expect(within(recent).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['4', '7'])
+    expect(screen.getByText('مؤكّد: 2')).toBeInTheDocument()
+    expect(screen.queryByText(/^ملغى: /)).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'كل الحجوزات حسب الحالة (لا تتأثر بالفترة)' })).getByText('مؤكّد').closest('div')).toHaveTextContent('7')
   })
 

@@ -34,6 +34,14 @@ export const summaryIcons = {
       <path d="M9 4v14M15 6v14" />
     </>,
   ),
+  clock: icon(
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>,
+  ),
+  check: icon(<path d="m5 12.5 4.5 4.5L19 7.5" />),
+  star: icon(<path d="m12 3.5 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9L12 3.5Z" />),
   shield: icon(<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3ZM9 12l2 2 4-4" />),
   list: icon(<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />),
   flag: icon(<path d="M5 21V4M5 5h13l-2.5 4L18 13H5" />),

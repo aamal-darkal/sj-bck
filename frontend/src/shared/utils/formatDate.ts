@@ -4,6 +4,13 @@ export function formatDateTime(value: string): string {
   return formatter.format(new Date(value))
 }
 
+const dayMonthFormatter = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+/** A date without a time (YYYY-MM-DD) as a day and month. */
+export function formatDayMonth(value: string): string {
+  return dayMonthFormatter.format(new Date(value))
+}
+
 const dateFormatter = new Intl.DateTimeFormat('ar-SY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 /** A calendar date such as "2027-01-02" (no time zone shift). */

@@ -1,4 +1,5 @@
 import type { BookingStatus } from '../bookings/types'
+import type { DayCount } from '../stats/components/DailyChart'
 
 export const statisticsRanges = [7, 30, 90] as const
 
@@ -13,7 +14,7 @@ export type AdminStatistics = {
   services: { visible: number; hidden: number }
   bookings: {
     by_status: BookingCounts
-    recent: { total: number; by_status: BookingCounts }
+    recent: { total: number; by_status: BookingCounts; by_day: DayCount[] }
     attention: { late: number; rejected: number; failed: number; cancel_failed: number }
   }
   complaints: { open: number }

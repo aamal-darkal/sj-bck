@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { summaryIcons, type SummaryIcon, type SummaryTone } from './summaryIcons'
+import { summaryIcons, type SummaryIcon, type SummaryTone } from '../../stats/components/summaryIcons'
 import styles from './TotalsCards.module.css'
 
 type TotalRow = { label: string; value: number; to?: string }

@@ -1,20 +1,11 @@
 import { Card, InfoHeading, Page, QueryState, SelectField, Stack } from '../../../shared/ui'
-import { BarList, StatusList } from '../components/BookingPanels'
-import { SummaryCards } from '../components/SummaryCards'
+import { DailyChart } from '../../stats/components/DailyChart'
+import { BarList, StatusList, StatusSummary } from '../../stats/components/StatPanels'
+import { SummaryCards } from '../../stats/components/SummaryCards'
 import { TotalsCard, TotalsGrid } from '../components/TotalsCards'
 import { useAdminStatistics } from '../hooks/useAdminStatistics'
-import { bookingStatusLabels, type BookingStatus } from '../../bookings/types'
-import { statisticsRanges, type BookingCounts, type StatisticsRange } from '../types'
+import { statisticsRanges, type StatisticsRange } from '../types'
 import styles from './AdminDashboardPage.module.css'
-
-const statuses = Object.keys(bookingStatusLabels) as BookingStatus[]
-
-function recentBars(total: number, counts: BookingCounts) {
-  return [
-    { label: 'الإجمالي', value: total },
-    ...statuses.map((status) => ({ label: bookingStatusLabels[status], value: counts[status], tone: 'accent' as const })),
-  ]
-}
 
 export function AdminDashboardPage() {
   const { query, days, setDays } = useAdminStatistics()
@@ -46,7 +37,10 @@ export function AdminDashboardPage() {
             />
             <div className={styles.columns}>
               <Card>
-                <BarList title={`الحجوزات المنشأة في آخر ${data.days} يومًا`} bars={recentBars(data.bookings.recent.total, data.bookings.recent.by_status)} />
+                <Stack gap={4}>
+                  <DailyChart title={`الحجوزات المنشأة في آخر ${data.days} يومًا`} total={data.bookings.recent.total} days={data.bookings.recent.by_day} />
+                  <StatusSummary counts={data.bookings.recent.by_status} />
+                </Stack>
               </Card>
               <Card>
                 <StatusList title="كل الحجوزات حسب الحالة (لا تتأثر بالفترة)" counts={data.bookings.by_status} />
