@@ -1,43 +1,25 @@
 import { Link } from 'react-router'
-import { Alert, LinkButton, Page, Stack } from '../../../shared/ui'
+import { Alert, LinkButton } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import type { User } from '../../auth/types'
 import { useInterestAnswers } from '../../profile/hooks/useTouristProfile'
 import { hasAnswers } from '../../profile/schemas'
+import { TopPlaces } from '../components/TopPlaces'
+import { TripTypes } from '../components/TripTypes'
 import styles from './HomePage.module.css'
 
-type QuickLink = { to: string; label: string }
-
-const touristLinks: QuickLink[] = [
-  { to: '/places', label: 'استكشف الأماكن' },
-  { to: '/map', label: 'الخريطة' },
-  { to: '/plans/new', label: 'ابدأ خطة جديدة' },
-  { to: '/group-trips', label: 'الرحلات الجماعية' },
-  { to: '/bookings', label: 'حجوزاتي' },
-]
-
-const guestLinks: QuickLink[] = [
-  { to: '/places', label: 'استكشف الأماكن' },
-  { to: '/map', label: 'الخريطة' },
-  { to: '/group-trips', label: 'الرحلات الجماعية' },
-  { to: '/login', label: 'تسجيل الدخول' },
-  { to: '/register', label: 'إنشاء حساب' },
-]
-
-function providerLinks(user: User): QuickLink[] {
-  return [{ to: user.provider?.account_status === 'approved' ? '/provider' : '/provider/status', label: 'لوحة المزود' }]
-}
-
-function QuickLinks({ links }: { links: QuickLink[] }) {
-  return (
-    <div className={styles.links}>
-      {links.map((link, index) => (
-        <LinkButton key={link.to} to={link.to} variant={index === 0 ? 'primary' : 'secondary'}>
-          {link.label}
-        </LinkButton>
-      ))}
-    </div>
-  )
+/** The one main step for each visitor; the other pages are already in the header. */
+function mainAction(user: User | null): { to: string; label: string } {
+  switch (user?.role) {
+    case undefined:
+      return { to: '/register', label: 'ابدأ التخطيط لرحلتك' }
+    case 'tourist':
+      return { to: '/plans/new', label: 'ابدأ خطة جديدة' }
+    case 'provider':
+      return { to: user?.provider?.account_status === 'approved' ? '/provider' : '/provider/status', label: 'لوحة المزود' }
+    case 'admin':
+      return { to: '/admin', label: 'لوحة الإدارة' }
+  }
 }
 
 /** Asks a verified tourist with no saved answers to fill in the interests. */
@@ -58,17 +40,25 @@ function InterestsPrompt() {
 export function HomePage() {
   const { user } = useAuth()
   const verifiedTourist = user?.role === 'tourist' && user.email_verified
+  const travels = !user || user.role === 'tourist'
+  const action = mainAction(user)
 
   return (
-    <Page title={user ? `مرحباً، ${user.name}` : 'مرحباً بك في Smart Journey'} subtitle="خطط لرحلتك داخل سوريا: سياحية أو علاجية أو تعليمية.">
-      <Stack>
-        {verifiedTourist && <InterestsPrompt />}
-        <div className={styles.hero}>
-          <QuickLinks
-            links={!user ? guestLinks : user.role === 'tourist' ? touristLinks : user.role === 'provider' ? providerLinks(user) : [{ to: '/admin', label: 'لوحة الإدارة' }]}
-          />
-        </div>
-      </Stack>
-    </Page>
+    <div className={styles.page}>
+      <section className={styles.hero}>
+        <h1>{user ? `مرحباً، ${user.name}` : 'مرحباً بك في رحلة ذكية'}</h1>
+        {travels && <p className={styles.lead}>خطط لرحلتك داخل سوريا: سياحية أو علاجية أو تعليمية، من اختيار الأماكن إلى حجز الخدمات وحساب التكلفة.</p>}
+        <LinkButton to={action.to} variant="secondary">
+          {action.label}
+        </LinkButton>
+      </section>
+      {verifiedTourist && <InterestsPrompt />}
+      {travels && (
+        <>
+          <TripTypes />
+          <TopPlaces />
+        </>
+      )}
+    </div>
   )
 }

@@ -33,6 +33,15 @@ export function usePlaces() {
   }
 }
 
+/** The best rated places; the list comes sorted by rating and is shared with the places page's first load. */
+export function useTopPlaces(count: number) {
+  return useQuery({
+    queryKey: placeKeys.list(initialFilters),
+    queryFn: () => placesApi.list(initialFilters),
+    select: (places) => places.data.slice(0, count),
+  })
+}
+
 export function usePlace(id: number, enabled = true) {
   return useQuery({ queryKey: placeKeys.detail(id), queryFn: () => placesApi.get(id), enabled })
 }
