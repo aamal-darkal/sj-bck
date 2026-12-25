@@ -38,7 +38,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/admin/ratings', label: 'التقييمات', icon: 'star' },
     { to: '/admin/bookings', label: 'متابعة الحجوزات', icon: 'calendar' },
     { to: '/admin/complaints', label: 'الشكاوى', icon: 'flag' },
-    { to: '/admin/catalog', label: 'الكتالوج', icon: 'tag' },
+    { to: '/admin/catalog', label: 'الجداول المرجعية', icon: 'tag' },
   ],
 }
 
@@ -76,7 +76,7 @@ export function AppLayout() {
                   {item.label}
                 </NavLink>
               ))}
-              <NotificationBell className={styles.link} />
+              <NotificationBell className={styles.link} icon={sidebar && <NavIcon name="bell" className={styles.icon} />} />
               {initial && (
                 <span className={styles.account}>
                   <span className={styles.avatar} aria-hidden="true">

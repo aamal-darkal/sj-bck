@@ -14,6 +14,7 @@ const paths = {
       <path d="M8 3v4M16 3v4M3.5 10h17" />
     </>
   ),
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4" />,
   flag: <path d="M5 21V4M5 5h12l-2 4 2 4H5" />,
   tag: (
     <>
