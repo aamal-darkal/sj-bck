@@ -1,13 +1,18 @@
 import { Alert, Card, Page, QueryState, SelectField, Stack, Stat, StatGrid } from '../../../shared/ui'
-import { bookingStatusLabels, type BookingStatus } from '../../bookings/types'
+import { BarList, StatusList } from '../components/BookingPanels'
 import { SummaryCards } from '../components/SummaryCards'
 import { useAdminStatistics } from '../hooks/useAdminStatistics'
+import { bookingStatusLabels, type BookingStatus } from '../../bookings/types'
 import { statisticsRanges, type BookingCounts, type StatisticsRange } from '../types'
+import styles from './AdminDashboardPage.module.css'
 
 const statuses = Object.keys(bookingStatusLabels) as BookingStatus[]
 
-function StatusStats({ counts }: { counts: BookingCounts }) {
-  return statuses.map((status) => <Stat key={status} label={bookingStatusLabels[status]} value={counts[status]} />)
+function recentBars(total: number, counts: BookingCounts) {
+  return [
+    { label: 'الإجمالي', value: total },
+    ...statuses.map((status) => ({ label: bookingStatusLabels[status], value: counts[status], tone: 'accent' as const })),
+  ]
 }
 
 export function AdminDashboardPage() {
@@ -15,7 +20,18 @@ export function AdminDashboardPage() {
   const data = query.data
 
   return (
-    <Page title="لوحة التحكم" subtitle="نظرة عامة على نشاط المنصة.">
+    <Page
+      title="لوحة التحكم"
+      subtitle="نظرة عامة على نشاط المنصة."
+      actions={
+        <SelectField
+          label="الفترة"
+          value={String(days)}
+          onChange={(event) => setDays(Number(event.target.value) as StatisticsRange)}
+          options={statisticsRanges.map((value) => ({ value: String(value), label: `آخر ${value} يومًا` }))}
+        />
+      }
+    >
       <QueryState isPending={query.isPending} error={query.error}>
         {data && (
           <Stack gap={5}>
@@ -27,6 +43,26 @@ export function AdminDashboardPage() {
                 { label: 'رحلات قيد التسجيل', value: data.group_trips.open, tone: 'accent', icon: 'map' },
               ]}
             />
+            <p className={styles.note}>تؤثر هذه الفترة على قسم «الحجوزات المنشأة في الفترة» فقط.</p>
+            <div className={styles.columns}>
+              <Card>
+                <BarList title={`الحجوزات المنشأة في آخر ${data.days} يومًا`} bars={recentBars(data.bookings.recent.total, data.bookings.recent.by_status)} />
+              </Card>
+              <Card>
+                <StatusList title="كل الحجوزات حسب الحالة (لا تتأثر بالفترة)" counts={data.bookings.by_status} />
+              </Card>
+            </div>
+            <Card>
+              <BarList
+                title="تحتاج متابعة (لا تتأثر بالفترة)"
+                bars={[
+                  { label: 'متأخرة', value: data.bookings.attention.late, to: '/admin/bookings?kind=late' },
+                  { label: 'مرفوضة', value: data.bookings.attention.rejected, to: '/admin/bookings?kind=rejected' },
+                  { label: 'تعذّر إرسالها', value: data.bookings.attention.failed, to: '/admin/bookings?kind=failed' },
+                  { label: 'تعذّر إلغاؤها عند المزوّد', value: data.bookings.attention.cancel_failed, to: '/admin/bookings?kind=cancel_failed' },
+                ]}
+              />
+            </Card>
             <Card>
               <Stack gap={4}>
                 <h2>الأرقام الحالية</h2>
@@ -56,31 +92,6 @@ export function AdminDashboardPage() {
                   <Stat label="مغلقة" value={data.group_trips.closed} />
                   <Stat label="ملغاة" value={data.group_trips.cancelled} />
                   <Stat label="الأشخاص المسجلون" value={data.group_trips.registered_persons} />
-                </StatGrid>
-              </Stack>
-            </Card>
-            <Card>
-              <Stack gap={4}>
-                <h2>الحجوزات</h2>
-                <SelectField
-                  label="الفترة"
-                  value={String(days)}
-                  onChange={(event) => setDays(Number(event.target.value) as StatisticsRange)}
-                  options={statisticsRanges.map((value) => ({ value: String(value), label: `آخر ${value} يومًا` }))}
-                  hint="تؤثر هذه الفترة على قسم «الحجوزات المنشأة في الفترة» فقط."
-                />
-                <StatGrid title={`الحجوزات المنشأة في آخر ${data.days} يومًا`}>
-                  <Stat label="الإجمالي" value={data.bookings.recent.total} />
-                  <StatusStats counts={data.bookings.recent.by_status} />
-                </StatGrid>
-                <StatGrid title="كل الحجوزات حسب الحالة (لا تتأثر بالفترة)">
-                  <StatusStats counts={data.bookings.by_status} />
-                </StatGrid>
-                <StatGrid title="تحتاج متابعة (لا تتأثر بالفترة)">
-                  <Stat label="متأخرة" value={data.bookings.attention.late} to="/admin/bookings?kind=late" />
-                  <Stat label="مرفوضة" value={data.bookings.attention.rejected} to="/admin/bookings?kind=rejected" />
-                  <Stat label="تعذّر إرسالها" value={data.bookings.attention.failed} to="/admin/bookings?kind=failed" />
-                  <Stat label="تعذّر إلغاؤها عند المزوّد" value={data.bookings.attention.cancel_failed} to="/admin/bookings?kind=cancel_failed" />
                 </StatGrid>
               </Stack>
             </Card>
