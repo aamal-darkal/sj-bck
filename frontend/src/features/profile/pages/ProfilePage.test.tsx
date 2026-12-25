@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
@@ -16,6 +16,9 @@ const interests: InterestAnswer[] = [
 
 const phone = { id: 5, type: 'phone', value: '0944 555 666', is_primary: true, is_public: false }
 
+const findAnswer = async (question: string, answer: string) =>
+  within(await screen.findByRole('radiogroup', { name: question })).getByRole('radio', { name: answer })
+
 describe('profile page', () => {
   it('shows the saved phone and the saved interest answers', async () => {
     mockApi([
@@ -25,9 +28,9 @@ describe('profile page', () => {
     renderRoutes(routes, { path: '/profile', auth: tourist })
 
     expect(await screen.findByDisplayValue('0944 555 666')).toBeInTheDocument()
-    expect(await screen.findByLabelText('هل تحب المواقع الأثرية؟')).toHaveValue('yes')
-    expect(screen.getByLabelText('هل تحب الطبيعة؟')).toHaveValue('')
-    expect(screen.getByLabelText('هل تحب المطاعم الشعبية؟')).toHaveValue('no')
+    expect(await findAnswer('هل تحب المواقع الأثرية؟', 'نعم')).toBeChecked()
+    expect(await findAnswer('هل تحب الطبيعة؟', 'بدون إجابة')).toBeChecked()
+    expect(await findAnswer('هل تحب المطاعم الشعبية؟', 'لا')).toBeChecked()
   })
 
   it('saves only the answered interests', async () => {
@@ -38,8 +41,8 @@ describe('profile page', () => {
     ])
     renderRoutes(routes, { path: '/profile', auth: tourist })
 
-    await userEvent.selectOptions(await screen.findByLabelText('هل تحب الطبيعة؟'), 'yes')
-    await userEvent.selectOptions(screen.getByLabelText('هل تحب المطاعم الشعبية؟'), '')
+    await userEvent.click(await findAnswer('هل تحب الطبيعة؟', 'نعم'))
+    await userEvent.click(await findAnswer('هل تحب المطاعم الشعبية؟', 'بدون إجابة'))
     await userEvent.click(screen.getByRole('button', { name: 'حفظ الاهتمامات' }))
 
     await waitFor(() =>

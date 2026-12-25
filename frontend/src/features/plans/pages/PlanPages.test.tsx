@@ -137,7 +137,7 @@ describe('my plans', () => {
     const { router } = renderRoutes(routes, { path: '/plans/new', auth })
 
     await userEvent.click(await screen.findByText('اهتماماتي (اختياري)'))
-    await userEvent.selectOptions(screen.getByLabelText('هل تهمك الطبيعة؟'), 'no')
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'هل تهمك الطبيعة؟' })).getByRole('radio', { name: 'لا' }))
     await userEvent.type(screen.getByLabelText('عنوان الخطة'), 'رحلة إلى دمشق')
     await userEvent.type(screen.getByLabelText('تاريخ البداية'), '2027-01-02')
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخطة' }))

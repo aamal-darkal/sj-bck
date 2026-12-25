@@ -4,8 +4,8 @@ import { PhoneSection } from '../components/PhoneSection'
 
 export function ProfilePage() {
   return (
-    <Page title="ملفي" subtitle="هاتفك واهتماماتك." narrow>
-      <Stack gap={5}>
+    <Page title="ملفي" medium>
+      <Stack gap={4}>
         <Card>
           <PhoneSection />
         </Card>

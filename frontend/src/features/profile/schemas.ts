@@ -17,9 +17,10 @@ export const answerChoices = ['', 'yes', 'no'] as const
 
 export type AnswerChoice = (typeof answerChoices)[number]
 
-export const answerOptions = [
+export const answerOptions: { value: AnswerChoice; label: string }[] = [
   { value: 'yes', label: 'نعم' },
   { value: 'no', label: 'لا' },
+  { value: '', label: 'بدون إجابة' },
 ]
 
 export const interestsSchema = z.object({
