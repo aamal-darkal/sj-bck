@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Badge, Button, Card, ConfirmButton, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, ConfirmButton, LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
 import { formatRating } from '../../../shared/utils/formatRating'
 import { useGovernorates } from '../../places/hooks/usePlaces'
 import type { Place } from '../../places/types'
@@ -36,7 +36,7 @@ export function AdminPlacesPage() {
   ]
 
   return (
-    <Page title="الأماكن السياحية" actions={<Link to="new">إضافة مكان</Link>}>
+    <Page title="الأماكن السياحية" subtitle="الأماكن العامة التي تظهر على الخريطة وتُربط بالاهتمامات." actions={<LinkButton to="new">إضافة مكان</LinkButton>}>
       <Stack>
         <form
           role="search"
@@ -78,9 +78,9 @@ export function AdminPlacesPage() {
 }
 
 const backLink = (
-  <Link to="/admin/catalog/places" replace>
+  <LinkButton to="/admin/catalog/places" replace variant="secondary">
     العودة إلى الأماكن
-  </Link>
+  </LinkButton>
 )
 
 export function NewPlacePage() {
