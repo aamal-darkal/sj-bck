@@ -47,7 +47,7 @@ export function ProviderServicesPage() {
   ]
 
   return (
-    <Page title="خدماتي" subtitle="الخدمات التي تظهر للسائحين وتُحجز من خلالها." actions={<LinkButton to="new">إضافة خدمة</LinkButton>}>
+    <Page title="خدماتي" info="الخدمات التي تظهر للسائحين وتُحجز من خلالها." actions={<LinkButton to="new">إضافة خدمة</LinkButton>}>
       {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
       <QueryState
         isPending={services.isPending}

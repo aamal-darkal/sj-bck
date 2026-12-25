@@ -1,6 +1,6 @@
 import { useFieldArray } from 'react-hook-form'
 import { FormRootError } from '../../../shared/forms/FormRootError'
-import { Alert, Button, CheckboxField, SelectField, Stack, TextField } from '../../../shared/ui'
+import { Alert, Button, CheckboxField, InfoHeading, SelectField, Stack, TextField } from '../../../shared/ui'
 import { useContactsForm } from '../hooks/useProfile'
 import { emptyContact } from '../schemas'
 import { contactTypeLabels, contactTypes, type FullProfile } from '../types'
@@ -16,8 +16,9 @@ export function ContactsSection({ profile, readOnly }: { profile: FullProfile; r
     <form onSubmit={submit} noValidate>
       <fieldset disabled={readOnly}>
         <Stack>
-          <h2>وسائل التواصل</h2>
-          <p>الوسائل العامة تظهر للسياح؛ غير العامة يراها مدير النظام فقط.</p>
+          <InfoHeading info="الوسائل العامة تظهر للسياح؛ غير العامة يراها مدير النظام فقط.">
+            <h2>وسائل التواصل</h2>
+          </InfoHeading>
           <FormRootError errors={errors} />
           {errors.contacts?.message && <Alert tone="danger">{errors.contacts.message}</Alert>}
           {isSaved && <Alert tone="success">تم حفظ وسائل التواصل.</Alert>}

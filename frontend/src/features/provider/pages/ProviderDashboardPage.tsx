@@ -1,4 +1,4 @@
-import { Page, QueryState, Stack } from '../../../shared/ui'
+import { InfoHeading, Page, QueryState, Stack } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import { BookingSummary } from '../../provider-bookings/components/BookingSummary'
 import { TemplateCard } from '../components/TemplateCard'
@@ -10,12 +10,13 @@ export function ProviderDashboardPage() {
   const templates = useAvailableTemplates()
 
   return (
-    <Page title={user?.provider?.business_name ?? 'لوحة المزود'} subtitle="ملخص طلبات الحجز على خدماتك.">
+    <Page title={user?.provider?.business_name ?? 'لوحة المزود'} info="ملخص طلبات الحجز على خدماتك.">
       <Stack gap={5}>
         <BookingSummary />
         <Stack>
-          <h2>قوالب الخدمات المتاحة</h2>
-          <p>يمكنك إنشاء خدماتك من هذه القوالب، وتظهر بحسب تصنيفك وتصنيفاتك الفرعية.</p>
+          <InfoHeading info="يمكنك إنشاء خدماتك من هذه القوالب، وتظهر بحسب تصنيفك وتصنيفاتك الفرعية.">
+            <h2>قوالب الخدمات المتاحة</h2>
+          </InfoHeading>
           <QueryState
             isPending={templates.isPending}
             error={templates.error}

@@ -1,4 +1,4 @@
-import { Alert, QueryState, Stack, Stat, StatGrid } from '../../../shared/ui'
+import { InfoHeading, QueryState, Stack, Stat, StatGrid } from '../../../shared/ui'
 import { bookingStatusLabels, type BookingStatus } from '../../bookings/types'
 import { useProviderBookingSummary } from '../hooks/useProviderBookings'
 
@@ -11,7 +11,9 @@ export function BookingSummary() {
 
   return (
     <Stack gap={3}>
-      <h2>حجوزات خدماتي</h2>
+      <InfoHeading info="«مؤكّدة قادمة» حجوزات مؤكّدة تبدأ اليوم أو بعده، واليوم محسوب بالتوقيت العالمي (UTC).">
+        <h2>حجوزات خدماتي</h2>
+      </InfoHeading>
       <QueryState isPending={summary.isPending} error={summary.error}>
         {data && (
           <Stack gap={3}>
@@ -25,7 +27,6 @@ export function BookingSummary() {
                 <Stat key={status} label={bookingStatusLabels[status]} value={data.by_status[status]} to={`/provider/bookings?status=${status}`} />
               ))}
             </StatGrid>
-            <Alert>«مؤكّدة قادمة» حجوزات مؤكّدة تبدأ اليوم أو بعده، واليوم محسوب بالتوقيت العالمي (UTC).</Alert>
           </Stack>
         )}
       </QueryState>

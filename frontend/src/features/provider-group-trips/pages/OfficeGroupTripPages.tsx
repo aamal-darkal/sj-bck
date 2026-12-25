@@ -26,7 +26,7 @@ export function OfficeGroupTripsPage() {
   ]
 
   return (
-    <Page title="رحلاتي الجماعية" subtitle="انشر رحلاتك وتحكّم بفتح التسجيل وإغلاقه." actions={<LinkButton to="new">رحلة جديدة</LinkButton>}>
+    <Page title="رحلاتي الجماعية" info="انشر رحلاتك وتحكّم بفتح التسجيل وإغلاقه." actions={<LinkButton to="new">رحلة جديدة</LinkButton>}>
       <QueryState isPending={trips.isPending} error={trips.error} isEmpty={trips.data?.length === 0} emptyMessage="لم تنشر أي رحلة بعد.">
         <Table columns={columns} rows={trips.data ?? []} rowKey={(trip) => trip.id} />
       </QueryState>

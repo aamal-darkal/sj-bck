@@ -1,7 +1,7 @@
 import { useFieldArray } from 'react-hook-form'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { FormRootError } from '../../../shared/forms/FormRootError'
-import { Alert, Button, Card, CheckboxField, ConfirmButton, QueryState, SelectField, Stack, TextAreaField, TextField } from '../../../shared/ui'
+import { Alert, Button, Card, CheckboxField, ConfirmButton, InfoHeading, QueryState, SelectField, Stack, TextAreaField, TextField } from '../../../shared/ui'
 import { useBookingConfig, useBookingConfigForm, useDeleteBookingConfig } from '../hooks/useIntegration'
 import {
   bookingFieldTypeLabels,
@@ -135,8 +135,9 @@ export function BookingConfigSection({ serviceId }: { serviceId: number }) {
     <Card>
       <section aria-label="الحجز عبر المنصة">
         <Stack gap={3}>
-          <h2>الحجز عبر المنصة</h2>
-          <p>حدّد كيف يُنشأ الحجز لهذه الخدمة في نظامك. يظهر زر الحجز للسياح بعد حفظ هذه الإعدادات وإعدادات ربط الحجز.</p>
+          <InfoHeading info="حدّد كيف يُنشأ الحجز لهذه الخدمة في نظامك. يظهر زر الحجز للسياح بعد حفظ هذه الإعدادات وإعدادات ربط الحجز.">
+            <h2>الحجز عبر المنصة</h2>
+          </InfoHeading>
           <QueryState isPending={config.isPending} error={config.error}>
             <BookingConfigForm key={config.dataUpdatedAt} serviceId={serviceId} config={config.data ?? null} />
           </QueryState>

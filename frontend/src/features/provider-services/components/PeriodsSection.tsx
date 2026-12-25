@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Button, Card, ConfirmButton, Stack, Table, type Column } from '../../../shared/ui'
+import { Alert, Button, Card, ConfirmButton, InfoHeading, Stack, Table, type Column } from '../../../shared/ui'
 import { useDeletePeriod } from '../hooks/usePeriods'
 import { periodKindLabels, weekdayLabels, type ProviderService, type ServicePeriod } from '../types'
 import { PeriodForm } from './PeriodForm'
@@ -39,8 +39,9 @@ export function PeriodsSection({ service }: { service: ProviderService }) {
 
   return (
     <Stack gap={3}>
-      <h2>أوقات الخدمة</h2>
-      <p>المواعيد أو الدوام المتاح، والاستراحات أو العطل. لا تتداخل فترتان من النوع نفسه.</p>
+      <InfoHeading info="المواعيد أو الدوام المتاح، والاستراحات أو العطل. لا تتداخل فترتان من النوع نفسه.">
+        <h2>أوقات الخدمة</h2>
+      </InfoHeading>
       {deletePeriod.isError && <Alert tone="danger">{errorMessage(deletePeriod.error)}</Alert>}
       {periods.length === 0 ? <Alert>لا توجد فترات بعد.</Alert> : <Table columns={columns} rows={periods} rowKey={(period) => period.id} />}
       <Card>

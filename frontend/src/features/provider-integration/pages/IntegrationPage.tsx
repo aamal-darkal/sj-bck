@@ -14,7 +14,7 @@ export function IntegrationPage() {
   return (
     <Page
       title="ربط الحجز"
-      subtitle="اربط خدماتك بنظام الحجز لديك: ترسل المنصة طلبات الحجز إليه، وتستعلم عن حالتها، وترسل طلبات الإلغاء. تؤكّد الحجوزات أو ترفضها في نظامك."
+      info="اربط خدماتك بنظام الحجز لديك. ترسل المنصة طلبات الحجز إلى نظامك، وتستعلم عن حالتها، وترسل طلبات الإلغاء. تؤكّد الحجوزات أو ترفضها في نظامك."
     >
       <Stack gap={4}>
         <QueryState isPending={integration.isPending} error={integration.error}>
