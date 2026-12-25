@@ -4,6 +4,8 @@ import styles from './Table.module.css'
 export type Column<T> = {
   header: string
   cell: (row: T) => ReactNode
+  /** Keeps the value on one line, e.g. a date; the table scrolls inside its box when it gets too wide. */
+  nowrap?: boolean
 }
 
 type TableProps<T> = {
@@ -32,7 +34,7 @@ export function Table<T>({ columns, rows, rowKey, caption }: TableProps<T>) {
           {rows.map((row) => (
             <tr key={rowKey(row)}>
               {columns.map((column) => (
-                <td key={column.header}>{column.cell(row)}</td>
+                <td key={column.header} className={column.nowrap ? styles.nowrap : undefined}>{column.cell(row)}</td>
               ))}
             </tr>
           ))}
