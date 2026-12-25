@@ -31,19 +31,19 @@ export function useAdminProviders() {
   }
 }
 
-function useReviewMutation(providerId: number) {
+function useReviewMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (input: ReviewInput) => adminProvidersApi.review(providerId, input),
+    mutationFn: ({ providerId, ...input }: ReviewInput & { providerId: number }) => adminProvidersApi.review(providerId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: providersKey }),
   })
 }
 
-export function useApproveProvider(providerId: number) {
-  const mutation = useReviewMutation(providerId)
+export function useApproveProvider() {
+  const mutation = useReviewMutation()
 
-  return { approve: () => mutation.mutate({ account_status: 'approved' }), ...mutation }
+  return { approve: (providerId: number) => mutation.mutate({ providerId, account_status: 'approved' }), ...mutation }
 }
 
 const rejectSchema = z.object({
@@ -53,14 +53,14 @@ const rejectSchema = z.object({
 type RejectValues = z.infer<typeof rejectSchema>
 
 /** Rejection always carries a note that the provider will see. */
-export function useRejectProviderForm(providerId: number) {
+export function useRejectProviderForm(providerId: number, onRejected: () => void) {
   const form = useForm<RejectValues>({ resolver: zodResolver(rejectSchema), defaultValues: { review_note: '' } })
-  const mutation = useReviewMutation(providerId)
+  const mutation = useReviewMutation()
 
   const submit = form.handleSubmit((values) =>
     mutation.mutate(
-      { account_status: 'rejected', review_note: values.review_note },
-      { onError: (error) => applyServerErrors(error, form.setError) },
+      { providerId, account_status: 'rejected', review_note: values.review_note },
+      { onSuccess: onRejected, onError: (error) => applyServerErrors(error, form.setError) },
     ),
   )
 
