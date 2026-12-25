@@ -1,5 +1,6 @@
 import { Alert, Card, Page, QueryState, SelectField, Stack, Stat, StatGrid } from '../../../shared/ui'
 import { bookingStatusLabels, type BookingStatus } from '../../bookings/types'
+import { SummaryCards } from '../components/SummaryCards'
 import { useAdminStatistics } from '../hooks/useAdminStatistics'
 import { statisticsRanges, type BookingCounts, type StatisticsRange } from '../types'
 
@@ -18,6 +19,14 @@ export function AdminDashboardPage() {
       <QueryState isPending={query.isPending} error={query.error}>
         {data && (
           <Stack gap={5}>
+            <SummaryCards
+              items={[
+                { label: 'السياح', value: data.users.tourists, tone: 'primary', icon: 'users' },
+                { label: 'المزودون المقبولون', value: data.providers.approved, tone: 'success', icon: 'building' },
+                { label: `حجوزات آخر ${data.days} يومًا`, value: data.bookings.recent.total, tone: 'warning', icon: 'calendar' },
+                { label: 'رحلات قيد التسجيل', value: data.group_trips.open, tone: 'accent', icon: 'map' },
+              ]}
+            />
             <Card>
               <Stack gap={4}>
                 <h2>الأرقام الحالية</h2>
