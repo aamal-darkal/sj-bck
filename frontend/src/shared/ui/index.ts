@@ -1,6 +1,7 @@
 export { Alert } from './Alert'
 export { Badge } from './Badge'
 export { Button } from './Button'
+export { ChoiceField } from './ChoiceField'
 export { ConfirmButton } from './ConfirmButton'
 export { InfoHeading } from './InfoTip'
 export { LinkButton } from './LinkButton'

@@ -9,13 +9,14 @@ type PageProps = {
   info?: string
   actions?: ReactNode
   narrow?: boolean
+  medium?: boolean
   children: ReactNode
 }
 
-/** A page with a heading row; narrow pages (forms) are limited to the form width. */
-export function Page({ title, subtitle, info, actions, narrow = false, children }: PageProps) {
+/** A page with a heading row; narrow pages (forms) are limited to the form width, medium ones to a wider column. */
+export function Page({ title, subtitle, info, actions, narrow = false, medium = false, children }: PageProps) {
   return (
-    <section className={`${styles.page} ${narrow ? styles.narrow : ''}`}>
+    <section className={`${styles.page} ${narrow ? styles.narrow : medium ? styles.medium : ''}`}>
       <header className={styles.pageHeader}>
         <div className={styles.titleBlock}>
           {info ? (

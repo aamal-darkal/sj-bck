@@ -6,13 +6,15 @@ type FieldFrameProps = {
   label: string
   error?: string
   hint?: string
+  /** Hides the label on screen, still read out, when a heading already says it. */
+  hideLabel?: boolean
   children: ReactNode
 }
 
-function FieldFrame({ id, label, error, hint, children }: FieldFrameProps) {
+function FieldFrame({ id, label, error, hint, hideLabel = false, children }: FieldFrameProps) {
   return (
     <div className={styles.field}>
-      <label htmlFor={id} className={styles.label}>
+      <label htmlFor={id} className={hideLabel ? styles.hiddenLabel : styles.label}>
         {label}
       </label>
       {children}
@@ -30,18 +32,20 @@ type CommonProps = {
   label: string
   error?: string
   hint?: string
+  /** Hides the label on screen, still read out, when a heading already says it. */
+  hideLabel?: boolean
 }
 
 function describedBy(id: string, error?: string): string | undefined {
   return error ? `${id}-error` : undefined
 }
 
-export function TextField({ label, error, hint, id, ...props }: CommonProps & ComponentPropsWithRef<'input'>) {
+export function TextField({ label, error, hint, hideLabel, id, ...props }: CommonProps & ComponentPropsWithRef<'input'>) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
 
   return (
-    <FieldFrame id={fieldId} label={label} error={error} hint={hint}>
+    <FieldFrame id={fieldId} label={label} error={error} hint={hint} hideLabel={hideLabel}>
       <input
         id={fieldId}
         className={styles.control}
@@ -53,12 +57,12 @@ export function TextField({ label, error, hint, id, ...props }: CommonProps & Co
   )
 }
 
-export function TextAreaField({ label, error, hint, id, ...props }: CommonProps & ComponentPropsWithRef<'textarea'>) {
+export function TextAreaField({ label, error, hint, hideLabel, id, ...props }: CommonProps & ComponentPropsWithRef<'textarea'>) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
 
   return (
-    <FieldFrame id={fieldId} label={label} error={error} hint={hint}>
+    <FieldFrame id={fieldId} label={label} error={error} hint={hint} hideLabel={hideLabel}>
       <textarea
         id={fieldId}
         className={`${styles.control} ${styles.textarea}`}
@@ -76,12 +80,12 @@ type SelectFieldProps = CommonProps &
     placeholder?: string
   }
 
-export function SelectField({ label, error, hint, id, options, placeholder, ...props }: SelectFieldProps) {
+export function SelectField({ label, error, hint, hideLabel, id, options, placeholder, ...props }: SelectFieldProps) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
 
   return (
-    <FieldFrame id={fieldId} label={label} error={error} hint={hint}>
+    <FieldFrame id={fieldId} label={label} error={error} hint={hint} hideLabel={hideLabel}>
       <select
         id={fieldId}
         className={styles.control}
@@ -100,7 +104,7 @@ export function SelectField({ label, error, hint, id, options, placeholder, ...p
   )
 }
 
-export function CheckboxField({ label, error, id, ...props }: Omit<CommonProps, 'hint'> & ComponentPropsWithRef<'input'>) {
+export function CheckboxField({ label, error, id, ...props }: Omit<CommonProps, 'hint' | 'hideLabel'> & ComponentPropsWithRef<'input'>) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
 

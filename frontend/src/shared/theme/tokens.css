@@ -71,7 +71,8 @@
   --layout-content-width: 72rem;
   --layout-form-width: 32rem;
   --dialog-width: 24rem;
-  --control-height: 3rem;
+  --layout-medium-width: 48rem;
+  --control-height: 2.75rem;
   --control-padding-block: var(--space-2);
   --button-padding-inline: var(--space-5);
   --button-font-size: var(--font-size-md);
