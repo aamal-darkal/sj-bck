@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { Alert, Card, Page, QueryState, SelectField, Stack } from '../../../shared/ui'
+import { useNavigate, useParams } from 'react-router'
+import { Alert, Card, LinkButton, Page, QueryState, SelectField, Stack } from '../../../shared/ui'
 import { useAvailableTemplates } from '../../provider/hooks/useAvailableTemplates'
 import { BookingConfigSection } from '../../provider-integration/components/BookingConfigSection'
 import { PeriodsSection } from '../components/PeriodsSection'
@@ -8,9 +8,9 @@ import { ServiceForm } from '../components/ServiceForm'
 import { useService } from '../hooks/useProviderServices'
 
 const backLink = (
-  <Link to="/provider/services" replace>
+  <LinkButton to="/provider/services" replace variant="secondary">
     العودة إلى خدماتي
-  </Link>
+  </LinkButton>
 )
 
 export function NewServicePage() {

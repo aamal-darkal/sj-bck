@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Badge, Button, ConfirmButton, Page, QueryState, Stack, Table, type Column } from '../../../shared/ui'
+import { Alert, Badge, Button, ConfirmButton, LinkButton, Page, QueryState, Stack, Table, type Column } from '../../../shared/ui'
 import { formatRating } from '../../../shared/utils/formatRating'
 import { useDeleteService, useServices, useSetVisibility } from '../hooks/useProviderServices'
 import { pricingUnitLabels, type ProviderService } from '../types'
@@ -47,7 +47,7 @@ export function ProviderServicesPage() {
   ]
 
   return (
-    <Page title="خدماتي" actions={<Link to="new">إضافة خدمة</Link>}>
+    <Page title="خدماتي" subtitle="الخدمات التي تظهر للسائحين وتُحجز من خلالها." actions={<LinkButton to="new">إضافة خدمة</LinkButton>}>
       {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
       <QueryState
         isPending={services.isPending}
