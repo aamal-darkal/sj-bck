@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router'
-import { Alert, Card, Page, QueryState, Stack, Table, type Column } from '../../../shared/ui'
+import { Alert, Card, LinkButton, Page, QueryState, Stack, Table, type Column } from '../../../shared/ui'
 import { GroupTripStatusBadge } from '../../group-trips/components/GroupTripStatusBadge'
 import type { GroupTrip } from '../../group-trips/types'
 import { GroupTripForm } from '../components/GroupTripForm'
@@ -9,9 +9,9 @@ import { TripRegistrants } from '../components/TripRegistrants'
 import { useOfficeTrip, useOfficeTrips } from '../hooks/useOfficeGroupTrips'
 
 const backLink = (
-  <Link to="/provider/group-trips" replace>
+  <LinkButton to="/provider/group-trips" replace variant="secondary">
     العودة إلى رحلاتي
-  </Link>
+  </LinkButton>
 )
 
 export function OfficeGroupTripsPage() {
@@ -26,7 +26,7 @@ export function OfficeGroupTripsPage() {
   ]
 
   return (
-    <Page title="رحلاتي الجماعية" actions={<Link to="new">رحلة جديدة</Link>}>
+    <Page title="رحلاتي الجماعية" subtitle="انشر رحلاتك وتحكّم بفتح التسجيل وإغلاقه." actions={<LinkButton to="new">رحلة جديدة</LinkButton>}>
       <QueryState isPending={trips.isPending} error={trips.error} isEmpty={trips.data?.length === 0} emptyMessage="لم تنشر أي رحلة بعد.">
         <Table columns={columns} rows={trips.data ?? []} rowKey={(trip) => trip.id} />
       </QueryState>
@@ -68,7 +68,8 @@ export function OfficeGroupTripPage() {
       title={data?.title ?? 'الرحلة'}
       actions={
         <>
-          {data && data.status !== 'cancelled' && !data.has_started && <Link to="edit">تعديل</Link>} {backLink}
+          {data && data.status !== 'cancelled' && !data.has_started && <LinkButton to="edit">تعديل</LinkButton>}
+          {backLink}
         </>
       }
     >
