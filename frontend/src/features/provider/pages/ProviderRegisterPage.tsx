@@ -9,7 +9,7 @@ export function ProviderRegisterPage() {
   const { errors } = form.formState
 
   return (
-    <Page title="تسجيل مزود خدمة" narrow>
+    <Page title="انضم كمزوّد خدمة" subtitle="سنراجع طلبك ونبلغك عبر البريد عند الموافقة." narrow>
       <Card>
         <form onSubmit={submit} noValidate>
           <Stack>
