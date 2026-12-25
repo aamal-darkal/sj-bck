@@ -21,7 +21,7 @@ export function PlansPage() {
   const plans = query.data?.data ?? []
 
   return (
-    <Page title="خططي" subtitle="كل رحلاتك المحفوظة في مكان واحد." actions={<LinkButton to="new">خطة جديدة</LinkButton>}>
+    <Page title="خططي" info="كل رحلاتك المحفوظة في مكان واحد." actions={<LinkButton to="new">خطة جديدة</LinkButton>}>
       <QueryState isPending={query.isPending} error={query.error} isEmpty={plans.length === 0} emptyMessage="لم تنشئ أي خطة بعد.">
         <div className={styles.plansGrid}>
           {plans.map((plan) => (

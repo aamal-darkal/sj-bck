@@ -68,7 +68,7 @@ export function GroupTripsPage() {
   const trips = query.data?.data ?? []
 
   return (
-    <Page title="الرحلات الجماعية" subtitle="رحلات منظَّمة من مكاتب سياحية معتمدة.">
+    <Page title="الرحلات الجماعية" info="رحلات منظَّمة من مكاتب سياحية معتمدة.">
       <Stack>
         <Card>
           <FiltersForm filters={filters} onApply={applyFilters} />
@@ -149,7 +149,7 @@ export function MyGroupTripsPage() {
   ]
 
   return (
-    <Page title="رحلاتي الجماعية" subtitle="الرحلات التي سجّلت فيها.">
+    <Page title="رحلاتي الجماعية" info="الرحلات التي سجّلت فيها.">
       <QueryState isPending={query.isPending} error={query.error} isEmpty={registrations.length === 0} emptyMessage="لم تسجّل في أي رحلة جماعية بعد.">
         <Table columns={columns} rows={registrations} rowKey={(registration) => registration.id} />
       </QueryState>

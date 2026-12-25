@@ -9,7 +9,7 @@ export function PlacesPage() {
   const places = query.data?.data ?? []
 
   return (
-    <Page title="الأماكن السياحية" subtitle="اكتشف الأماكن وأضفها إلى خطتك.">
+    <Page title="الأماكن السياحية" info="اكتشف الأماكن وأضفها إلى خطتك.">
       <Stack>
         <Card>
           <PlaceFiltersForm filters={filters} onApply={applyFilters} />
