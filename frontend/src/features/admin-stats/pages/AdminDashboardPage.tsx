@@ -1,6 +1,7 @@
-import { Alert, Card, Page, QueryState, SelectField, Stack, Stat, StatGrid } from '../../../shared/ui'
+import { Card, InfoHeading, Page, QueryState, SelectField, Stack } from '../../../shared/ui'
 import { BarList, StatusList } from '../components/BookingPanels'
 import { SummaryCards } from '../components/SummaryCards'
+import { TotalsCard, TotalsGrid } from '../components/TotalsCards'
 import { useAdminStatistics } from '../hooks/useAdminStatistics'
 import { bookingStatusLabels, type BookingStatus } from '../../bookings/types'
 import { statisticsRanges, type BookingCounts, type StatisticsRange } from '../types'
@@ -22,7 +23,7 @@ export function AdminDashboardPage() {
   return (
     <Page
       title="لوحة التحكم"
-      subtitle="نظرة عامة على نشاط المنصة."
+      info="تؤثر الفترة المختارة على قسم «الحجوزات المنشأة في الفترة» فقط."
       actions={
         <SelectField
           label="الفترة"
@@ -43,7 +44,6 @@ export function AdminDashboardPage() {
                 { label: 'رحلات قيد التسجيل', value: data.group_trips.open, tone: 'accent', icon: 'map' },
               ]}
             />
-            <p className={styles.note}>تؤثر هذه الفترة على قسم «الحجوزات المنشأة في الفترة» فقط.</p>
             <div className={styles.columns}>
               <Card>
                 <BarList title={`الحجوزات المنشأة في آخر ${data.days} يومًا`} bars={recentBars(data.bookings.recent.total, data.bookings.recent.by_status)} />
@@ -63,38 +63,66 @@ export function AdminDashboardPage() {
                 ]}
               />
             </Card>
-            <Card>
-              <Stack gap={4}>
+            <Stack gap={4}>
+              <InfoHeading info="هذه مجاميع حالية، ولا تتأثر باختيار الفترة الزمنية الخاص بالحجوزات.">
                 <h2>الأرقام الحالية</h2>
-                <Alert>هذه مجاميع حالية، ولا تتأثر باختيار الفترة الزمنية الخاص بالحجوزات.</Alert>
-                <StatGrid title="الحسابات">
-                  <Stat label="السياح" value={data.users.tourists} />
-                  <Stat label="المزودون" value={data.users.providers} />
-                  <Stat label="المديرون" value={data.users.admins} />
-                  <Stat label="المحظورون" value={data.users.blocked} to="/admin/users" />
-                </StatGrid>
-                <StatGrid title="طلبات المزودين">
-                  <Stat label="قيد المراجعة" value={data.providers.pending} to="/admin/providers" />
-                  <Stat label="مقبولون" value={data.providers.approved} />
-                  <Stat label="مرفوضون" value={data.providers.rejected} />
-                </StatGrid>
-                <StatGrid title="الخدمات">
-                  <Stat label="ظاهرة" value={data.services.visible} />
-                  <Stat label="مخفية" value={data.services.hidden} />
-                </StatGrid>
-                <StatGrid title="المتابعة">
-                  <Stat label="شكاوى مفتوحة" value={data.complaints.open} to="/admin/complaints?status=open" />
-                  <Stat label="تعليقات مخفية" value={data.ratings.hidden_comments} to="/admin/ratings" />
-                </StatGrid>
-                <StatGrid title="الرحلات الجماعية">
-                  <Stat label="قيد التسجيل" value={data.group_trips.open} />
-                  <Stat label="مكتملة" value={data.group_trips.full} />
-                  <Stat label="مغلقة" value={data.group_trips.closed} />
-                  <Stat label="ملغاة" value={data.group_trips.cancelled} />
-                  <Stat label="الأشخاص المسجلون" value={data.group_trips.registered_persons} />
-                </StatGrid>
-              </Stack>
-            </Card>
+              </InfoHeading>
+              <TotalsGrid>
+                <TotalsCard
+                  title="الحسابات"
+                  icon="users"
+                  tone="primary"
+                  wide
+                  rows={[
+                    { label: 'السياح', value: data.users.tourists },
+                    { label: 'المزودون', value: data.users.providers },
+                    { label: 'المديرون', value: data.users.admins },
+                    { label: 'المحظورون', value: data.users.blocked, to: '/admin/users' },
+                  ]}
+                />
+                <TotalsCard
+                  title="الرحلات الجماعية"
+                  icon="map"
+                  tone="accent"
+                  wide
+                  rows={[
+                    { label: 'قيد التسجيل', value: data.group_trips.open },
+                    { label: 'مكتملة', value: data.group_trips.full },
+                    { label: 'مغلقة', value: data.group_trips.closed },
+                    { label: 'ملغاة', value: data.group_trips.cancelled },
+                    { label: 'الأشخاص المسجلون', value: data.group_trips.registered_persons },
+                  ]}
+                />
+                <TotalsCard
+                  title="طلبات المزودين"
+                  icon="shield"
+                  tone="success"
+                  rows={[
+                    { label: 'قيد المراجعة', value: data.providers.pending, to: '/admin/providers' },
+                    { label: 'مقبولون', value: data.providers.approved },
+                    { label: 'مرفوضون', value: data.providers.rejected },
+                  ]}
+                />
+                <TotalsCard
+                  title="الخدمات"
+                  icon="list"
+                  tone="primary"
+                  rows={[
+                    { label: 'ظاهرة', value: data.services.visible },
+                    { label: 'مخفية', value: data.services.hidden },
+                  ]}
+                />
+                <TotalsCard
+                  title="المتابعة"
+                  icon="flag"
+                  tone="warning"
+                  rows={[
+                    { label: 'شكاوى مفتوحة', value: data.complaints.open, to: '/admin/complaints?status=open' },
+                    { label: 'تعليقات مخفية', value: data.ratings.hidden_comments, to: '/admin/ratings' },
+                  ]}
+                />
+              </TotalsGrid>
+            </Stack>
           </Stack>
         )}
       </QueryState>

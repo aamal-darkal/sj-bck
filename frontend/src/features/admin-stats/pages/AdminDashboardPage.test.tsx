@@ -59,7 +59,7 @@ describe('admin dashboard', () => {
     renderRoutes(routes, { path: '/admin', auth })
 
     expect(await screen.findByText('هذه مجاميع حالية، ولا تتأثر باختيار الفترة الزمنية الخاص بالحجوزات.')).toBeInTheDocument()
-    expect(screen.getByText('تؤثر هذه الفترة على قسم «الحجوزات المنشأة في الفترة» فقط.')).toBeInTheDocument()
+    expect(screen.getByText('تؤثر الفترة المختارة على قسم «الحجوزات المنشأة في الفترة» فقط.')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'كل الحجوزات حسب الحالة (لا تتأثر بالفترة)' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'تحتاج متابعة (لا تتأثر بالفترة)' })).toBeInTheDocument()
   })
