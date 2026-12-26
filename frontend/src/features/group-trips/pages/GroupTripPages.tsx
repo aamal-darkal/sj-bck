@@ -5,6 +5,8 @@ import { useAuth } from '../../auth/hooks/AuthContext'
 import { ComplaintSection } from '../../complaints/components/ComplaintSection'
 import { GroupTripStatusBadge } from '../components/GroupTripStatusBadge'
 import { RegistrationPanel } from '../components/RegistrationPanel'
+import { SeatsBar } from '../components/SeatsBar'
+import { TripGallery } from '../components/TripGallery'
 import { useGroupTrip, useGroupTrips, useMyRegistrations } from '../hooks/useGroupTrips'
 import { splitByDate } from '../myTrips'
 import type { GroupTrip, GroupTripFilters, GroupTripRegistration } from '../types'
@@ -44,11 +46,10 @@ function FiltersForm({ filters, onApply }: { filters: GroupTripFilters; onApply:
 }
 
 function TripCard({ trip }: { trip: GroupTrip }) {
-  const taken = Math.max(trip.capacity - trip.seats_left, 0)
-
   return (
     <article className={styles.tripCard}>
       <div className={styles.banner}>
+        {trip.images?.[0] && <img src={trip.images[0].url} alt="" className={styles.cover} loading="lazy" />}
         <GroupTripStatusBadge status={trip.status} />
       </div>
       <h2>
@@ -57,8 +58,9 @@ function TripCard({ trip }: { trip: GroupTrip }) {
       <p className={styles.meta}>
         {trip.provider?.business_name} · {trip.start_date} → {trip.end_date}
       </p>
-      <progress className={styles.seats} max={trip.capacity} value={taken} aria-label="المقاعد المحجوزة" />
-      <p className={styles.meta}>المقاعد المتبقية: {trip.seats_left}</p>
+      <div className={styles.meta}>
+        <SeatsBar trip={trip} />
+      </div>
       <p className={styles.price}>{trip.price} $ للشخص</p>
     </article>
   )
@@ -71,7 +73,7 @@ export function GroupTripsPage() {
   return (
     <Page title="الرحلات الجماعية" info="رحلات منظَّمة من مكاتب سياحية معتمدة.">
       <Stack>
-        <Card>
+        <Card compact>
           <FiltersForm filters={filters} onApply={applyFilters} />
         </Card>
         <QueryState isPending={query.isPending} error={query.error} isEmpty={trips.length === 0} emptyMessage="لا توجد رحلات جماعية مطابقة.">
@@ -98,7 +100,7 @@ export function GroupTripPage() {
         {data && (
           <div className={styles.detail}>
             <div className={styles.detailMain}>
-              <div className={styles.hero} aria-hidden="true" />
+              {data.images?.length ? <TripGallery images={data.images} title={data.title} /> : <div className={styles.hero} aria-hidden="true" />}
               {data.status === 'cancelled' && <Alert tone="danger">ألغى المكتب هذه الرحلة. السبب: {data.cancellation_reason}</Alert>}
               <Card>
                 <Stack gap={3}>
@@ -117,10 +119,7 @@ export function GroupTripPage() {
               <Card>
                 <Stack gap={3}>
                   <p className={styles.price}>{data.price} $ للشخص</p>
-                  <p>(بالدولار، بلا دفع عبر المنصة)</p>
-                  <p>
-                    المقاعد: {data.seats_left} متبقية من {data.capacity}
-                  </p>
+                  <SeatsBar trip={data} />
                 </Stack>
               </Card>
               {user?.role === 'tourist' && <RegistrationPanel trip={data} />}

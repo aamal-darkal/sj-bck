@@ -1,18 +1,18 @@
 import type { PlaceImage } from '../types'
+import { PhotoCredit } from './PhotoCredit'
 import styles from './PlaceGallery.module.css'
 
-/** Each photo with its credit line, as its license requires. */
-export function PlaceGallery({ images, placeName }: { images: PlaceImage[]; placeName: string }) {
+/** The main photo large, the others below it; each with its credit line, as its license requires. */
+export function PlaceGallery({ images, mainUrl, placeName }: { images: PlaceImage[]; mainUrl: string | null; placeName: string }) {
+  const ordered = [...images].sort((a, b) => Number(b.url === mainUrl) - Number(a.url === mainUrl))
+
   return (
     <ul className={styles.gallery} aria-label={`صور ${placeName}`}>
-      {images.map((image, index) => (
+      {ordered.map((image, index) => (
         <li key={image.id}>
           <figure className={styles.figure}>
             <img src={image.url} alt={`${placeName} — صورة ${index + 1}`} className={styles.image} loading="lazy" />
-            <figcaption className={styles.credit}>
-              الصورة: {image.source_url ? <a href={image.source_url}>{image.author}</a> : image.author} —{' '}
-              {image.license_url ? <a href={image.license_url}>{image.license}</a> : image.license}
-            </figcaption>
+            <PhotoCredit {...image} />
           </figure>
         </li>
       ))}

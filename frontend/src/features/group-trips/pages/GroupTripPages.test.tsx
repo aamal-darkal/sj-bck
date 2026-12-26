@@ -72,6 +72,39 @@ describe('group trips list', () => {
   })
 })
 
+describe('group trip photos', () => {
+  const images = [1, 2].map((id) => ({
+    id,
+    url: `http://x/${id}.jpg`,
+    author: id === 1 ? 'Bernard Gagnon' : null,
+    license: id === 1 ? 'CC BY-SA 3.0' : null,
+    license_url: null,
+    source_url: null,
+    sort_order: id,
+  }))
+
+  it('shows the first photo on the card', async () => {
+    mockApi([{ url: '/group-trips', body: { data: [{ ...trip, images }], meta } }])
+    const { container } = renderRoutes(routes, { path: '/group-trips' })
+    await screen.findByRole('link', { name: 'رحلة تدمر' })
+
+    expect(container.querySelector('article img')).toHaveAttribute('src', 'http://x/1.jpg')
+    expect(screen.getByText('محجوز 8 من 20 مقعد')).toBeInTheDocument()
+  })
+
+  it('shows every photo on the trip page, with a credit only where there is one', async () => {
+    mockApi([{ url: '/group-trips/4', body: { data: { ...trip, images } } }])
+    renderRoutes(routes, { path: '/group-trips/4' })
+
+    expect(await screen.findByRole('img', { name: 'رحلة تدمر — صورة 1' })).toHaveAttribute('src', 'http://x/1.jpg')
+    expect(screen.getByText(/Bernard Gagnon/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'عرض الصورة 2' }))
+    expect(screen.getByRole('img', { name: 'رحلة تدمر — صورة 2' })).toHaveAttribute('src', 'http://x/2.jpg')
+    expect(screen.queryByText(/Bernard Gagnon/)).not.toBeInTheDocument()
+  })
+})
+
 describe('group trips date filter', () => {
   it('sends the chosen dates, and none while they are empty', async () => {
     const requests = mockApi([{ url: '/group-trips', body: { data: [trip], meta } }])

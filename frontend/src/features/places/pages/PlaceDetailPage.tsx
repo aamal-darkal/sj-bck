@@ -16,7 +16,7 @@ export function PlaceDetailPage() {
       <QueryState isPending={place.isPending} error={place.error}>
         {data && (
           <div className={styles.layout}>
-            <Stack gap={5}>
+            <div className={styles.facts}>
               <Stack direction="row" gap={2} align="center">
                 <span>{data.governorate_name}</span>
                 <Badge tone={data.avg_rating === null ? 'neutral' : 'success'}>
@@ -27,17 +27,14 @@ export function PlaceDetailPage() {
                   <Badge key={interest.id}>{interest.short_name}</Badge>
                 ))}
               </Stack>
+            </div>
+            <Stack gap={5}>
+              {!!data.images?.length && <PlaceGallery images={data.images} mainUrl={data.main_image_url} placeName={data.name} />}
               {data.description && <p>{data.description}</p>}
               <Stack gap={2}>
                 <h2>ساعات الزيارة</h2>
                 <OpeningHours hours={data.working_hours ?? []} isAlwaysOpen={data.is_always_open} />
               </Stack>
-              {(data.images ?? []).length > 0 && (
-                <Stack gap={2}>
-                  <h2>الصور</h2>
-                  <PlaceGallery images={data.images ?? []} placeName={data.name} />
-                </Stack>
-              )}
               <RatingsSection target={{ kind: 'place', id: data.id }} average={data.avg_rating} count={data.ratings_count} />
             </Stack>
             <aside className={styles.side}>

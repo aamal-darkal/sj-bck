@@ -14,6 +14,17 @@ export const groupTripStatusTones: Record<GroupTripStatus, 'neutral' | 'success'
   cancelled: 'danger',
 }
 
+export type GroupTripImage = {
+  id: number
+  url: string
+  /** Credits, only for photos that need them. */
+  author: string | null
+  license: string | null
+  license_url: string | null
+  source_url: string | null
+  sort_order: number
+}
+
 export type GroupTrip = {
   id: number
   title: string
@@ -29,6 +40,7 @@ export type GroupTrip = {
   has_started: boolean
   cancelled_at: string | null
   cancellation_reason: string | null
+  images?: GroupTripImage[]
   provider?: { id: number; business_name: string }
 }
 
