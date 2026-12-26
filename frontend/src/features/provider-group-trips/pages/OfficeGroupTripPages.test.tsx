@@ -233,3 +233,41 @@ describe('office trip page', () => {
     await waitFor(() => expect(requests.some((request) => request.url === '/provider/group-trips/4/bookings/70/cancel')).toBe(true))
   })
 })
+
+describe('trip photos', () => {
+  const images = [
+    { id: 1, url: 'http://x/1.jpg', author: null, license: null, license_url: null, source_url: null, sort_order: 0 },
+    { id: 2, url: 'http://x/2.jpg', author: null, license: null, license_url: null, source_url: null, sort_order: 1 },
+  ]
+  const photo = (name: string, type = 'image/jpeg') => new File(['bytes'], name, { type })
+  const reads = [
+    { url: '/provider/group-trips/4', body: { data: { ...trip, images } } },
+    { url: '/provider/group-trips/4/registrations', body: { data: [] } },
+    { url: '/provider/group-trips/4/bookings', body: { data: [] } },
+  ]
+
+  it('uploads several photos and saves a new order', async () => {
+    const requests = mockApi([
+      ...reads,
+      { method: 'POST', url: '/provider/group-trips/4/images', body: { data: trip } },
+      { method: 'PUT', url: '/provider/group-trips/4/images/order', body: { data: trip } },
+    ])
+    renderRoutes(routes, { path: '/provider/group-trips/4', auth: office })
+
+    await userEvent.upload(await screen.findByLabelText('إضافة صور'), [photo('a.jpg'), photo('b.jpg')])
+    await waitFor(() => expect(requests.filter((request) => request.method === 'POST')).toHaveLength(2))
+
+    await userEvent.click(screen.getByRole('button', { name: 'نقل الصورة 2 للأمام' }))
+    await waitFor(() => expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({ image_ids: [2, 1] }))
+  })
+
+  it('refuses an unsupported file before uploading', async () => {
+    const requests = mockApi(reads)
+    renderRoutes(routes, { path: '/provider/group-trips/4', auth: office })
+
+    await userEvent.upload(await screen.findByLabelText('إضافة صور'), [photo('a.jpg'), photo('b.gif', 'image/gif')], { applyAccept: false })
+
+    expect(await screen.findByText('يجب أن تكون الصورة بصيغة JPG أو PNG أو WebP.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'POST')).toBe(false)
+  })
+})

@@ -1,5 +1,5 @@
+import { errorMessage, isApiError } from '../../../shared/api/ApiError'
 import { profileApi } from '../api/profileApi'
-import type { FullProfile } from '../types'
 import { useProfileMutation } from './useProfile'
 
 export const galleryLimit = 10
@@ -20,6 +20,10 @@ export function imageProblem(file: File): string | null {
   return null
 }
 
+export function uploadError(error: unknown): string {
+  return isApiError(error) && error.fieldErrors.image ? error.fieldErrors.image : errorMessage(error)
+}
+
 export function useMainImage() {
   return {
     upload: useProfileMutation(profileApi.uploadMainImage),
@@ -27,23 +31,10 @@ export function useMainImage() {
   }
 }
 
-/** Gallery actions; moving an image saves the whole new order. */
-export function useGallery(profile: FullProfile) {
-  const add = useProfileMutation(profileApi.addImage)
-  const remove = useProfileMutation(profileApi.removeImage)
-  const reorder = useProfileMutation(profileApi.reorderImages)
-
-  const move = (index: number, direction: -1 | 1) => {
-    const target = index + direction
-    const ids = profile.images.map((image) => image.id)
-
-    if (target < 0 || target >= ids.length) {
-      return
-    }
-
-    ;[ids[index], ids[target]] = [ids[target], ids[index]]
-    reorder.mutate(ids)
+export function useGallery() {
+  return {
+    add: useProfileMutation(profileApi.addImage),
+    remove: useProfileMutation(profileApi.removeImage),
+    reorder: useProfileMutation(profileApi.reorderImages),
   }
-
-  return { add, remove, reorder, move }
 }

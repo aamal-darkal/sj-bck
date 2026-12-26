@@ -117,6 +117,23 @@ export function useTripActions(trip: GroupTrip) {
   return { setStatus, cancel, remove }
 }
 
+/** Photo changes; several files go up one after the other, and what was uploaded stays when one fails. */
+export function useTripImages(tripId: number) {
+  const refresh = useRefreshTrips()
+  const add = useMutation({
+    mutationFn: async (files: File[]) => {
+      for (const file of files) {
+        await officeGroupTripsApi.addImage(tripId, file)
+      }
+    },
+    onSettled: refresh,
+  })
+  const remove = useMutation({ mutationFn: (imageId: number) => officeGroupTripsApi.removeImage(tripId, imageId), onSuccess: refresh })
+  const reorder = useMutation({ mutationFn: (imageIds: number[]) => officeGroupTripsApi.reorderImages(tripId, imageIds), onSuccess: refresh })
+
+  return { add, remove, reorder }
+}
+
 export function useBookableServices() {
   const [search, setSearch] = useState('')
   const query = useQuery({ queryKey: ['office-group-trips', 'bookable-services', search], queryFn: () => officeGroupTripsApi.bookableServices(search) })

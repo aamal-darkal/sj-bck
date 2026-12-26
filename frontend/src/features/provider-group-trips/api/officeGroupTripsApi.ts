@@ -52,6 +52,20 @@ export const officeGroupTripsApi = {
     const { data } = await api.post<Resource<GroupTrip>>(`${base}/${id}/cancel`, { reason })
     return data.data
   },
+  async addImage(id: number, file: File): Promise<GroupTrip> {
+    const form = new FormData()
+    form.append('image', file)
+    const { data } = await api.post<Resource<GroupTrip>>(`${base}/${id}/images`, form)
+    return data.data
+  },
+  async removeImage(id: number, imageId: number): Promise<GroupTrip> {
+    const { data } = await api.delete<Resource<GroupTrip>>(`${base}/${id}/images/${imageId}`)
+    return data.data
+  },
+  async reorderImages(id: number, imageIds: number[]): Promise<GroupTrip> {
+    const { data } = await api.put<Resource<GroupTrip>>(`${base}/${id}/images/order`, { image_ids: imageIds })
+    return data.data
+  },
   async registrants(id: number): Promise<TripRegistrant[]> {
     const { data } = await api.get<{ data: TripRegistrant[] }>(`${base}/${id}/registrations`)
     return data.data

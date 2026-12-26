@@ -5,6 +5,7 @@ import type { GroupTrip } from '../../group-trips/types'
 import { GroupTripForm } from '../components/GroupTripForm'
 import { TripActions } from '../components/TripActions'
 import { TripBookings } from '../components/TripBookings'
+import { TripImages } from '../components/TripImages'
 import { TripRegistrants } from '../components/TripRegistrants'
 import { useOfficeTrip, useOfficeTrips } from '../hooks/useOfficeGroupTrips'
 
@@ -90,6 +91,7 @@ export function OfficeGroupTripPage() {
                 <TripActions trip={data} />
               </Stack>
             </Card>
+            {data.status !== 'cancelled' && <TripImages trip={data} />}
             <TripRegistrants tripId={data.id} />
             <TripBookings trip={data} />
           </Stack>
