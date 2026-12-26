@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
-import { Badge } from '../../../shared/ui'
 import { useUnreadCount } from '../hooks/useNotifications'
+import styles from './NotificationBell.module.css'
 
-export function NotificationBell({ className, icon }: { className?: string; icon?: ReactNode }) {
+/** A bell with the number of unread notifications, leading to the notifications page. */
+export function NotificationBell({ className = '', icon }: { className?: string; icon: ReactNode }) {
   const unread = useUnreadCount()
+  const label = unread > 0 ? `إشعارات جديدة: ${unread}` : 'لا إشعارات جديدة'
 
   return (
-    <NavLink to="/notifications" className={className} aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروءة` : 'الإشعارات'}>
+    <NavLink to="/notifications" className={`${styles.bell} ${className}`} aria-label={label} title={label}>
       {icon}
-      الإشعارات {unread > 0 && <Badge>{unread}</Badge>}
+      {unread > 0 && <span className={styles.count}>{unread > 99 ? '99+' : unread}</span>}
     </NavLink>
   )
 }

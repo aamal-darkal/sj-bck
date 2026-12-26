@@ -27,7 +27,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/profile', label: 'ملفي' },
   ],
   provider: [
-    { to: '/provider', label: 'لوحة المزود', icon: 'chart' },
+    { to: '/provider', label: 'لوحة التحكم', icon: 'chart' },
     { to: '/provider/services', label: 'خدماتي', icon: 'bag' },
     { to: '/provider/bookings', label: 'الحجوزات', icon: 'calendar' },
     { to: '/provider/ratings', label: 'التقييمات', icon: 'star' },
@@ -38,12 +38,19 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/admin', label: 'لوحة التحكم', icon: 'chart' },
     { to: '/admin/users', label: 'المستخدمون', icon: 'users' },
     { to: '/admin/providers', label: 'المزودون', icon: 'shield' },
+    { to: '/admin/templates', label: 'قوالب الخدمات', icon: 'list' },
+    { to: '/admin/places', label: 'الأماكن', icon: 'map' },
     { to: '/admin/ratings', label: 'التقييمات', icon: 'star' },
-    { to: '/admin/bookings', label: 'متابعة الحجوزات', icon: 'calendar' },
+    { to: '/admin/bookings', label: 'حجوزات للمتابعة', icon: 'calendar' },
     { to: '/admin/complaints', label: 'الشكاوى', icon: 'flag' },
     { to: '/admin/catalog', label: 'الجداول المرجعية', icon: 'tag' },
   ],
 }
+
+const notificationsLink: NavItem = { to: '/notifications', label: 'الإشعارات', icon: 'bell' }
+
+/** The home pages; the other links stay marked on the pages below them. */
+const homePaths = ['/', '/provider', '/admin']
 
 const guestNav: NavItem[] = [
   { to: '/places', label: 'الأماكن' },
@@ -71,56 +78,66 @@ export function AppLayout() {
   return (
     <div className={`${styles.shell} ${layout} ${isMenuOpen ? styles.menuOpen : ''}`}>
       <header className={styles.header} onKeyDown={(event) => event.key === 'Escape' && setMenuOpenedAt(null)}>
-        <NavLink to={sidebar ? homePath(user) : '/'} className={styles.brand} aria-label="رحلة ذكية">
-          <Logo />
-        </NavLink>
-        <button
-          type="button"
-          className={styles.menuButton}
-          aria-label={isMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
-          aria-expanded={isMenuOpen}
-          aria-controls="main-nav"
-          onClick={() => setMenuOpenedAt(isMenuOpen ? null : locationKey)}
-        >
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d={isMenuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
-          </svg>
-        </button>
-        {sidebar && <span className={styles.role}>{user.role === 'admin' ? 'مدير النظام' : 'مزوّد خدمة'}</span>}
-        <nav id="main-nav" className={styles.nav} aria-label="القائمة الرئيسية">
-          {user && !user.email_verified ? (
-            <NavLink to="/verify-email" className={styles.link}>
-              تأكيد البريد
-            </NavLink>
-          ) : user ? (
-            <>
-              {[...navByRole[user.role], ...(user.role === 'provider' ? officeLinks : [])].map((item) => (
-                <NavLink key={item.to} to={item.to} end className={styles.link}>
-                  {sidebar && item.icon && <NavIcon name={item.icon} className={styles.icon} />}
+        <div className={styles.menu}>
+          <NavLink to={sidebar ? homePath(user) : '/'} className={styles.brand} aria-label="رحلة ذكية">
+            <Logo />
+          </NavLink>
+          <button
+            type="button"
+            className={styles.menuButton}
+            aria-label={isMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-expanded={isMenuOpen}
+            aria-controls="main-nav"
+            onClick={() => setMenuOpenedAt(isMenuOpen ? null : locationKey)}
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d={isMenuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+            </svg>
+          </button>
+          <nav id="main-nav" className={styles.nav} aria-label="القائمة الرئيسية">
+            {user && !user.email_verified ? (
+              <NavLink to="/verify-email" className={styles.link}>
+                تأكيد البريد
+              </NavLink>
+            ) : user ? (
+              <>
+                {[...navByRole[user.role], ...(user.role === 'provider' ? officeLinks : []), notificationsLink].map((item) => (
+                  <NavLink key={item.to} to={item.to} end={homePaths.includes(item.to)} className={styles.link}>
+                    {sidebar && item.icon && <NavIcon name={item.icon} className={styles.icon} />}
+                    {item.label}
+                  </NavLink>
+                ))}
+              </>
+            ) : (
+              guestNav.map((item) => (
+                <NavLink key={item.to} to={item.to} className={styles.link}>
                   {item.label}
                 </NavLink>
-              ))}
-              <NotificationBell className={styles.link} icon={sidebar && <NavIcon name="bell" className={styles.icon} />} />
-            </>
-          ) : (
-            guestNav.map((item) => (
-              <NavLink key={item.to} to={item.to} className={styles.link}>
-                {item.label}
-              </NavLink>
-            ))
+              ))
+            )}
+          </nav>
+          {user && (
+            <div className={styles.account}>
+              {verified && (
+                <span className={styles.identity}>
+                  <span className={styles.name}>{user.name}</span>
+                  <span className={styles.email}>{user.email}</span>
+                </span>
+              )}
+              <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
+                تسجيل الخروج
+              </Button>
+            </div>
           )}
-        </nav>
-        {user && (
-          <div className={styles.account}>
-            {verified && (
-              <span className={styles.identity}>
-                <span className={styles.name}>{user.name}</span>
-                <span className={styles.email}>{user.email}</span>
+        </div>
+        {verified && (
+          <div className={styles.corner}>
+            {sidebar && (
+              <span className={styles.cornerName} title={user.email}>
+                {user.name}
               </span>
             )}
-            <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
-              تسجيل الخروج
-            </Button>
+            <NotificationBell icon={<NavIcon name="bell" />} />
           </div>
         )}
       </header>

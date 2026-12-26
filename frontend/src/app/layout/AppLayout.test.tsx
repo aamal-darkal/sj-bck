@@ -16,12 +16,22 @@ describe('app layout', () => {
 
     const nav = screen.getByRole('navigation', { name: 'القائمة الرئيسية' })
     expect(screen.queryByRole('link', { name: 'خططي' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'الإشعارات' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /شعارات/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'تأكيد البريد' })).toHaveAttribute('href', '/verify-email')
 
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(requests).toHaveLength(0)
+  })
+
+  it('shows the unread count on the bell beside the notifications entry', async () => {
+    mockApi([{ ...notifications, body: { ...notifications.body, unread_count: 3 } }])
+    renderRoutes(routes, { auth: makeAuth({ user: makeUser({ role: 'admin' }) }) })
+
+    const bell = await screen.findByRole('link', { name: 'إشعارات جديدة: 3' })
+    expect(bell).toHaveTextContent('3')
+    expect(bell).toHaveAttribute('href', '/notifications')
+    expect(screen.getByRole('link', { name: 'الإشعارات' })).toHaveAttribute('href', '/notifications')
   })
 
   it('shows the role menu and the notifications to a verified user', async () => {
@@ -54,6 +64,17 @@ describe('app layout', () => {
       expect(screen.getByRole('link', { name: 'رحلة ذكية' })).toHaveAttribute('href', home)
       view.unmount()
     }
+  })
+
+  it('marks the section of an admin page, and its first link leads to the dashboard', async () => {
+    mockApi([notifications])
+    const page: RouteObject[] = [{ element: <AppLayout />, children: [{ path: '/admin/places/:id', element: <p>مكان</p> }] }]
+    renderRoutes(page, { path: '/admin/places/3', auth: makeAuth({ user: makeUser({ role: 'admin' }) }) })
+
+    expect(screen.getByRole('link', { name: 'الأماكن' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'لوحة التحكم' })).toHaveAttribute('href', '/admin')
+    expect(screen.getByRole('link', { name: 'لوحة التحكم' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'قوالب الخدمات' })).toHaveAttribute('href', '/admin/templates')
   })
 
   it('opens the menu with its button and closes it with Escape and when a link is followed', async () => {
