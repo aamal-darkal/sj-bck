@@ -47,15 +47,17 @@ export function MapPage() {
         </div>
         <div className={styles.main}>
           {explorer.locationProblem && <Alert tone="warning">{explorer.locationProblem}</Alert>}
-          <MapView
-            label="خريطة الأماكن والخدمات"
-            markers={markers}
-            selectedId={selectedKey}
-            line={routing.line}
-            focus={explorer.focus}
-            onBoundsChange={explorer.setBounds}
-            onMarkerSelect={(key) => key !== 'route-start' && explorer.selectOnMap(key)}
-          />
+          <div className={styles.frame}>
+            <MapView
+              label="خريطة الأماكن والخدمات"
+              markers={markers}
+              selectedId={selectedKey}
+              line={routing.line}
+              focus={explorer.focus}
+              onBoundsChange={explorer.setBounds}
+              onMarkerSelect={(key) => key !== 'route-start' && explorer.selectOnMap(key)}
+            />
+          </div>
           {explorer.query.isError && <Alert tone="danger">تعذّر تحميل النقاط. حرّك الخريطة أو أعد المحاولة.</Alert>}
           {explorer.truncated && <Alert tone="warning">النتائج كثيرة، يُعرض جزء منها فقط. قرّب الخريطة أو ضيّق التصفية لعرض المزيد.</Alert>}
           {explorer.selected && (

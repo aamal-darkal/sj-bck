@@ -4,11 +4,16 @@
   gap: var(--space-4);
 }
 
-.side {
+.side,
+.frame {
   padding: var(--space-4);
   background: var(--color-surface);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
+}
+
+.frame {
+  padding: var(--space-1);
 }
 
 .side,

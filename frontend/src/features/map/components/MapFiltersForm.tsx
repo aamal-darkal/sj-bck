@@ -59,8 +59,8 @@ export function MapFiltersForm({ filters, onApply }: MapFiltersFormProps) {
         {type === 'services' && (
           <>
             <SelectField
-              label="الفئة"
-              placeholder="كل الفئات"
+              label="التصنيف"
+              placeholder="كل التصنيفات"
               options={(categories.data ?? []).map((category) => ({ value: category.id, label: category.name }))}
               {...form.register('category_id')}
             />

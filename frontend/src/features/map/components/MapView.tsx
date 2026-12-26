@@ -43,6 +43,13 @@ function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#424242'
 }
 
+/** Scrolling over the map scrolls the page. Pinching a touchpad arrives as a wheel event with Ctrl, and that one zooms. */
+function ignorePlainScroll(event: WheelEvent) {
+  if (!event.ctrlKey) {
+    event.stopPropagation()
+  }
+}
+
 /** The only place that talks to Leaflet: it draws markers and a route and reports the visible area and taps. */
 export function MapView({ label, markers = [], selectedId = null, line = null, focus = null, initialView = null, onBoundsChange, onMarkerSelect, onMapClick }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null)
@@ -57,7 +64,9 @@ export function MapView({ label, markers = [], selectedId = null, line = null, f
   })
 
   useEffect(() => {
-    const instance = L.map(container.current!, { zoomControl: false, minZoom: 5 })
+    const element = container.current!
+    element.addEventListener('wheel', ignorePlainScroll, { capture: true, passive: true })
+    const instance = L.map(element, { zoomControl: false, minZoom: 5 })
     L.control.zoom({ position: 'topright' }).addTo(instance)
     L.tileLayer(tileUrl, { attribution, maxZoom: 18 }).addTo(instance)
     markerLayer.current = L.layerGroup().addTo(instance)
@@ -80,11 +89,12 @@ export function MapView({ label, markers = [], selectedId = null, line = null, f
     }
 
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => instance.invalidateSize())
-    resize?.observe(container.current!)
+    resize?.observe(element)
     map.current = instance
 
     return () => {
       resize?.disconnect()
+      element.removeEventListener('wheel', ignorePlainScroll, { capture: true })
       instance.remove()
       map.current = null
     }

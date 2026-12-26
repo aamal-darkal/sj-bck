@@ -94,7 +94,7 @@ describe('map page', () => {
     await screen.findByRole('button', { name: 'علامة قلعة دمشق' })
 
     expect(screen.queryByLabelText('المحافظة')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('الفئة')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('التصنيف')).not.toBeInTheDocument()
 
     await userEvent.selectOptions(screen.getByLabelText('العرض'), 'places')
     await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
@@ -106,7 +106,7 @@ describe('map page', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('العرض'), 'services')
     expect(screen.queryByLabelText('المحافظة')).not.toBeInTheDocument()
-    await userEvent.selectOptions(await screen.findByLabelText('الفئة'), '4')
+    await userEvent.selectOptions(await screen.findByLabelText('التصنيف'), '4')
     await userEvent.click(screen.getByLabelText('خدمات قابلة للحجز فقط'))
     await userEvent.click(screen.getByRole('button', { name: 'تطبيق' }))
 
