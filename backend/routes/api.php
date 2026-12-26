@@ -155,6 +155,9 @@ Route::prefix('provider')->name('provider.')
             ->name('services.visibility.update');
         Route::apiResource('group-trips', Provider\GroupTripController::class)->parameters(['group-trips' => 'trip']);
         Route::patch('group-trips/{trip}/status', [Provider\GroupTripStatusController::class, 'update'])->name('group-trips.status.update');
+        Route::post('group-trips/{trip}/images', [Provider\GroupTripImageController::class, 'store'])->name('group-trips.images.store');
+        Route::put('group-trips/{trip}/images/order', [Provider\GroupTripImageController::class, 'order'])->name('group-trips.images.order');
+        Route::delete('group-trips/{trip}/images/{image}', [Provider\GroupTripImageController::class, 'destroy'])->whereNumber('image')->name('group-trips.images.destroy');
         Route::get('group-trips/{trip}/registrations', [Provider\GroupTripRegistrationController::class, 'index'])->name('group-trips.registrations.index');
         Route::get('group-trips/{trip}/bookings', [Provider\GroupTripBookingController::class, 'index'])->name('group-trips.bookings.index');
         Route::post('group-trips/{trip}/bookings', [Provider\GroupTripBookingController::class, 'store'])->name('group-trips.bookings.store');

@@ -12,6 +12,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class GroupTripController extends Controller
@@ -95,12 +96,13 @@ class GroupTripController extends Controller
         );
 
         $trip->delete();
+        Storage::disk('uploads')->deleteDirectory("group-trips/{$trip->id}");
 
         return response()->noContent();
     }
 
     private function withSeats(GroupTrip $trip): GroupTrip
     {
-        return GroupTrip::query()->withSeats()->findOrFail($trip->id);
+        return GroupTrip::query()->withSeats()->with('images')->findOrFail($trip->id);
     }
 }

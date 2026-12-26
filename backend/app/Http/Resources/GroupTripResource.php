@@ -30,6 +30,7 @@ class GroupTripResource extends JsonResource
             'has_started' => $this->hasStarted(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'cancellation_reason' => $this->cancellation_reason,
+            'images' => GroupTripImageResource::collection($this->whenLoaded('images')),
             'provider' => $this->whenLoaded('provider', fn () => [
                 'id' => $this->provider->id,
                 'business_name' => $this->provider->business_name,

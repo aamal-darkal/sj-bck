@@ -46,6 +46,16 @@ class GroupTrip extends Model
     }
 
     /**
+     * The trip's photos in display order; the first one represents the trip.
+     *
+     * @return HasMany<GroupTripImage, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(GroupTripImage::class, 'trip_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
      * @return HasMany<Booking, $this>
      */
     public function bookings(): HasMany

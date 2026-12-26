@@ -21,7 +21,7 @@ class GroupTripController extends Controller
             ->whereNull('cancelled_at')
             ->whereDate('end_date', '>=', today())
             ->withSeats()
-            ->with('provider')
+            ->with(['provider', 'images'])
             ->when($request->validated('status'), fn (Builder $query, string $status) => $query->whereCurrentStatus($status))
             ->when($request->validated('from'), fn (Builder $query, string $from) => $query->whereDate('end_date', '>=', $from))
             ->when($request->validated('to'), fn (Builder $query, string $to) => $query->whereDate('start_date', '<=', $to))
@@ -38,7 +38,7 @@ class GroupTripController extends Controller
 
     public function show(int $trip): GroupTripResource
     {
-        $trip = GroupTrip::query()->publiclyVisible()->withSeats()->with('provider')->findOrFail($trip);
+        $trip = GroupTrip::query()->publiclyVisible()->withSeats()->with(['provider', 'images'])->findOrFail($trip);
 
         return GroupTripResource::make($trip);
     }

@@ -25,6 +25,7 @@ class DemoSeeder extends Seeder
             TouristSeeder::class,
             PlanSeeder::class,
             GroupTripSeeder::class,
+            GroupTripImageSeeder::class,
             BookingSeeder::class,
             RatingSeeder::class,
             ComplaintSeeder::class,
