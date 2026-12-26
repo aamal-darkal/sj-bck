@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { VerifyEmailBanner } from '../../features/auth/components/VerifyEmailBanner'
 import { useAuth } from '../../features/auth/hooks/AuthContext'
@@ -7,7 +7,9 @@ import { NotificationBell } from '../../features/notifications/components/Notifi
 import type { Role } from '../../features/auth/types'
 import { useOffersGroupTrips } from '../../features/provider-group-trips/hooks/useOfficeGroupTrips'
 import { Button, Logo } from '../../shared/ui'
+import { closeOnLeave } from '../../shared/utils/closeOnLeave'
 import { homePath } from '../routing/homePath'
+import { AccountMenu } from './AccountMenu'
 import { Footer } from './Footer'
 import { NavIcon, type NavIconName } from './NavIcon'
 import styles from './AppLayout.module.css'
@@ -71,13 +73,17 @@ export function AppLayout() {
   const [menuOpenedAt, setMenuOpenedAt] = useState<string | null>(null)
   const isMenuOpen = menuOpenedAt === locationKey
 
+  const header = useRef<HTMLElement>(null)
+
+  useEffect(() => (isMenuOpen ? closeOnLeave(header.current!, () => setMenuOpenedAt(null)) : undefined), [isMenuOpen])
+
   const verified = user !== null && user.email_verified
   const sidebar = verified && (user.role === 'provider' || user.role === 'admin')
-  const layout = sidebar ? styles.withSidebar : verified ? styles.withTwoRows : ''
+  const layout = sidebar ? styles.withSidebar : verified ? styles.tourist : ''
 
   return (
     <div className={`${styles.shell} ${layout} ${isMenuOpen ? styles.menuOpen : ''}`}>
-      <header className={styles.header} onKeyDown={(event) => event.key === 'Escape' && setMenuOpenedAt(null)}>
+      <header ref={header} className={styles.header}>
         <div className={styles.menu}>
           <NavLink to={sidebar ? homePath(user) : '/'} className={styles.brand} aria-label="رحلة ذكية">
             <Logo />
@@ -138,6 +144,15 @@ export function AppLayout() {
               </span>
             )}
             <NotificationBell icon={<NavIcon name="bell" />} />
+            {!sidebar && (
+              <AccountMenu
+                className={styles.accountMenu}
+                name={user.name}
+                email={user.email}
+                isLoggingOut={logout.isPending}
+                onLogout={() => logout.mutate()}
+              />
+            )}
           </div>
         )}
       </header>

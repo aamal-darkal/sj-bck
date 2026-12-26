@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -66,6 +66,24 @@ describe('app layout', () => {
     }
   })
 
+  it('opens a list with signing out under the name of a tourist, and closes it with Escape or a click outside', async () => {
+    mockApi([notifications])
+    renderRoutes(routes, { auth: makeAuth({ user: makeUser({ name: 'سائح تجريبي' }) }) })
+    const user = userEvent.setup()
+    const trigger = screen.getByRole('button', { name: 'حساب سائح تجريبي' })
+    const list = within(trigger.parentElement!)
+
+    expect(list.queryByRole('button', { name: 'تسجيل الخروج' })).not.toBeInTheDocument()
+    await user.click(trigger)
+    expect(list.getByRole('button', { name: 'تسجيل الخروج' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(trigger)
+    await user.click(screen.getByRole('main'))
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('marks the section of an admin page, and its first link leads to the dashboard', async () => {
     mockApi([notifications])
     const page: RouteObject[] = [{ element: <AppLayout />, children: [{ path: '/admin/places/:id', element: <p>مكان</p> }] }]
@@ -88,6 +106,20 @@ describe('app layout', () => {
     await user.click(screen.getByRole('button', { name: 'فتح القائمة' }))
     await user.click(screen.getByRole('link', { name: 'الرئيسية' }))
     expect(await screen.findByRole('button', { name: 'فتح القائمة' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('closes the open menu when the mouse leaves it or on a press outside', async () => {
+    mockApi([notifications])
+    renderRoutes(routes, { auth: makeAuth({ user: makeUser() }) })
+    const open = async () => userEvent.click(await screen.findByRole('button', { name: 'فتح القائمة' }))
+
+    await open()
+    await userEvent.click(screen.getByRole('main'))
+    expect(screen.getByRole('button', { name: 'فتح القائمة' })).toBeInTheDocument()
+
+    await open()
+    fireEvent.mouseLeave(screen.getByRole('banner'))
+    expect(await screen.findByRole('button', { name: 'فتح القائمة' })).toBeInTheDocument()
   })
 
   it('shows the group trips entry only to approved providers whose category offers them', async () => {

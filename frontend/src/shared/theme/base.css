@@ -10,6 +10,8 @@ html {
   line-height: var(--line-height);
   color: var(--color-text);
   background: var(--color-bg);
+  /* Keeps a focused field clear of the fixed header. */
+  scroll-padding-block-start: 5rem;
 }
 
 body {
