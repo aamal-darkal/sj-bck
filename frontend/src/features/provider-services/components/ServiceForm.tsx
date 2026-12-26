@@ -8,6 +8,7 @@ import type { ServiceTemplate } from '../../templates/types'
 import { useServiceForm } from '../hooks/useProviderServices'
 import { pricingUnitLabels, pricingUnits, type ProviderService } from '../types'
 import { TemplateFieldInput } from './TemplateFieldInput'
+import styles from './ServiceForm.module.css'
 
 type ServiceFormProps = {
   template: ServiceTemplate
@@ -19,6 +20,9 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
   const interests = useInterests()
   const { form, submit, isPending } = useServiceForm(template, service, onSaved)
   const { errors } = form.formState
+  const fields = template.fields ?? []
+  // Checkboxes come last so that related fields, such as two times, stay side by side.
+  const orderedFields = [...fields.filter((field) => field.data_type !== 'boolean'), ...fields.filter((field) => field.data_type === 'boolean')]
   const [latitude, longitude] = useWatch({ control: form.control, name: ['latitude', 'longitude'] })
 
   return (
@@ -55,11 +59,11 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
           }}
         />
 
-        {(template.fields ?? []).length > 0 && (
+        {fields.length > 0 && (
           <fieldset>
             <legend>بيانات القالب: {template.name}</legend>
-            <Stack gap={3}>
-              {(template.fields ?? []).map((field) => (
+            <div className={styles.fields}>
+              {orderedFields.map((field) => (
                 <TemplateFieldInput
                   key={field.id}
                   field={field}
@@ -67,7 +71,7 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
                   error={errors.values?.[field.field_key]?.message}
                 />
               ))}
-            </Stack>
+            </div>
           </fieldset>
         )}
 

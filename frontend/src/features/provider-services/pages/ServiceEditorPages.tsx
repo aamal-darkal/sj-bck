@@ -20,7 +20,7 @@ export function NewServicePage() {
   const template = templates.data?.find((candidate) => String(candidate.id) === templateId)
 
   return (
-    <Page title="إضافة خدمة" actions={backLink}>
+    <Page medium title="إضافة خدمة" actions={backLink}>
       <QueryState
         isPending={templates.isPending}
         error={templates.error}
@@ -60,7 +60,7 @@ export function EditServicePage() {
   const template = templates.data?.find((candidate) => candidate.id === service.data?.template_id)
 
   return (
-    <Page title={service.data ? `الخدمة: ${service.data.name}` : 'الخدمة'} actions={backLink}>
+    <Page medium title={service.data ? `الخدمة: ${service.data.name}` : 'الخدمة'} actions={backLink}>
       <QueryState isPending={service.isPending || templates.isPending} error={service.error ?? templates.error}>
         {service.data && !template && <Alert tone="danger">قالب هذه الخدمة لم يعد متاحاً لتصنيفك، لذا لا يمكن تعديلها.</Alert>}
         {service.data && template && (
