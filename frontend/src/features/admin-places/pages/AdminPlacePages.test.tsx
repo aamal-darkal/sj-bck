@@ -21,9 +21,9 @@ vi.mock('../../map/components/MapView', () => ({
 }))
 
 const routes: RouteObject[] = [
-  { path: '/admin/catalog/places', element: <AdminPlacesPage /> },
-  { path: '/admin/catalog/places/new', element: <NewPlacePage /> },
-  { path: '/admin/catalog/places/:placeId', element: <EditPlacePage /> },
+  { path: '/admin/places', element: <AdminPlacesPage /> },
+  { path: '/admin/places/new', element: <NewPlacePage /> },
+  { path: '/admin/places/:placeId', element: <EditPlacePage /> },
 ]
 
 const admin = makeAuth({ user: makeUser({ role: 'admin' }) })
@@ -69,7 +69,7 @@ describe('admin places list', () => {
       { url: '/admin/places', body: { data: [citadel, { ...citadel, id: 4, name: 'متحف مغلق', is_active: false }], meta } },
       { method: 'DELETE', url: '/admin/places/3', status: 409, body: { message: 'لا يمكن حذف المكان لأن له تقييمات أو يظهر في خطط رحلات. يمكنك إلغاء تفعيله بدلاً من ذلك.' } },
     ])
-    renderRoutes(routes, { path: '/admin/catalog/places', auth: admin })
+    renderRoutes(routes, { path: '/admin/places', auth: admin })
 
     const row = (await screen.findByRole('link', { name: 'قلعة دمشق' })).closest('tr')!
     expect(within(screen.getByRole('link', { name: 'متحف مغلق' }).closest('tr')!).getByText('غير مفعّل')).toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('place form', () => {
       { method: 'POST', url: '/admin/places', status: 201, body: { data: { ...citadel, id: 9 } } },
       { url: '/admin/places/9', body: { data: { ...citadel, id: 9 } } },
     ])
-    const { router } = renderRoutes(routes, { path: '/admin/catalog/places/new', auth: admin })
+    const { router } = renderRoutes(routes, { path: '/admin/places/new', auth: admin })
 
     await userEvent.type(screen.getByLabelText('اسم المكان'), 'قصر العظم')
     await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
@@ -101,7 +101,7 @@ describe('place form', () => {
     await userEvent.click(screen.getByLabelText('الأحد — مفتوح'))
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء المكان' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/catalog/places/9'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/places/9'))
     expect(requests.find((request) => request.method === 'POST')?.data).toEqual({
       governorate_id: 1,
       name: 'قصر العظم',
@@ -125,7 +125,7 @@ describe('place form', () => {
       { method: 'POST', url: '/admin/places', status: 201, body: { data: { ...citadel, id: 9 } } },
       { url: '/admin/places/9', body: { data: { ...citadel, id: 9 } } },
     ])
-    renderRoutes(routes, { path: '/admin/catalog/places/new', auth: admin })
+    renderRoutes(routes, { path: '/admin/places/new', auth: admin })
 
     await userEvent.type(screen.getByLabelText('اسم المكان'), 'قصر العظم')
     await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
@@ -146,7 +146,7 @@ describe('place form', () => {
 
   it('requires a location, refuses a tap outside Syria and checks that hours or always-open are set', async () => {
     const requests = mockApi(lookups)
-    renderRoutes(routes, { path: '/admin/catalog/places/new', auth: admin })
+    renderRoutes(routes, { path: '/admin/places/new', auth: admin })
 
     await userEvent.type(screen.getByLabelText('اسم المكان'), 'مكان')
     await userEvent.selectOptions(await screen.findByLabelText('المحافظة'), '1')
@@ -171,7 +171,7 @@ describe('place form', () => {
       { url: '/admin/places/3', body: { data: citadel } },
       { method: 'PUT', url: '/admin/places/3', status: 422, body: { errors: { 'hours.0.closes_at': ['يجب أن يكون وقت الإغلاق بعد وقت الفتح.'] } } },
     ])
-    renderRoutes(routes, { path: '/admin/catalog/places/3', auth: admin })
+    renderRoutes(routes, { path: '/admin/places/3', auth: admin })
 
     const saturday = await screen.findByRole('group', { name: 'السبت' })
     expect(within(saturday).getByLabelText('من (1)')).toHaveValue('09:00')
@@ -184,7 +184,7 @@ describe('place form', () => {
 describe('place images', () => {
   function renderEditor(extra: Parameters<typeof mockApi>[0] = []) {
     const requests = mockApi([...lookups, { url: '/admin/places/3', body: { data: citadel } }, ...extra])
-    renderRoutes(routes, { path: '/admin/catalog/places/3', auth: admin })
+    renderRoutes(routes, { path: '/admin/places/3', auth: admin })
     return requests
   }
 

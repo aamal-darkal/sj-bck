@@ -9,8 +9,8 @@ import { TemplateEditorPage } from './TemplateEditorPage'
 import { TemplatesPage } from './TemplatesPage'
 
 const routes: RouteObject[] = [
-  { path: '/admin/catalog/templates', element: <TemplatesPage /> },
-  { path: '/admin/catalog/templates/:templateId', element: <TemplateEditorPage /> },
+  { path: '/admin/templates', element: <TemplatesPage /> },
+  { path: '/admin/templates/:templateId', element: <TemplateEditorPage /> },
 ]
 
 const admin = makeAuth({ user: makeUser({ role: 'admin' }) })
@@ -74,7 +74,7 @@ describe('templates list', () => {
       { url: '/categories', body: { data: categories } },
       { url: '/admin/service-templates', body: { data: [room, unused] } },
     ])
-    renderRoutes(routes, { path: '/admin/catalog/templates', auth: admin })
+    renderRoutes(routes, { path: '/admin/templates', auth: admin })
 
     const usedRow = (await screen.findByRole('link', { name: 'غرفة فندقية' })).closest('tr')!
     const unusedRow = screen.getByRole('link', { name: 'جناح' }).closest('tr')!
@@ -88,9 +88,9 @@ describe('templates list', () => {
       { url: '/categories', body: { data: categories } },
       { url: '/admin/service-templates', body: { data: [room] } },
     ])
-    renderRoutes(routes, { path: '/admin/catalog/templates', auth: admin })
+    renderRoutes(routes, { path: '/admin/templates', auth: admin })
 
-    const filter = await screen.findByLabelText('عرض قوالب التصنيف')
+    const filter = await screen.findByLabelText('اختيار التصنيف')
     await within(filter).findByRole('option', { name: 'مطعم' })
     await userEvent.selectOptions(filter, '2')
 
@@ -104,14 +104,14 @@ describe('templates list', () => {
       { method: 'POST', url: '/admin/service-templates', status: 201, body: { data: { ...room, id: 9, fields: [] } } },
       { url: '/admin/service-templates/9', body: { data: { ...room, id: 9, fields: [] } } },
     ])
-    const { router } = renderRoutes(routes, { path: '/admin/catalog/templates', auth: admin })
+    const { router } = renderRoutes(routes, { path: '/admin/templates', auth: admin })
 
     await userEvent.selectOptions(await screen.findByLabelText('التصنيف الرئيسي'), '1')
     await userEvent.selectOptions(screen.getByLabelText('التصنيف الفرعي'), '11')
     await userEvent.type(screen.getByLabelText('اسم القالب'), 'شقة فندقية')
     await userEvent.click(screen.getByRole('button', { name: 'إضافة' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/catalog/templates/9'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/templates/9'))
     expect(requests.find((request) => request.method === 'POST')?.data).toEqual({
       category_id: 1,
       sub_category_id: 11,
@@ -129,7 +129,7 @@ describe('template editor', () => {
       { url: '/admin/service-templates/5', body: { data: room } },
       ...extraRoutes,
     ])
-    renderRoutes(routes, { path: '/admin/catalog/templates/5', auth: admin })
+    renderRoutes(routes, { path: '/admin/templates/5', auth: admin })
     return requests
   }
 

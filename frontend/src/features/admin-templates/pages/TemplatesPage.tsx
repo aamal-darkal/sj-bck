@@ -48,7 +48,8 @@ export function TemplatesPage() {
         form={<TemplateForm template={null} onSaved={(template) => navigate(String(template.id))} />}
       >
         <SelectField
-          label="عرض قوالب التصنيف"
+          label="اختيار التصنيف"
+          inlineLabel
           placeholder="كل التصنيفات"
           options={(categories.data ?? []).map((category) => ({ value: category.id, label: category.name }))}
           value={categoryId ?? ''}
