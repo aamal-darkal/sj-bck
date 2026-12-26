@@ -23,6 +23,7 @@ class DemoSeeder extends Seeder
             ServicePeriodSeeder::class,
             ProviderIntegrationSeeder::class,
             TouristSeeder::class,
+            PlanSeeder::class,
             GroupTripSeeder::class,
             BookingSeeder::class,
             RatingSeeder::class,
