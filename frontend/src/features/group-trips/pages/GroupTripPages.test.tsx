@@ -173,4 +173,31 @@ describe('my group trips', () => {
     expect(await screen.findByRole('link', { name: 'رحلة تدمر' })).toBeInTheDocument()
     expect(screen.getByText('90.00 $')).toBeInTheDocument()
   })
+
+  it('separates ended trips from the ones still to come', async () => {
+    const withTrip = (id: number, changes: Partial<GroupTrip>) => ({ ...registration, id, trip_id: id, trip: { ...trip, id, ...changes } })
+    mockApi([
+      {
+        url: '/group-trip-registrations',
+        body: {
+          data: [
+            withTrip(1, { title: 'رحلة قديمة', start_date: '2020-01-01', end_date: '2020-01-02', status: 'closed', has_started: true }),
+            withTrip(2, { title: 'رحلة أحدث', start_date: '2021-01-01', end_date: '2021-01-02', status: 'closed', has_started: true }),
+            withTrip(3, { title: 'رحلة جارية', start_date: '2020-01-01', end_date: '2999-01-01', status: 'closed', has_started: true }),
+            withTrip(4, { title: 'رحلة قادمة', start_date: '2999-02-01', end_date: '2999-02-02' }),
+          ],
+        },
+      },
+    ])
+    renderRoutes(routes, { path: '/my-group-trips', auth: tourist })
+
+    await screen.findByRole('heading', { name: 'الرحلات القادمة' })
+    const [upcoming, past] = screen.getAllByRole('table')
+    const titles = (table: HTMLElement) => within(table).getAllByRole('link').map((link) => link.textContent)
+
+    expect(titles(upcoming)).toEqual(['رحلة جارية', 'رحلة قادمة'])
+    expect(within(upcoming).getByText('جارية الآن')).toBeInTheDocument()
+    expect(titles(past)).toEqual(['رحلة أحدث', 'رحلة قديمة'])
+    expect(within(past).getAllByText('منتهية')).toHaveLength(2)
+  })
 })

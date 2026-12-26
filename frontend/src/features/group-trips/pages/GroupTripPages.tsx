@@ -1,11 +1,12 @@
 import { useState, type SyntheticEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { Alert, Button, Card, LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
+import { Alert, Badge, Button, Card, LinkButton, Page, Pagination, QueryState, SelectField, Stack, Table, TextField, type Column } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import { ComplaintSection } from '../../complaints/components/ComplaintSection'
 import { GroupTripStatusBadge } from '../components/GroupTripStatusBadge'
 import { RegistrationPanel } from '../components/RegistrationPanel'
 import { useGroupTrip, useGroupTrips, useMyRegistrations } from '../hooks/useGroupTrips'
+import { splitByDate } from '../myTrips'
 import type { GroupTrip, GroupTripFilters, GroupTripRegistration } from '../types'
 import styles from './GroupTripPages.module.css'
 
@@ -136,22 +137,54 @@ export function GroupTripPage() {
   )
 }
 
-export function MyGroupTripsPage() {
-  const query = useMyRegistrations()
-  const registrations = query.data ?? []
+function MyTripBadge({ trip, past }: { trip: GroupTrip; past: boolean }) {
+  if (trip.status === 'cancelled') {
+    return <GroupTripStatusBadge status="cancelled" />
+  }
 
+  if (past) {
+    return <Badge>منتهية</Badge>
+  }
+
+  return trip.has_started ? <Badge tone="success">جارية الآن</Badge> : <GroupTripStatusBadge status={trip.status} />
+}
+
+function MyTripsTable({ registrations, past = false }: { registrations: GroupTripRegistration[]; past?: boolean }) {
   const columns: Column<GroupTripRegistration>[] = [
     { header: 'الرحلة', cell: (registration) => <Link to={`/group-trips/${registration.trip_id}`}>{registration.trip?.title}</Link> },
     { header: 'التاريخ', cell: (registration) => `${registration.trip?.start_date} → ${registration.trip?.end_date}` },
     { header: 'الأشخاص', cell: (registration) => registration.persons },
     { header: 'الإجمالي', cell: (registration) => `${registration.total_price} $` },
-    { header: 'حالة الرحلة', cell: (registration) => registration.trip && <GroupTripStatusBadge status={registration.trip.status} /> },
+    { header: 'حالة الرحلة', cell: (registration) => registration.trip && <MyTripBadge trip={registration.trip} past={past} /> },
   ]
+
+  return (
+    <div className={past ? styles.past : undefined}>
+      <Table columns={columns} rows={registrations} rowKey={(registration) => registration.id} />
+    </div>
+  )
+}
+
+export function MyGroupTripsPage() {
+  const query = useMyRegistrations()
+  const registrations = query.data ?? []
+  const { upcoming, past } = splitByDate(registrations)
 
   return (
     <Page title="رحلاتي الجماعية" info="الرحلات التي سجّلت فيها.">
       <QueryState isPending={query.isPending} error={query.error} isEmpty={registrations.length === 0} emptyMessage="لم تسجّل في أي رحلة جماعية بعد.">
-        <Table columns={columns} rows={registrations} rowKey={(registration) => registration.id} />
+        <Stack gap={5}>
+          <Stack gap={3}>
+            <h2>الرحلات القادمة</h2>
+            {upcoming.length > 0 ? <MyTripsTable registrations={upcoming} /> : <p>لا توجد رحلات قادمة.</p>}
+          </Stack>
+          {past.length > 0 && (
+            <Stack gap={3}>
+              <h2>الرحلات السابقة</h2>
+              <MyTripsTable registrations={past} past />
+            </Stack>
+          )}
+        </Stack>
       </QueryState>
     </Page>
   )

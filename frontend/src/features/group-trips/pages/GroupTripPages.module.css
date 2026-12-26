@@ -51,6 +51,11 @@
   font-weight: var(--font-weight-bold);
 }
 
+.past td,
+.past a {
+  color: var(--color-text-muted);
+}
+
 .detail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
