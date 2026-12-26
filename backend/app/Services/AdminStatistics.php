@@ -6,7 +6,9 @@ use App\Models\Booking;
 use App\Models\Complaint;
 use App\Models\GroupTrip;
 use App\Models\GroupTripRegistration;
+use App\Models\Plan;
 use App\Models\ProviderProfile;
+use App\Models\PublicPlace;
 use App\Models\Rating;
 use App\Models\Service;
 use App\Models\User;
@@ -26,6 +28,8 @@ class AdminStatistics
         $roles = User::query()->toBase()->selectRaw('role, count(*) as total')->groupBy('role')->get()->pluck('total', 'role');
         $accounts = ProviderProfile::query()->toBase()->selectRaw('account_status, count(*) as total')->groupBy('account_status')->get()->pluck('total', 'account_status');
         $visibility = Service::query()->toBase()->selectRaw('is_visible, count(*) as total')->groupBy('is_visible')->get()->pluck('total', 'is_visible');
+        $places = PublicPlace::query()->toBase()->selectRaw('is_active, count(*) as total')->groupBy('is_active')->get()->pluck('total', 'is_active');
+        $plans = Plan::query()->toBase()->selectRaw('trip_type, count(*) as total')->groupBy('trip_type')->get()->pluck('total', 'trip_type');
         $recent = Booking::query()->where('created_at', '>=', now()->subDays($days));
 
         return [
@@ -44,6 +48,15 @@ class AdminStatistics
             'services' => [
                 'visible' => (int) ($visibility->get(1) ?? 0),
                 'hidden' => (int) ($visibility->get(0) ?? 0),
+            ],
+            'places' => [
+                'active' => (int) ($places->get(1) ?? 0),
+                'inactive' => (int) ($places->get(0) ?? 0),
+            ],
+            'plans' => [
+                'tourism' => (int) ($plans->get('tourism') ?? 0),
+                'medical' => (int) ($plans->get('medical') ?? 0),
+                'educational' => (int) ($plans->get('educational') ?? 0),
             ],
             'bookings' => [
                 'by_status' => Booking::countsByStatus(Booking::query()),

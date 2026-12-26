@@ -6,7 +6,9 @@ use App\Models\Booking;
 use App\Models\Complaint;
 use App\Models\GroupTrip;
 use App\Models\GroupTripRegistration;
+use App\Models\Plan;
 use App\Models\ProviderProfile;
+use App\Models\PublicPlace;
 use App\Models\Rating;
 use App\Models\Service;
 use App\Models\User;
@@ -52,7 +54,7 @@ class StatisticsTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->getJson(route('admin.statistics.index'))->assertOk();
 
-        $this->assertSame(['days', 'users', 'providers', 'services', 'bookings', 'complaints', 'ratings', 'group_trips'], array_keys($response->json('data')));
+        $this->assertSame(['days', 'users', 'providers', 'services', 'places', 'plans', 'bookings', 'complaints', 'ratings', 'group_trips'], array_keys($response->json('data')));
         $this->assertSame(['sending', 'pending', 'confirmed', 'rejected', 'cancel_requested', 'cancelled', 'failed'], array_keys($response->json('data.bookings.by_status')));
         $this->assertSame(['tourists' => 0, 'providers' => 0, 'admins' => 1, 'blocked' => 0], $response->json('data.users'));
         $this->assertSame(['visible' => 0, 'hidden' => 0], $response->json('data.services'));
@@ -85,6 +87,19 @@ class StatisticsTest extends TestCase
         Service::factory()->create(['is_visible' => false]);
 
         $this->assertSame(['visible' => 2, 'hidden' => 1], $this->statistics()['services']);
+    }
+
+    public function test_it_counts_places_and_plans(): void
+    {
+        PublicPlace::factory()->count(2)->create(['is_active' => true]);
+        PublicPlace::factory()->create(['is_active' => false]);
+        Plan::factory()->count(2)->create(['trip_type' => 'tourism']);
+        Plan::factory()->create(['trip_type' => 'medical']);
+
+        $data = $this->statistics();
+
+        $this->assertSame(['active' => 2, 'inactive' => 1], $data['places']);
+        $this->assertSame(['tourism' => 2, 'medical' => 1, 'educational' => 0], $data['plans']);
     }
 
     public function test_it_counts_open_complaints_and_hidden_rating_comments(): void

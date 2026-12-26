@@ -184,6 +184,10 @@ Route::prefix('admin')->name('admin.')->middleware(['account', 'role:admin'])->g
     Route::patch('ratings/{rating}/restore', [Admin\RatingController::class, 'restore'])->name('ratings.restore');
     Route::apiResource('complaints', Admin\ComplaintController::class)->only(['index', 'show', 'update']);
     Route::get('bookings/attention', [Admin\BookingAttentionController::class, 'index'])->name('bookings.attention');
+    Route::get('bookings', [Admin\BookingController::class, 'index'])->name('bookings.index');
+    Route::get('plans', [Admin\PlanController::class, 'index'])->name('plans.index');
+    Route::get('services', [Admin\ServiceController::class, 'index'])->name('services.index');
+    Route::get('group-trips', [Admin\GroupTripController::class, 'index'])->name('group-trips.index');
     Route::get('statistics', [Admin\StatisticsController::class, 'index'])->name('statistics.index');
 
     Route::apiResource('categories', Admin\CategoryController::class)->only(['store', 'update', 'destroy']);
