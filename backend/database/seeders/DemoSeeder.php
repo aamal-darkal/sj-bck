@@ -27,6 +27,7 @@ class DemoSeeder extends Seeder
             BookingSeeder::class,
             RatingSeeder::class,
             ComplaintSeeder::class,
+            NotificationSeeder::class,
         ]);
     }
 }
