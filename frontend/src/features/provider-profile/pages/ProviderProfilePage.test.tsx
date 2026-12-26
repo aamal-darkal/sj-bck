@@ -28,6 +28,7 @@ const profile: FullProfile = {
   main_category_name: 'فندق',
   business_name: 'فندق الياسمين',
   description: 'فندق تراثي.',
+  governorate_id: 1,
   latitude: '33.5112000',
   longitude: '36.3069000',
   main_image_url: null,
@@ -50,6 +51,7 @@ function mockProfile(current: FullProfile = profile, extra: Parameters<typeof mo
     { url: '/provider/profile', body: { data: current } },
     { url: '/categories', body: { data: categories } },
     { url: '/interests', body: { data: [] } },
+    { url: '/governorates', body: { data: [{ id: 1, name: 'دمشق' }, { id: 3, name: 'حلب' }] } },
     ...extra,
   ])
 }
@@ -63,6 +65,11 @@ describe('provider profile page', () => {
     expect(screen.getByText('التصنيف الرئيسي: فندق (لا يمكن تغييره)')).toBeInTheDocument()
     expect(await screen.findByLabelText('فندق تراثي')).toBeChecked()
 
+    await waitFor(() => expect(screen.getByLabelText('المحافظة')).toHaveValue('1'))
+    expect(screen.queryByLabelText(/انقل كل خدماتي/)).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('المحافظة'), '3')
+    expect(screen.getByLabelText(/انقل كل خدماتي/)).not.toBeChecked()
+    await userEvent.click(screen.getByLabelText(/انقل كل خدماتي/))
     await userEvent.click(screen.getByLabelText('شقق'))
     expect(screen.queryByLabelText('خط العرض')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'إزالة الموقع' }))
@@ -72,6 +79,8 @@ describe('provider profile page', () => {
       expect(requests.find((request) => request.url === '/provider/profile' && request.method === 'PUT')?.data).toEqual({
         business_name: 'فندق الياسمين',
         description: 'فندق تراثي.',
+        governorate_id: 3,
+        apply_governorate_to_services: true,
         latitude: null,
         longitude: null,
         sub_category_ids: [11, 12],

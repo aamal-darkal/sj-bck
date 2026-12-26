@@ -39,6 +39,7 @@ export type ProviderService = {
   name: string
   price: string
   pricing_unit: PricingUnit
+  governorate_id?: number | null
   latitude: string | null
   longitude: string | null
   estimated_duration_minutes: number | null

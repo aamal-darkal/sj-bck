@@ -36,6 +36,7 @@ const auth = makeAuth({
       main_category_id: 1,
       business_name: 'فندق الياسمين',
       description: '',
+      governorate_id: 1,
       latitude: '33.5138000',
       longitude: '36.2765000',
       account_status: 'approved',
@@ -123,6 +124,7 @@ describe('service form', () => {
     return mockApi([
       { url: '/provider/service-templates', body: { data: [roomTemplate] } },
       { url: '/interests', body: { data: interests } },
+      { url: '/governorates', body: { data: [{ id: 1, name: 'دمشق' }, { id: 3, name: 'حلب' }] } },
       ...extra,
     ])
   }
@@ -155,6 +157,8 @@ describe('service form', () => {
     await userEvent.selectOptions(screen.getByLabelText('وحدة التسعير *'), 'per_night')
     await userEvent.selectOptions(screen.getByLabelText('نوع الغرفة *'), 'مفردة')
     await userEvent.type(screen.getByLabelText('السعة *'), '1')
+    await waitFor(() => expect(screen.getByLabelText('المحافظة')).toHaveValue('1'))
+    await userEvent.selectOptions(screen.getByLabelText('المحافظة'), '3')
 
     await userEvent.click(screen.getByRole('button', { name: 'تعديل الموقع على الخريطة' }))
     expect(screen.getByRole('region')).toHaveAttribute('data-start', JSON.stringify({ latitude: 33.5138, longitude: 36.2765, zoom: 13 }))
@@ -164,7 +168,7 @@ describe('service form', () => {
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
 
     await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ latitude: 33.4, longitude: 36.2 })
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ governorate_id: 3, latitude: 33.4, longitude: 36.2 })
   })
 
   it('lets the location be removed when the template does not require one, and requires it otherwise', async () => {
@@ -172,6 +176,7 @@ describe('service form', () => {
     const requests = mockApi([
       { url: '/provider/service-templates', body: { data: [optionalTemplate] } },
       { url: '/interests', body: { data: interests } },
+      { url: '/governorates', body: { data: [{ id: 1, name: 'دمشق' }, { id: 3, name: 'حلب' }] } },
       { method: 'POST', url: '/provider/services', status: 201, body: { data: { ...service, id: 12 } } },
       { url: '/provider/services/12', body: { data: { ...service, id: 12 } } },
     ])
@@ -194,6 +199,7 @@ describe('service form', () => {
     const requests = mockApi([
       { url: '/provider/service-templates', body: { data: [roomTemplate] } },
       { url: '/interests', body: { data: interests } },
+      { url: '/governorates', body: { data: [{ id: 1, name: 'دمشق' }, { id: 3, name: 'حلب' }] } },
     ])
     renderRoutes(routes, { path: '/provider/services/new', auth: makeAuth({ user: makeUser({ role: 'provider', provider: { ...auth.user!.provider!, latitude: null, longitude: null } }) }) })
     await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
@@ -243,6 +249,7 @@ describe('service form', () => {
       name: 'غرفة مفردة',
       price: 70.5,
       pricing_unit: 'per_night',
+      governorate_id: 1,
       latitude: 33.5138,
       longitude: 36.2765,
       estimated_duration_minutes: null,
@@ -256,6 +263,7 @@ describe('service form', () => {
       { url: '/provider/services/9', body: { data: service } },
       { url: '/provider/service-templates', body: { data: [roomTemplate] } },
       { url: '/interests', body: { data: interests } },
+      { url: '/governorates', body: { data: [{ id: 1, name: 'دمشق' }, { id: 3, name: 'حلب' }] } },
       {
         method: 'PUT',
         url: '/provider/services/9',

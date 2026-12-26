@@ -8,6 +8,8 @@ export const detailsSchema = z
   .object({
     business_name: z.string().trim().min(1, 'حقل اسم المنشأة مطلوب.').max(255),
     description: z.string().trim().min(1, 'حقل الوصف مطلوب.').max(2000, 'يجب ألا يتجاوز الوصف 2000 حرف.'),
+    governorate_id: z.string(),
+    apply_governorate_to_services: z.boolean(),
     latitude: z.string(),
     longitude: z.string(),
     sub_category_ids: z.array(z.string()),
@@ -28,6 +30,8 @@ export function profileToDetails(profile: FullProfile): DetailsValues {
   return {
     business_name: profile.business_name,
     description: profile.description,
+    governorate_id: profile.governorate_id?.toString() ?? '',
+    apply_governorate_to_services: false,
     latitude: profile.latitude ?? '',
     longitude: profile.longitude ?? '',
     sub_category_ids: profile.sub_category_ids.map(String),
@@ -39,6 +43,8 @@ export function detailsToInput(values: DetailsValues): DetailsInput {
   return {
     business_name: values.business_name.trim(),
     description: values.description.trim(),
+    governorate_id: values.governorate_id === '' ? null : Number(values.governorate_id),
+    apply_governorate_to_services: values.apply_governorate_to_services,
     latitude: values.latitude === '' ? null : Number(values.latitude),
     longitude: values.longitude === '' ? null : Number(values.longitude),
     sub_category_ids: values.sub_category_ids.map(Number),

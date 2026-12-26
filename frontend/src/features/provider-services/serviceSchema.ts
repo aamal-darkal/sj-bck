@@ -9,6 +9,7 @@ export type ServiceFormValues = {
   name: string
   price: string
   pricing_unit: string
+  governorate_id: string
   latitude: string
   longitude: string
   estimated_duration_minutes: string
@@ -59,6 +60,7 @@ export function buildServiceSchema(template: ServiceTemplate) {
       name: z.string().trim().min(1, 'حقل اسم الخدمة مطلوب.').max(255),
       price: z.string().trim().regex(decimal, 'أدخل سعراً صحيحاً بمنزلتين عشريتين على الأكثر.'),
       pricing_unit: z.enum(pricingUnits, 'يرجى اختيار وحدة التسعير.'),
+      governorate_id: z.string(),
       latitude: z.string(),
       longitude: z.string(),
       estimated_duration_minutes: z.string().trim().refine((value) => value === '' || /^\d+$/.test(value), 'أدخل عدد دقائق صحيحاً.'),
@@ -89,14 +91,15 @@ function toFormValue(field: TemplateField, value: FieldValue | undefined): strin
 export function serviceToFormValues(
   template: ServiceTemplate,
   service: ProviderService | null,
-  defaultLocation: { latitude: string | null; longitude: string | null },
+  provider: { governorate_id?: number | null; latitude?: string | null; longitude?: string | null } | null | undefined,
 ): ServiceFormValues {
   return {
     name: service?.name ?? '',
     price: service?.price ?? '',
     pricing_unit: service?.pricing_unit ?? '',
-    latitude: service?.latitude ?? defaultLocation.latitude ?? '',
-    longitude: service?.longitude ?? defaultLocation.longitude ?? '',
+    governorate_id: (service?.governorate_id ?? provider?.governorate_id)?.toString() ?? '',
+    latitude: service?.latitude ?? provider?.latitude ?? '',
+    longitude: service?.longitude ?? provider?.longitude ?? '',
     estimated_duration_minutes: service?.estimated_duration_minutes?.toString() ?? '',
     interest_ids: (service?.interest_ids ?? []).map(String),
     values: Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, toFormValue(field, service?.values?.[field.field_key])])),
@@ -122,6 +125,7 @@ export function formValuesToInput(template: ServiceTemplate, values: ServiceForm
     name: values.name.trim(),
     price: Number(values.price),
     pricing_unit: values.pricing_unit as ServiceInput['pricing_unit'],
+    governorate_id: optionalNumber(values.governorate_id),
     latitude: optionalNumber(values.latitude),
     longitude: optionalNumber(values.longitude),
     estimated_duration_minutes: optionalNumber(values.estimated_duration_minutes),

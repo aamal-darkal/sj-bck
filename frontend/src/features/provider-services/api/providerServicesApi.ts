@@ -7,6 +7,7 @@ export type ServiceInput = {
   name: string
   price: number
   pricing_unit: PricingUnit
+  governorate_id: number | null
   latitude: number | null
   longitude: number | null
   estimated_duration_minutes: number | null

@@ -5,6 +5,9 @@ import type { FullProfile, ProfileContact, WorkingHour } from '../types'
 export type DetailsInput = {
   business_name: string
   description: string
+  governorate_id: number | null
+  /** Moves every service to the governorate, not only the ones that have none. */
+  apply_governorate_to_services: boolean
   latitude: number | null
   longitude: number | null
   sub_category_ids: number[]

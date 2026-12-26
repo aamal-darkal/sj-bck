@@ -5,6 +5,7 @@ import { Button, CheckboxField, SelectField, Stack, TextField } from '../../../s
 import { useInterests } from '../../catalog/hooks/useCatalog'
 import { PointField } from '../../map/components/PointField'
 import type { ServiceTemplate } from '../../templates/types'
+import { useGovernorates } from '../../places/hooks/usePlaces'
 import { useServiceForm } from '../hooks/useProviderServices'
 import { pricingUnitLabels, pricingUnits, type ProviderService } from '../types'
 import { TemplateFieldInput } from './TemplateFieldInput'
@@ -18,12 +19,13 @@ type ServiceFormProps = {
 
 export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
   const interests = useInterests()
+  const governorates = useGovernorates()
   const { form, submit, isPending } = useServiceForm(template, service, onSaved)
   const { errors } = form.formState
   const fields = template.fields ?? []
   // Checkboxes come last so that related fields, such as two times, stay side by side.
   const orderedFields = [...fields.filter((field) => field.data_type !== 'boolean'), ...fields.filter((field) => field.data_type === 'boolean')]
-  const [latitude, longitude] = useWatch({ control: form.control, name: ['latitude', 'longitude'] })
+  const [governorateId, latitude, longitude] = useWatch({ control: form.control, name: ['governorate_id', 'latitude', 'longitude'] })
 
   return (
     <form onSubmit={submit} noValidate>
@@ -44,6 +46,14 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
             inputMode="numeric"
             error={errors.estimated_duration_minutes?.message}
             {...form.register('estimated_duration_minutes')}
+          />
+          <SelectField
+            label="المحافظة"
+            placeholder="اختر المحافظة"
+            options={(governorates.data ?? []).map((governorate) => ({ value: governorate.id, label: governorate.name }))}
+            error={errors.governorate_id?.message}
+            {...form.register('governorate_id')}
+            value={governorateId}
           />
         </Stack>
 

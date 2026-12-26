@@ -8,6 +8,7 @@ export type ProviderProfile = {
   main_category_name?: string
   business_name: string
   description: string
+  governorate_id?: number | null
   latitude?: string | null
   longitude?: string | null
   account_status: AccountStatus

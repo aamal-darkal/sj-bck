@@ -29,14 +29,13 @@ function useServiceMutation<TVariables, TResult>(mutationFn: (variables: TVariab
 }
 
 /**
- * Create or edit form whose fields come from the template. A new service starts at the provider's own location.
+ * Create or edit form whose fields come from the template. A new service starts at the provider's own governorate and location.
  */
 export function useServiceForm(template: ServiceTemplate, service: ProviderService | null, onSaved: (service: ProviderService) => void) {
   const { user } = useAuth()
-  const location = { latitude: user?.provider?.latitude ?? null, longitude: user?.provider?.longitude ?? null }
   const form = useForm<ServiceFormValues>({
     resolver: zodResolver(buildServiceSchema(template)) as Resolver<ServiceFormValues>,
-    defaultValues: serviceToFormValues(template, service, location),
+    defaultValues: serviceToFormValues(template, service, user?.provider),
   })
 
   const mutation = useServiceMutation((values: ServiceFormValues) => {

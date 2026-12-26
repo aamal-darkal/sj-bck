@@ -1,18 +1,20 @@
 import { useWatch } from 'react-hook-form'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { pointFromStrings, pointToStrings } from '../../../shared/geo/syria'
-import { Alert, Button, CheckboxField, Stack, TextAreaField, TextField } from '../../../shared/ui'
+import { Alert, Button, CheckboxField, SelectField, Stack, TextAreaField, TextField } from '../../../shared/ui'
 import { useCategories, useInterests } from '../../catalog/hooks/useCatalog'
 import { PointField } from '../../map/components/PointField'
+import { useGovernorates } from '../../places/hooks/usePlaces'
 import { useDetailsForm } from '../hooks/useProfile'
 import type { FullProfile } from '../types'
 
 export function DetailsSection({ profile, readOnly }: { profile: FullProfile; readOnly: boolean }) {
   const categories = useCategories()
   const interests = useInterests()
+  const governorates = useGovernorates()
   const { form, submit, isPending, isSaved } = useDetailsForm(profile)
   const { errors } = form.formState
-  const [latitude, longitude] = useWatch({ control: form.control, name: ['latitude', 'longitude'] })
+  const [governorateId, latitude, longitude] = useWatch({ control: form.control, name: ['governorate_id', 'latitude', 'longitude'] })
   const subCategories = categories.data?.find((category) => category.id === profile.main_category_id)?.sub_categories ?? []
   const subCategoryError =
     errors.sub_category_ids?.message ?? (Array.isArray(errors.sub_category_ids) ? errors.sub_category_ids.find(Boolean)?.message : undefined)
@@ -27,6 +29,17 @@ export function DetailsSection({ profile, readOnly }: { profile: FullProfile; re
           <p>التصنيف الرئيسي: {profile.main_category_name} (لا يمكن تغييره)</p>
           <TextField label="اسم المنشأة" error={errors.business_name?.message} {...form.register('business_name')} />
           <TextAreaField label="الوصف" error={errors.description?.message} {...form.register('description')} />
+          <SelectField
+            label="المحافظة"
+            placeholder="اختر المحافظة"
+            options={(governorates.data ?? []).map((governorate) => ({ value: governorate.id, label: governorate.name }))}
+            error={errors.governorate_id?.message}
+            {...form.register('governorate_id', { onChange: () => form.setValue('apply_governorate_to_services', false) })}
+            value={governorateId}
+          />
+          {governorateId !== '' && governorateId !== String(profile.governorate_id ?? '') && (
+            <CheckboxField label="انقل كل خدماتي إلى هذه المحافظة أيضاً" {...form.register('apply_governorate_to_services')} />
+          )}
           <PointField
             label="موقع المنشأة (اختياري)"
             value={pointFromStrings(latitude, longitude)}

@@ -6,6 +6,7 @@ import { ApiError, isApiError } from '../../../shared/api/ApiError'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
 import { daysToHours, hoursErrorPath, hoursToDays } from '../../../shared/hours/weeklyHours'
 import { authKeys } from '../../auth/hooks/authKeys'
+import { serviceKeys } from '../../provider-services/hooks/useProviderServices'
 import { profileApi } from '../api/profileApi'
 import {
   contactsSchema,
@@ -29,7 +30,7 @@ export function canEditProfile(profile: FullProfile): boolean {
   return profile.account_status !== 'rejected'
 }
 
-/** Saves a part of the profile, keeps the cached profile current and refreshes the signed-in user. */
+/** Saves a part of the profile, keeps the cached profile current and refreshes the signed-in user and the services. */
 export function useProfileMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<FullProfile>) {
   const queryClient = useQueryClient()
 
@@ -37,7 +38,7 @@ export function useProfileMutation<TVariables>(mutationFn: (variables: TVariable
     mutationFn,
     onSuccess: async (profile) => {
       queryClient.setQueryData(profileKey, profile)
-      await queryClient.invalidateQueries({ queryKey: authKeys.me })
+      await Promise.all([authKeys.me, serviceKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     },
   })
 }
