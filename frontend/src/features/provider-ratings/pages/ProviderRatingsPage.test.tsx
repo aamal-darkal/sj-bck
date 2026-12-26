@@ -33,8 +33,10 @@ describe('provider ratings', () => {
     ])
     renderRoutes(routes, { path: '/provider/ratings', auth })
 
-    const roomRow = (await screen.findByRole('cell', { name: '★ 4.00 (3)' })).closest('tr')!
-    expect(within(roomRow).getByText('5★: 2، 4★: 0، 3★: 0، 2★: 1، 1★: 0')).toBeInTheDocument()
+    const roomRow = (await screen.findByRole('cell', { name: '4.0 من 5' })).closest('tr')!
+    const headers = screen.getAllByRole('columnheader').slice(0, 8).map((cell) => cell.textContent)
+    expect(headers).toEqual(['الخدمة', 'المتوسط', 'عدد التقييمات', '5 ★', '4 ★', '3 ★', '2 ★', '1 ★'])
+    expect(within(roomRow).getAllByRole('cell').slice(2).map((cell) => cell.textContent)).toEqual(['3', '2', '0', '0', '1', '0'])
     expect(screen.getByRole('cell', { name: 'لا توجد تقييمات' })).toBeInTheDocument()
 
     expect(await screen.findByText('ممتازة')).toBeInTheDocument()

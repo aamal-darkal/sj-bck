@@ -97,7 +97,7 @@ describe('my services', () => {
     const unused = screen.getByRole('link', { name: 'جناح' }).closest('tr')!
 
     expect(within(used).getByText('ظاهرة')).toBeInTheDocument()
-    expect(within(used).getByText('★ 4.50 (4)')).toBeInTheDocument()
+    expect(used).toHaveTextContent('★ 4.5 (4 تقييمات)')
     expect(within(unused).getByText('لا توجد تقييمات')).toBeInTheDocument()
     expect(within(used).queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument()
     expect(within(unused).getByText('مخفية')).toBeInTheDocument()

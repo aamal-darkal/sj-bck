@@ -1,0 +1,19 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.filter {
+  flex: 0 1 16rem;
+}
+
+.some {
+  font-weight: var(--font-weight-bold);
+}
+
+.none {
+  color: var(--color-text-muted);
+}

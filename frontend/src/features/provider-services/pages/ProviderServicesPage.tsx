@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Badge, Button, ConfirmButton, LinkButton, Page, QueryState, Stack, Table, type Column } from '../../../shared/ui'
-import { formatRating } from '../../../shared/utils/formatRating'
+import { Alert, Badge, Button, ConfirmButton, LinkButton, Page, QueryState, RatingSummary, Stack, Table, type Column } from '../../../shared/ui'
 import { useDeleteService, useServices, useSetVisibility } from '../hooks/useProviderServices'
 import { pricingUnitLabels, type ProviderService } from '../types'
 
@@ -15,7 +14,7 @@ export function ProviderServicesPage() {
     { header: 'الخدمة', cell: (service) => <Link to={String(service.id)}>{service.name}</Link> },
     { header: 'القالب', cell: (service) => service.template_name },
     { header: 'السعر', cell: (service) => `${service.price} $ ${pricingUnitLabels[service.pricing_unit]}` },
-    { header: 'التقييم', cell: (service) => formatRating(service.avg_rating, service.ratings_count) },
+    { header: 'التقييم', nowrap: true, cell: (service) => <RatingSummary average={service.avg_rating} count={service.ratings_count} /> },
     {
       header: 'الظهور',
       cell: (service) => (service.is_visible ? <Badge tone="success">ظاهرة</Badge> : <Badge tone="warning">مخفية</Badge>),
