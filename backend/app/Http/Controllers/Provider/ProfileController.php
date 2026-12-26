@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Provider\UpdateProfileRequest;
 use App\Http\Resources\ProviderProfileResource;
 use App\Models\ProviderProfile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +25,10 @@ class ProfileController extends Controller
         $profile = $request->profile();
 
         DB::transaction(function () use ($request, $profile): void {
-            $profile->update($request->safe()->only(['business_name', 'description', 'latitude', 'longitude']));
+            $profile->update($request->safe()->only(['business_name', 'description', 'governorate_id', 'latitude', 'longitude']));
+            $profile->services()
+                ->unless($request->boolean('apply_governorate_to_services'), fn (Builder $services) => $services->whereNull('governorate_id'))
+                ->update(['governorate_id' => $profile->governorate_id]);
             $profile->subCategories()->sync($request->validated('sub_category_ids', []));
             $profile->interests()->sync($request->validated('interest_ids', []));
         });

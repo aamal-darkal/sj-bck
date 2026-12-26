@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\Governorate;
 use App\Models\Interest;
 use App\Models\ProviderProfile;
 use App\Models\User;
@@ -57,16 +58,21 @@ class ProviderSeeder extends Seeder
         $profiles = require database_path('seeders/data/working_hours.php');
         $categoryModels = Category::with('subCategories')->get()->keyBy('name');
         $interestIds = Interest::pluck('id', 'short_name');
+        $governorateIds = Governorate::pluck('id', 'name');
         $phoneNumber = 0;
 
         foreach (require database_path('seeders/data/providers.php') as $providerKey => $providerData) {
             $phoneNumber++;
 
             if (User::where('email', self::email($providerKey))->exists()) {
+                ProviderProfile::whereRelation('user', 'email', self::email($providerKey))
+                    ->whereNull('governorate_id')
+                    ->update(['governorate_id' => $governorateIds[$providerData['governorate']]]);
+
                 continue;
             }
 
-            DB::transaction(function () use ($providerKey, $providerData, $categories, $interests, $profiles, $categoryModels, $interestIds, $phoneNumber): void {
+            DB::transaction(function () use ($providerKey, $providerData, $categories, $interests, $profiles, $categoryModels, $interestIds, $governorateIds, $phoneNumber): void {
                 $user = User::factory()->provider()->create([
                     'name' => $providerData['owner'],
                     'email' => self::email($providerKey),
@@ -79,6 +85,7 @@ class ProviderSeeder extends Seeder
                     'main_category_id' => $category->id,
                     'business_name' => $providerData['name'],
                     'description' => $providerData['description'],
+                    'governorate_id' => $governorateIds[$providerData['governorate']],
                     'latitude' => $providerData['latitude'],
                     'longitude' => $providerData['longitude'],
                     'account_status' => $providerData['status'],

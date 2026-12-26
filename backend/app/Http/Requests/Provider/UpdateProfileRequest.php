@@ -29,6 +29,8 @@ class UpdateProfileRequest extends FormRequest
         return [
             'business_name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:2000'],
+            'governorate_id' => ['nullable', 'required_if_accepted:apply_governorate_to_services', 'integer', 'exists:governorates,id'],
+            'apply_governorate_to_services' => ['nullable', 'boolean'],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', new WithinSyria('latitude')],
             'longitude' => ['nullable', 'required_with:latitude', 'numeric', new WithinSyria('longitude')],
             'sub_category_ids' => ['nullable', 'array'],
@@ -78,6 +80,7 @@ class UpdateProfileRequest extends FormRequest
         return [
             'business_name' => 'اسم المنشأة',
             'description' => 'الوصف',
+            'governorate_id' => 'المحافظة',
         ];
     }
 

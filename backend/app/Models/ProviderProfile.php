@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'user_id', 'main_category_id', 'business_name', 'description', 'latitude', 'longitude',
+    'user_id', 'main_category_id', 'business_name', 'description', 'governorate_id', 'latitude', 'longitude',
     'main_image', 'account_status', 'review_note',
 ])]
 class ProviderProfile extends Model
@@ -107,6 +107,14 @@ class ProviderProfile extends Model
     }
 
     /**
+     * @return BelongsTo<Governorate, $this>
+     */
+    public function governorate(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class);
+    }
+
+    /**
      * @return HasMany<GroupTrip, $this>
      */
     public function groupTrips(): HasMany
@@ -124,4 +132,5 @@ class ProviderProfile extends Model
         $query->where('account_status', 'approved')
             ->whereHas('user', fn (Builder $user) => $user->where('status', 'active'));
     }
+
 }

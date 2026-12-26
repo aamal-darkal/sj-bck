@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Services;
 
+use App\Models\Governorate;
 use App\Models\Interest;
 use App\Models\ProviderProfile;
 use App\Models\Service;
@@ -217,5 +218,21 @@ class ProviderServiceTest extends TestCase
 
         $this->actingAs($pending->user)->getJson(route('provider.services.index'))->assertForbidden();
         $this->actingAs(User::factory()->tourist()->create())->postJson(route('provider.services.store'), $this->payload())->assertForbidden();
+    }
+
+    public function test_a_new_service_takes_the_providers_governorate_unless_another_is_chosen(): void
+    {
+        [$damascus, $aleppo] = Governorate::factory()->count(2)->create();
+        $this->provider->update(['governorate_id' => $damascus->id]);
+        $this->actingAs($this->provider->user);
+
+        $id = $this->postJson(route('provider.services.store'), $this->payload())
+            ->assertCreated()->assertJsonPath('data.governorate_id', $damascus->id)->json('data.id');
+        $this->postJson(route('provider.services.store'), $this->payload(['governorate_id' => $aleppo->id]))
+            ->assertCreated()->assertJsonPath('data.governorate_id', $aleppo->id);
+        $this->putJson(route('provider.services.update', $id), $this->payload(['governorate_id' => $aleppo->id]))
+            ->assertOk()->assertJsonPath('data.governorate_id', $aleppo->id);
+        $this->postJson(route('provider.services.store'), $this->payload(['governorate_id' => 9999]))
+            ->assertUnprocessable()->assertJsonValidationErrors('governorate_id');
     }
 }

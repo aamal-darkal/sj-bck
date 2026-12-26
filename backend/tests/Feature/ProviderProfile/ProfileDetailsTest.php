@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ProviderProfile;
 
+use App\Models\Governorate;
 use App\Models\Interest;
 use App\Models\ProviderProfile;
 use App\Models\Service;
@@ -140,5 +141,39 @@ class ProfileDetailsTest extends TestCase
     {
         $this->actingAs(User::factory()->tourist()->create())->getJson(route('provider.profile.show'))->assertForbidden();
         $this->actingAs(User::factory()->admin()->create())->putJson(route('provider.profile.update'), $this->payload())->assertForbidden();
+    }
+
+    public function test_the_governorate_fills_only_services_that_have_none(): void
+    {
+        [$damascus, $aleppo] = Governorate::factory()->count(2)->create();
+        $profile = ProviderProfile::factory()->create();
+        $template = ServiceTemplate::factory()->for($profile->mainCategory)->create();
+        $unset = Service::factory()->for($profile, 'provider')->for($template, 'template')->create();
+        $branch = Service::factory()->for($profile, 'provider')->for($template, 'template')->create(['governorate_id' => $aleppo->id]);
+
+        $this->actingAs($profile->user)
+            ->putJson(route('provider.profile.update'), $this->payload(['governorate_id' => $damascus->id]))
+            ->assertOk()->assertJsonPath('data.governorate_id', $damascus->id);
+
+        $this->assertSame($damascus->id, $unset->fresh()->governorate_id);
+        $this->assertSame($aleppo->id, $branch->fresh()->governorate_id);
+    }
+
+    public function test_the_provider_may_move_all_their_services_to_the_new_governorate(): void
+    {
+        [$damascus, $aleppo, $homs] = Governorate::factory()->count(3)->create();
+        $profile = ProviderProfile::factory()->create(['governorate_id' => $damascus->id]);
+        $template = ServiceTemplate::factory()->for($profile->mainCategory)->create();
+        $services = collect([$damascus, $aleppo])->map(fn (Governorate $governorate) => Service::factory()->for($profile, 'provider')->for($template, 'template')->create(['governorate_id' => $governorate->id]));
+        $other = Service::factory()->create(['governorate_id' => $damascus->id]);
+        $this->actingAs($profile->user);
+
+        $this->putJson(route('provider.profile.update'), $this->payload(['governorate_id' => $homs->id, 'apply_governorate_to_services' => true]))->assertOk();
+
+        $services->each(fn (Service $service) => $this->assertSame($homs->id, $service->fresh()->governorate_id));
+        $this->assertSame($damascus->id, $other->fresh()->governorate_id);
+
+        $this->putJson(route('provider.profile.update'), $this->payload(['governorate_id' => null, 'apply_governorate_to_services' => true]))
+            ->assertUnprocessable()->assertJsonValidationErrors('governorate_id');
     }
 }

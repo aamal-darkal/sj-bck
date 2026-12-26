@@ -42,6 +42,7 @@ class ServiceRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             'pricing_unit' => ['required', Rule::in(['per_night', 'per_person', 'per_session', 'per_day', 'fixed'])],
+            'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
             'latitude' => [$requiresLocation ? 'required' : 'nullable', 'required_with:longitude', 'numeric', new WithinSyria('latitude')],
             'longitude' => [$requiresLocation ? 'required' : 'nullable', 'required_with:latitude', 'numeric', new WithinSyria('longitude')],
             'estimated_duration_minutes' => ['nullable', 'integer', 'min:1', 'max:10080'],
@@ -79,6 +80,7 @@ class ServiceRequest extends FormRequest
         return [
             'template_id' => 'القالب',
             'name' => 'اسم الخدمة',
+            'governorate_id' => 'المحافظة',
             ...($template ? app(ServiceFieldValueService::class)->attributes($template) : []),
         ];
     }

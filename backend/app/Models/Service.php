@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'provider_id', 'template_id', 'name', 'price', 'pricing_unit', 'latitude', 'longitude',
+    'provider_id', 'template_id', 'name', 'price', 'pricing_unit', 'governorate_id', 'latitude', 'longitude',
     'estimated_duration_minutes', 'avg_rating', 'is_visible',
 ])]
 class Service extends Model
@@ -51,6 +51,14 @@ class Service extends Model
     public function template(): BelongsTo
     {
         return $this->belongsTo(ServiceTemplate::class, 'template_id');
+    }
+
+    /**
+     * @return BelongsTo<Governorate, $this>
+     */
+    public function governorate(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class);
     }
 
     /**

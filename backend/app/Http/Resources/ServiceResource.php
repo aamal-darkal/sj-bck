@@ -31,6 +31,8 @@ class ServiceResource extends JsonResource
             'name' => $this->name,
             'price' => $this->price,
             'pricing_unit' => $this->pricing_unit,
+            'governorate_id' => $this->governorate_id,
+            'governorate_name' => $this->whenLoaded('governorate', fn () => $this->governorate?->name),
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'estimated_duration_minutes' => $this->estimated_duration_minutes,

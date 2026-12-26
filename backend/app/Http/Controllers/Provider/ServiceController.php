@@ -42,8 +42,10 @@ class ServiceController extends Controller
     public function store(ServiceRequest $request): JsonResponse
     {
         $service = DB::transaction(function () use ($request): Service {
-            $service = $request->user()->providerProfile->services()->create([
+            $profile = $request->user()->providerProfile;
+            $service = $profile->services()->create([
                 ...$this->attributes($request),
+                'governorate_id' => $request->validated('governorate_id') ?? $profile->governorate_id,
                 'template_id' => $request->validated('template_id'),
                 'is_visible' => true,
             ]);
@@ -85,7 +87,7 @@ class ServiceController extends Controller
      */
     private function attributes(ServiceRequest $request): array
     {
-        return $request->safe()->only(['name', 'price', 'pricing_unit', 'latitude', 'longitude', 'estimated_duration_minutes']);
+        return $request->safe()->only(['name', 'price', 'pricing_unit', 'governorate_id', 'latitude', 'longitude', 'estimated_duration_minutes']);
     }
 
     private function saveRelations(Service $service, ServiceRequest $request): void

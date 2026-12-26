@@ -23,6 +23,7 @@ class ProviderProfileResource extends JsonResource
             'main_category_name' => $this->whenLoaded('mainCategory', fn () => $this->mainCategory->name),
             'business_name' => $this->business_name,
             'description' => $this->description,
+            'governorate_id' => $this->governorate_id,
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'main_image_url' => $this->main_image ? Storage::disk('uploads')->url($this->main_image) : null,

@@ -44,6 +44,10 @@ class ServiceSeeder extends Seeder
                         ]);
                     }
 
+                    if ($service->governorate_id === null) {
+                        $service->update(['governorate_id' => $providers[$providerKey]->governorate_id]);
+                    }
+
                     if (! $service->wasRecentlyCreated) {
                         return;
                     }
