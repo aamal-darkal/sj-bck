@@ -118,7 +118,7 @@ describe('service page ratings', () => {
     expect(screen.getByText('40.00 $ لليلة')).toBeInTheDocument()
 
     const section = screen.getByRole('region', { name: 'التقييمات' })
-    expect(within(section).getByText('★ 4.50 (2)')).toBeInTheDocument()
+    expect(section).toHaveTextContent('★ 4.5 (تقييمان)')
     expect(await within(section).findByText('نظيفة وهادئة')).toBeInTheDocument()
     expect(within(section).getByRole('article', { name: 'تقييم عبد الله' })).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'تقييم ليلى' })).getByText('أخفى المدير هذا التعليق.')).toBeInTheDocument()

@@ -64,7 +64,7 @@ describe('map page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'علامة قلعة دمشق' }))
 
     const card = screen.getByRole('heading', { name: 'قلعة دمشق', level: 2 }).closest('div')!
-    expect(card).toHaveTextContent('★ 4.40 (5)')
+    expect(card).toHaveTextContent('★ 4.4 (5 تقييمات)')
     expect(within(card).getByRole('link', { name: 'عرض التفاصيل' })).toHaveAttribute('href', '/places/3')
 
     await userEvent.click(within(card).getByRole('button', { name: 'إغلاق' }))

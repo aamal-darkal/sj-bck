@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
-import { Card, Pagination, QueryState, Stack } from '../../../shared/ui'
+import { Card, Pagination, QueryState, RatingSummary, Stack, Stars } from '../../../shared/ui'
 import { formatDate } from '../../../shared/utils/formatDate'
-import { formatRating } from '../../../shared/utils/formatRating'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import { useRatings } from '../hooks/useRatings'
 import type { PublicRating, RatingTarget } from '../types'
@@ -23,7 +22,9 @@ export function RatingsSection({ target, average, count }: RatingsSectionProps) 
     <section aria-label="التقييمات">
       <Stack gap={4}>
         <h2>التقييمات</h2>
-        <p>{formatRating(average, count)}</p>
+        <p>
+          <RatingSummary average={average} count={count} />
+        </p>
         {user?.role === 'tourist' && user.email_verified && <MyRatingForm target={target} />}
         {user?.role === 'tourist' && !user.email_verified && (
           <p>
@@ -54,7 +55,7 @@ function RatingCard({ rating }: { rating: PublicRating }) {
       <article aria-label={`تقييم ${rating.author_first_name}`}>
         <Stack gap={2}>
           <Stack direction="row" gap={3} align="center">
-            <span aria-label={`${rating.stars} من 5`}>{'★'.repeat(rating.stars)}</span>
+            <Stars value={rating.stars} />
             <strong>{rating.author_first_name}</strong>
             <span>{formatDate(rating.created_at.slice(0, 10))}</span>
           </Stack>

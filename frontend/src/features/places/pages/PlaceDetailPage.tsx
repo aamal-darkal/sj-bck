@@ -1,6 +1,5 @@
 import { useParams } from 'react-router'
-import { Badge, Card, LinkButton, Page, QueryState, Stack } from '../../../shared/ui'
-import { formatRating } from '../../../shared/utils/formatRating'
+import { Badge, Card, LinkButton, Page, QueryState, RatingSummary, Stack } from '../../../shared/ui'
 import { RatingsSection } from '../../ratings/components/RatingsSection'
 import { OpeningHours } from '../components/OpeningHours'
 import { PlaceGallery } from '../components/PlaceGallery'
@@ -20,7 +19,9 @@ export function PlaceDetailPage() {
             <Stack gap={5}>
               <Stack direction="row" gap={2} align="center">
                 <span>{data.governorate_name}</span>
-                <Badge tone={data.avg_rating === null ? 'neutral' : 'success'}>{formatRating(data.avg_rating, data.ratings_count)}</Badge>
+                <Badge tone={data.avg_rating === null ? 'neutral' : 'success'}>
+                  <RatingSummary average={data.avg_rating} count={data.ratings_count} />
+                </Badge>
                 {data.is_outdoor && <Badge>في الهواء الطلق</Badge>}
                 {data.interests?.map((interest) => (
                   <Badge key={interest.id}>{interest.short_name}</Badge>

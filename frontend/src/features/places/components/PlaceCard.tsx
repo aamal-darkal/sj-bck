@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
-import { Badge, Card, Stack } from '../../../shared/ui'
-import { formatRating } from '../../../shared/utils/formatRating'
+import { Badge, Card, RatingSummary, Stack } from '../../../shared/ui'
 import { formatDuration, formatEntryPrice } from '../format'
 import type { Place } from '../types'
 import styles from './PlaceCard.module.css'
@@ -18,7 +17,9 @@ export function PlaceCard({ place }: { place: Place }) {
         <Stack direction="row" gap={2} align="center">
           <span>{place.governorate_name}</span>
           {place.distance_km !== undefined && <Badge>{place.distance_km} كم</Badge>}
-          <Badge tone={place.avg_rating === null ? 'neutral' : 'success'}>{formatRating(place.avg_rating, place.ratings_count)}</Badge>
+          <Badge tone={place.avg_rating === null ? 'neutral' : 'success'}>
+            <RatingSummary average={place.avg_rating} count={place.ratings_count} />
+          </Badge>
           {place.is_outdoor && <Badge>في الهواء الطلق</Badge>}
         </Stack>
         <Stack direction="row" gap={3}>

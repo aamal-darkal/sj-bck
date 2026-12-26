@@ -14,7 +14,3 @@ export function formatRatingsCount(count: number): string {
 export function formatAverage(average: string): string {
   return Number(average).toFixed(1)
 }
-
-export function formatRating(average: string | null, count: number): string {
-  return average === null ? 'لا توجد تقييمات' : `★ ${average} (${count})`
-}

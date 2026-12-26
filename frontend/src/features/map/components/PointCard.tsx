@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
-import { Badge, Button, Card, Stack } from '../../../shared/ui'
-import { formatRating } from '../../../shared/utils/formatRating'
+import { Badge, Button, Card, RatingSummary, Stack } from '../../../shared/ui'
 import type { MapPoint } from '../types'
 
 type PointCardProps = {
@@ -22,7 +21,9 @@ export function PointCard({ point, onClose, onAddToPlan, onRoute, askToSignIn = 
         <h2>{point.name}</h2>
         <Stack direction="row" gap={2} align="center">
           <Badge>{point.type === 'place' ? 'مكان' : 'خدمة'}</Badge>
-          <Badge tone={point.avg_rating === null ? 'neutral' : 'success'}>{formatRating(point.avg_rating, point.ratings_count)}</Badge>
+          <Badge tone={point.avg_rating === null ? 'neutral' : 'success'}>
+            <RatingSummary average={point.avg_rating} count={point.ratings_count} />
+          </Badge>
           {point.tags.map((tag) => (
             <Badge key={tag}>{tag}</Badge>
           ))}

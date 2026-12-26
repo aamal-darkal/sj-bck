@@ -67,7 +67,7 @@ describe('places list', () => {
     const card = (await screen.findByRole('link', { name: 'قلعة دمشق' })).closest('div')!
     expect(card).toHaveTextContent('الدخول 3 $')
     expect(card).toHaveTextContent('ساعة و15 دقيقة')
-    expect(card).toHaveTextContent('★ 4.40 (5)')
+    expect(card).toHaveTextContent('★ 4.4 (5 تقييمات)')
   })
 
   it('says a place has no ratings instead of showing zero stars', async () => {
@@ -175,7 +175,7 @@ describe('place details', () => {
     renderRoutes(routes, { path: '/places/3' })
 
     const section = await screen.findByRole('region', { name: 'التقييمات' })
-    expect(within(section).getByText('★ 4.40 (5)')).toBeInTheDocument()
+    expect(section).toHaveTextContent('★ 4.4 (5 تقييمات)')
     expect(await within(section).findByText('إطلالة جميلة')).toBeInTheDocument()
   })
 
