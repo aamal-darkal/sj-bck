@@ -41,7 +41,7 @@ The seeders are split in two:
 | Seeder | What it creates | Where it runs |
 | --- | --- | --- |
 | `ReferenceSeeder` | What the platform needs to work: governorates, categories, interests, transport modes, complaint reasons, service templates, public places with their photos, and the main admin | Everywhere |
-| `DemoSeeder` | Demo providers, services, tourists, group trips, bookings, ratings, complaints and the notifications they lead to | Local and testing only; it refuses to run in production |
+| `DemoSeeder` | Demo providers (the approved ones with an illustrative photo), services, tourists, trip plans, group trips with their photos, bookings, ratings, complaints and the notifications they lead to | Local and testing only; it refuses to run in production |
 
 `php artisan db:seed` runs both in `local` and `testing`, and only the reference data in any other environment. In local development the demo accounts and the main admin use the password `password`.
 
@@ -49,7 +49,7 @@ The main admin's address is `ADMIN_EMAIL` (default `admin@smartjourney.test`). I
 
 In production, set `ADMIN_EMAIL` to a real address and `ADMIN_PASSWORD` in `.env` before seeding (`php artisan db:seed --force`): the main admin is not created without it. Seeding again never changes the password of an existing admin.
 
-A database seeded before demo services had locations can add them with `php artisan db:seed --class=ServiceSeeder`, so those services appear on the map. In the same way, `php artisan db:seed --class=NotificationSeeder` adds the demo notifications to an older database; it does nothing when the demo accounts already have notifications, and it sends no email.
+A database seeded before demo services had locations can add them with `php artisan db:seed --class=ServiceSeeder`, so their distances and routes can be calculated. In the same way, `php artisan db:seed --class=NotificationSeeder` adds the demo notifications to an older database; it does nothing when the demo accounts already have notifications, and it sends no email. `php artisan db:seed --class=PlanSeeder` adds the sample trip plans of `tourist@smartjourney.test` when that account has none, and `php artisan db:seed --class=GroupTripImageSeeder` adds photos to the demo group trips that have none, and `php artisan db:seed --class=ProviderImageSeeder` does the same for the approved demo providers (run `php artisan migrate` first).
 
 In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`. They are sent in Arabic, right to left; set `APP_NAME` in `.env` to the platform name shown in their salutation and footer. Their texts live in `lang/ar.json`.
 
@@ -97,7 +97,7 @@ The app runs at http://localhost:5173 (set the backend's `FRONTEND_URL` to this 
 
 The code is organised by feature in `src/features/` (each with its `api/`, `hooks/`, `components/` and `pages/`), with shared code in `src/shared/` and routing in `src/app/`. All colors, fonts, sizes, radii and spacing are CSS variables in `src/shared/theme/tokens.css`, with one block per theme.
 
-The look follows the final design: theme `a` is the main design (blue accents, pill buttons and fields, rounded cards) and theme `b` keeps the same layout with a green accent and sharper corners. The Tajawal and El Messiri fonts are bundled with the app through `@fontsource` (no external font service). Tourists get a top header; provider and admin accounts get a sidebar from 768px wide, which stays in place while the page scrolls, with the name of the account and the notification bell in the opposite corner. On phones the menu opens from a button. Pages use the shared `Page` (with an optional `subtitle`), `Card`, `Button` and `LinkButton` components, so a restyle is made in `src/shared/` and the theme file.
+The look follows the final design: theme `a` is the main design (blue accents, pill buttons and fields, rounded cards) and theme `b` keeps the same layout with a green accent and sharper corners. The Tajawal and El Messiri fonts are bundled with the app through `@fontsource` (no external font service). Tourists get a one-row top header that stays in view, with the email and sign-out in a menu under the account name; provider and admin accounts get a sidebar from 768px wide, which stays in place while the page scrolls, with the name of the account and the notification bell in the opposite corner. On phones the menu opens from a button. Pages use the shared `Page` (with an optional `subtitle`), `Card`, `Button` and `LinkButton` components, so a restyle is made in `src/shared/` and the theme file.
 
 ## Features
 
@@ -107,14 +107,14 @@ The look follows the final design: theme `a` is the main design (blue accents, p
 | --- | --- |
 | Everyone | Login, tourist sign-up, provider sign-up, forgot and reset password, the result of the email verification link (verified, already verified, or invalid or expired) |
 | Unverified accounts | "Verify your email": the address the link was sent to, resend the link (with the rate-limit message when asked too often), "I verified, continue" (tells the user if the email is still unverified), correct a mistyped email, and logout |
-| Everyone | Group trips: the list of trips of tourism offices (open, full and closed ones, filtered by status, with search) and a trip page with its program, dates, price per person and free seats; the list can also be filtered by date range |
-| Everyone | Public places: search and filter by governorate, interest, indoor/outdoor and free entry, places near the user's location, and a place page with visiting hours and photo credits; a service page with the details the provider filled in and the provider's public contacts, working hours and images; both show the average rating and visitors' ratings by first name |
-| Everyone | Map: an OpenStreetMap map of public places and provider services in the visible area (up to 300 points, zoom in to see more), with filters by kind, search and interest, governorate, indoor/outdoor and free entry for places, category and bookable for services, a list of the points in view, a details card with a link, and a "my location" button that works inside Syria |
-| Tourist (map) | From the details card: add the place or service to one of the tourist's plans with a day and times, and draw the route to it, starting from a plan's start point, else the plan's first item that has a location, or the tourist's own location (inside Syria). A plan's start point is chosen by tapping the map |
+| Everyone | Group trips: the list of trips of tourism offices (open, full and closed ones, filtered by status, with search) and a trip page with its photos, program, dates, price per person and free seats; the list can also be filtered by date range |
+| Everyone | Places and service providers on one page, with boxes for the trip types (tourism at first, medical and educational when added) and for places and services: each provider card opens the provider's page with its services; search and filter by interest, service category and its sub-categories, governorate, indoor/outdoor and free entry; a place page with visiting hours and photo credits; a service page with the details the provider filled in and the provider's public contacts, working hours and images; both show the average rating and visitors' ratings by first name |
+| Everyone | Map: an OpenStreetMap map of public places and service providers in the visible area (up to 300 points, zoom in to see more), with filters by kind, search and interest, a "near me" option with a distance from 5 to 50 km, governorate, indoor/outdoor and free entry for places, category, sub-category and bookable for services (choosing a category shows providers only), a list of the points in view, a details card with a link, and a "my location" button that works inside Syria; the map zooms with its buttons, a two-finger pinch or Ctrl and the mouse wheel, so scrolling the page never zooms it |
+| Tourist (map) | From the details card: add the place, or one of the provider's services, to one of the tourist's plans with a day and times, and draw the route to it, starting from a plan's start point, else the plan's first item that has a location, or the tourist's own location (inside Syria). A plan's start point is chosen by tapping the map |
 | Provider and admin (locations) | Business, service and place locations are chosen with a map picker (tap the map, or use "my location"); the admin can also search a place name. A service location is required only for templates that need one |
 | Tourist | Home page with quick links and, until the tourist has saved any answer, a prompt to answer the interest questions; "my profile": a primary phone number and yes/no answers to the interest questions (a question can be left unanswered); "my plans": create a trip plan (the interest questions can be answered or changed in the same form) and fill its days with places, services, stays and free time, with the estimated cost range, road distances and warnings; in medical and educational plans, choose the anchor service, see its appointments or study periods in each day, and add your own appointments; book linked services from a plan (dates and people pre-filled, plus any extra fields the provider asks for) or straight from a service page (you enter the dates and people; the booking stands on its own, outside any plan) and follow them in "my bookings", with their status history and cancellation; register for group trips with a number of persons (1 to 10), see the total, change it or cancel until the day before the trip, and follow them in "my group trips"; rate places and services (stars and an optional comment, editable and deletable, with a notice when the admin hid the comment); file a complaint about a service or its provider from a service page, or about a tourism office from its trip page, and follow the admin's reply in "my complaints" |
 | Provider | Review status page (under review, rejected with the admin's note, or approved); "my profile" with business details, location, sub-categories, interests, contacts, working hours and images (editable while pending or approved, read-only once rejected); once approved, a dashboard with the counts of the bookings of their services (total, confirmed and upcoming, last 30 days and per status, each linking to the filtered bookings list) and the service templates they can use, and "my services": create a service from a template (the form follows the template's fields), edit it, hide or show it, delete it while unused, and manage its schedule periods; "bookings": the bookings of their services with status filter, tourist details and history (read-only, since they accept or reject them in their own system); "booking integration": the booking system settings with a write-only token (optional; a pencil opens an empty field to replace it, a separate button removes it after confirmation, and a warning shows while none is saved), a connection test and removal, plus booking settings in each service's editor (create path and method, the fixed fields to send and the extra fields the tourist is asked for, each with a type, an optional required mark and, for a list, its options) and a "bookable" badge on the services list; for tourism offices, "group trips": publish, edit, close or reopen registration, cancel (with a reason) or delete a trip, see its registrants with their phone and email, and book services of other providers for the trip (one form and one list, with cancellation, asking for the booking fields of the chosen service); "ratings": the average, count and stars distribution of each service and tourists' ratings, filterable by service |
-| Admin | A dashboard as the landing page after login: current totals of accounts, provider requests, services, open complaints, hidden rating comments and group trips, and the bookings of the last 7, 30 or 90 days (the range changes only the recent booking figures, and the page says so); "booking follow-up": late, rejected and failed bookings with their age and last error, filterable by reason and provider (read-only), and a notification (in-app and email) to every active admin when a booking fails for good; users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types, sub-categories and a mark for categories that publish group trips, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints about services or providers (each marked with its type), filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
+| Admin | A dashboard as the landing page after login: every number opens its table already filtered (accounts, provider requests, all bookings, tourists' plans, services, places, group trips, complaints and rating comments); current totals of accounts, provider requests, services, places, plans, open complaints, hidden rating comments and group trips, and a line chart of the bookings of the last 7, 30 or 90 days (the range changes only the recent booking figures, and the page says so); "booking follow-up": late, rejected and failed bookings with their age and last error, filterable by reason and provider (read-only), and a notification (in-app and email) to every active admin when a booking fails for good; users (search, filter, block and unblock; the main admin also promotes tourists to admin and removes admins, each after a confirmation), provider review (approve, or reject with a note), both showing whether each account's email is verified, catalog (categories with trip types, sub-categories and a mark for categories that publish group trips, interests, transport modes, complaint reasons, service templates with an editor for their fields and field order, and public places with visiting hours and credited images); rating comments with hide and restore; complaints about services or providers (each marked with its type), filterable by status and provider, with a link to the provider's account and resolve or reject with a note shown to the tourist |
 | Signed-in users | Notifications, with a bell that shows the unread count on every page |
 
 Pages are protected by role: guests are sent to the login page, signed-in users whose email is not verified are sent to "verify your email" (public pages show them a banner linking to it, without the account menu, notifications, own rating or complaint form), and providers whose account is not yet approved only reach their review status page.
@@ -155,7 +155,11 @@ Admin-only endpoints under `/api/admin`:
 | GET | /api/admin/users/{user} | User details with provider profile |
 | PATCH | /api/admin/users/{user}/status | Block or unblock a user (`status`: active, blocked) |
 | PATCH | /api/admin/users/{user}/role | Main admin only: promote a tourist (`role`: admin) or return an admin to tourist (`role`: tourist) |
-| GET | /api/admin/statistics | Dashboard numbers; optional `days` (7, 30 or 90, default 30) |
+| GET | /api/admin/bookings | Every booking, newest first; filter by `status` and `days` (created in the last N days) |
+| GET | /api/admin/plans | Tourists' plans without their title or contents; filter by `trip_type` |
+| GET | /api/admin/services | Services of all providers; filter by `is_visible` |
+| GET | /api/admin/group-trips | Trips of all offices, cancelled ones included; filter by `status` (open, full, closed, cancelled) |
+| GET | /api/admin/statistics | Dashboard numbers; optional `days` (7, 30 or 90, default 30), which also sets the days counted one by one in `bookings.recent.by_day` |
 | GET | /api/admin/bookings/attention | Late, rejected and failed bookings, oldest first; filter by `kind` (late, rejected, failed) and `provider_id`; answers `counts` for each kind |
 | GET | /api/admin/providers | List providers by `account_status` (pending by default) |
 | PATCH | /api/admin/providers/{provider}/review | Approve or reject a pending provider (`review_note` required on rejection) |
@@ -269,6 +273,8 @@ Then set `OSRM_URL=http://localhost:5000`. Re-run the first three commands after
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
+| GET | /api/providers | Approved providers with at least one visible service, best rated first, with the number of services and their joint rating; filters `category_id`, `sub_category_id`, `trip_types[]` (tourism, medical, educational), `governorate_id` (the provider's or a service's), `interest_id` and `search` (the provider's or a service's name) |
+| GET | /api/providers/{provider} | A provider with its public details and visible services |
 | GET | /api/services | Visible services of approved providers; filters `category_id`, `sub_category_id`, `search`, and `near=lat,lng` with `radius_km` |
 | GET | /api/services/{service} | A service with its template values (`details` lists the filled ones with their labels) and the provider's public details: business name, main image, public contacts, working hours and images |
 
@@ -304,12 +310,12 @@ Interactive map built with [Leaflet](https://leafletjs.com) and OpenStreetMap ti
 
 | Method | Endpoint | Who | Description |
 | --- | --- | --- | --- |
-| GET | /api/map/points | Everyone | Located active places and visible services of approved providers, as a light list (`id`, `type`, `name`, `latitude`, `longitude`, rating, `tags`). Params: `type` (`places`, `services` or `both`), `bounds=south,west,north,east`, `search`, `interest_id`, and the place filters (`governorate_id`, `outdoor`, `free`) or the service filters (`category_id`, `sub_category_id`, `bookable`) |
+| GET | /api/map/points | Everyone | Located active places and approved providers with a visible service (one point each, at the provider's location), as a light list (`id`, `type`, `name`, `latitude`, `longitude`, rating, `tags`). Params: `type` (`places`, `services` or `both`), `bounds=south,west,north,east`, `search`, `interest_id`, `governorate_id`, and the place filters (`outdoor`, `free`) or the service filters (`category_id`, `sub_category_id`, `bookable`) |
 | GET | /api/route | Verified tourists | `from=lat,lng&to=lat,lng`, both inside Syria. Returns the road route as a GeoJSON line with `distance_km`, `duration_minutes` and `approximate`; 30 requests a minute per user |
 | GET | /api/geocode | Admins and providers | `q`: a place name searched inside Syria; returns up to 5 results (`display_name`, `latitude`, `longitude`) and a `status` (`ok`, `busy` or `unavailable`); 1 request a second per user |
 
-- The map shows at most 300 points; `meta.truncated` tells the page to ask the user to zoom in. Services without coordinates are not shown.
-- A filter that belongs to one kind only (for example `governorate_id` for places) leaves the other kind out; sending filters of both kinds returns nothing.
+- The map shows at most 300 points; `meta.truncated` tells the page to ask the user to zoom in. Providers without a location are not shown.
+- A filter that belongs to one kind only (for example `outdoor` for places) leaves the other kind out; sending filters of both kinds returns nothing.
 - With both `near` and `bounds`, a point must satisfy both, and the closest come first.
 - If the road routing server cannot be reached or finds no route, `/api/route` returns a straight line marked `approximate: true`.
 - Locations are never typed: forms use a map picker. Coordinates must still be inside Syria (checked by the server).
@@ -346,7 +352,7 @@ Endpoints under `/api/provider` for the signed-in provider's own profile. Pendin
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | /api/provider/profile | Full profile: details, category, sub-categories, interests, contacts, working hours, images |
-| PUT | /api/provider/profile | Business name, description, location, sub-categories, interests |
+| PUT | /api/provider/profile | Business name, description, governorate, location, sub-categories, interests; the governorate also fills the services that have none, or moves all of them with `apply_governorate_to_services` |
 | PUT | /api/provider/contacts | Replace the contact list |
 | PUT | /api/provider/working-hours | Replace the weekly opening hours |
 | POST, DELETE | /api/provider/main-image | Upload (`image`, multipart) or remove the main image |
@@ -366,7 +372,7 @@ Endpoints for approved providers under `/api/provider`; a provider reaches only 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | /api/provider/services | My services, with whether each is in use |
-| GET, POST, PUT, DELETE | /api/provider/services | Show, create, edit and delete a service |
+| GET, POST, PUT, DELETE | /api/provider/services | Show, create, edit and delete a service; a new one takes the provider's `governorate_id` unless another is sent |
 | PATCH | /api/provider/services/{service}/visibility | Hide or show a service (`is_visible`) |
 | POST | /api/provider/services/{service}/periods | Add a schedule period |
 | PUT, DELETE | /api/provider/periods/{period} | Edit or delete a period |
@@ -403,7 +409,7 @@ Tourists send booking requests for services linked to a booking system; the prov
 | GET | /api/bookings/{booking} | A booking with its status history |
 | POST | /api/bookings/{booking}/cancel | Cancel a booking |
 | GET | /api/provider/bookings | Bookings of the provider's services (`status` filter), read-only |
-| GET | /api/provider/bookings/summary | Counts for the provider's own services: `total`, `by_status`, `upcoming_confirmed` and `last_30_days` |
+| GET | /api/provider/bookings/summary | Counts for the provider's own services: `total`, `by_status`, `upcoming_confirmed`, `last_30_days` and `by_day` (the bookings created on each of those days) |
 | GET | /api/provider/bookings/{booking} | One of them, with the tourist and the history |
 
 - Only visible services whose provider has a booking integration and whose service has booking settings can be booked; public services show this as `bookable`.
@@ -430,6 +436,9 @@ Tourism offices publish group trips with dates, a price per person (in USD, no p
 | GET, PUT, DELETE | /api/group-trips/{trip}/my-registration | The tourist's registration: read, register or change `persons` (1 to 10), cancel |
 | GET, POST | /api/provider/group-trips | The office's trips; publish one (`title`, `program`, `start_date`, `end_date`, `price`, `capacity`) |
 | GET, PUT, DELETE | /api/provider/group-trips/{trip} | Read, edit or delete the office's own trip |
+| POST | /api/provider/group-trips/{trip}/images | Add a photo (`image`: JPG, PNG or WebP, up to 2 MB, 10 per trip) |
+| PUT | /api/provider/group-trips/{trip}/images/order | Reorder the photos (`image_ids`, all of them); the first one is shown on the trip's card |
+| DELETE | /api/provider/group-trips/{trip}/images/{image} | Delete a photo and its file |
 | PATCH | /api/provider/group-trips/{trip}/status | Close registration or reopen it (`status` = closed or open) |
 | POST | /api/provider/group-trips/{trip}/cancel | Cancel a trip with a `reason` |
 | GET | /api/provider/group-trips/{trip}/registrations | Registrants: name, email, primary phone, persons and price |

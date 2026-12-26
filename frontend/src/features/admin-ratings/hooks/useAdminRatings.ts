@@ -1,13 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { adminRatingsApi } from '../api/adminRatingsApi'
 import type { AdminRating, HiddenFilter } from '../types'
 
 const ratingsKey = ['admin', 'ratings'] as const
 
 export function useAdminRatings() {
+  const [searchParams] = useSearchParams()
   const [page, setPage] = useState(1)
-  const [hidden, setHidden] = useState<HiddenFilter>('')
+  const [hidden, setHidden] = useState((searchParams.get('hidden') ?? '') as HiddenFilter)
   const query = useQuery({
     queryKey: [...ratingsKey, page, hidden],
     queryFn: () => adminRatingsApi.list(page, hidden),

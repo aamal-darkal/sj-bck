@@ -12,6 +12,8 @@ export type AdminStatistics = {
   users: { tourists: number; providers: number; admins: number; blocked: number }
   providers: { pending: number; approved: number; rejected: number }
   services: { visible: number; hidden: number }
+  places: { active: number; inactive: number }
+  plans: { tourism: number; medical: number; educational: number }
   bookings: {
     by_status: BookingCounts
     recent: { total: number; by_status: BookingCounts; by_day: DayCount[] }

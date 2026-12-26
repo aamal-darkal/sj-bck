@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useSearchParams } from 'react-router'
 import { ApiError, isApiError } from '../../../shared/api/ApiError'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
 import { hoursErrorPath } from '../../../shared/hours/weeklyHours'
@@ -25,7 +26,13 @@ export const adminPlaceKeys = {
 }
 
 export function useAdminPlaces() {
-  const [filters, setFilters] = useState<AdminPlaceFilters>({ page: 1, governorate_id: '', is_active: '', search: '' })
+  const [searchParams] = useSearchParams()
+  const [filters, setFilters] = useState<AdminPlaceFilters>({
+    page: 1,
+    governorate_id: '',
+    is_active: (searchParams.get('is_active') ?? '') as AdminPlaceFilters['is_active'],
+    search: '',
+  })
   const query = useQuery({ queryKey: adminPlaceKeys.list(filters), queryFn: () => adminPlacesApi.list(filters), placeholderData: keepPreviousData })
 
   return {

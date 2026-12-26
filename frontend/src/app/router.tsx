@@ -25,6 +25,7 @@ import { AdminUsersPage } from '../features/admin-users/pages/AdminUsersPage'
 import { AdminRatingsPage } from '../features/admin-ratings/pages/AdminRatingsPage'
 import { AdminBookingsPage } from '../features/admin-bookings/pages/AdminBookingsPage'
 import { AdminDashboardPage } from '../features/admin-stats/pages/AdminDashboardPage'
+import { BookingRecordsPage, GroupTripRecordsPage, PlanRecordsPage, ServiceRecordsPage } from '../features/admin-records/pages/RecordPages'
 import { AdminComplaintPage, AdminComplaintsPage } from '../features/admin-complaints/pages/AdminComplaintPages'
 import { BookingPage, MyBookingsPage } from '../features/bookings/pages/BookingPages'
 import { ProfilePage } from '../features/profile/pages/ProfilePage'
@@ -119,6 +120,10 @@ export const routes: RouteObject[] = [
           { path: 'providers', element: <AdminProvidersPage /> },
           { path: 'ratings', element: <AdminRatingsPage /> },
           { path: 'bookings', element: <AdminBookingsPage /> },
+          { path: 'all-bookings', element: <BookingRecordsPage /> },
+          { path: 'plans', element: <PlanRecordsPage /> },
+          { path: 'services', element: <ServiceRecordsPage /> },
+          { path: 'group-trips', element: <GroupTripRecordsPage /> },
           { path: 'complaints', element: <AdminComplaintsPage /> },
           { path: 'complaints/:complaintId', element: <AdminComplaintPage /> },
           {

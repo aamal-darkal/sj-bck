@@ -30,21 +30,21 @@ export function AdminDashboardPage() {
           <Stack gap={5}>
             <SummaryCards
               items={[
-                { label: 'السياح', value: data.users.tourists, tone: 'primary', icon: 'users' },
-                { label: 'المزودون المقبولون', value: data.providers.approved, tone: 'success', icon: 'building' },
-                { label: `حجوزات آخر ${data.days} يومًا`, value: data.bookings.recent.total, tone: 'warning', icon: 'calendar' },
-                { label: 'رحلات قيد التسجيل', value: data.group_trips.open, tone: 'accent', icon: 'map' },
+                { label: 'السياح', value: data.users.tourists, to: '/admin/users?role=tourist', tone: 'primary', icon: 'users' },
+                { label: 'المزودون المقبولون', value: data.providers.approved, to: '/admin/providers?account_status=approved', tone: 'success', icon: 'building' },
+                { label: `حجوزات آخر ${data.days} يومًا`, value: data.bookings.recent.total, to: `/admin/all-bookings?days=${data.days}`, tone: 'warning', icon: 'calendar' },
+                { label: 'رحلات قيد التسجيل', value: data.group_trips.open, to: '/admin/group-trips?status=open', tone: 'accent', icon: 'map' },
               ]}
             />
             <div className={styles.columns}>
               <Card>
                 <Stack gap={4}>
                   <DailyChart title={`الحجوزات المنشأة في آخر ${data.days} يومًا`} total={data.bookings.recent.total} days={data.bookings.recent.by_day} />
-                  <StatusSummary counts={data.bookings.recent.by_status} />
+                  <StatusSummary counts={data.bookings.recent.by_status} linkTo={(status) => `/admin/all-bookings?status=${status}&days=${data.days}`} />
                 </Stack>
               </Card>
               <Card>
-                <StatusList title="كل الحجوزات حسب الحالة (لا تتأثر بالفترة)" counts={data.bookings.by_status} />
+                <StatusList title="كل الحجوزات حسب الحالة (لا تتأثر بالفترة)" counts={data.bookings.by_status} linkTo={(status) => `/admin/all-bookings?status=${status}`} />
               </Card>
             </div>
             <Card>
@@ -69,10 +69,10 @@ export function AdminDashboardPage() {
                   tone="primary"
                   wide
                   rows={[
-                    { label: 'السياح', value: data.users.tourists },
-                    { label: 'المزودون', value: data.users.providers },
-                    { label: 'المديرون', value: data.users.admins },
-                    { label: 'المحظورون', value: data.users.blocked, to: '/admin/users' },
+                    { label: 'السياح', value: data.users.tourists, to: '/admin/users?role=tourist' },
+                    { label: 'المزودون', value: data.users.providers, to: '/admin/users?role=provider' },
+                    { label: 'المديرون', value: data.users.admins, to: '/admin/users?role=admin' },
+                    { label: 'المحظورون', value: data.users.blocked, to: '/admin/users?status=blocked' },
                   ]}
                 />
                 <TotalsCard
@@ -81,11 +81,11 @@ export function AdminDashboardPage() {
                   tone="accent"
                   wide
                   rows={[
-                    { label: 'قيد التسجيل', value: data.group_trips.open },
-                    { label: 'مكتملة', value: data.group_trips.full },
-                    { label: 'مغلقة', value: data.group_trips.closed },
-                    { label: 'ملغاة', value: data.group_trips.cancelled },
-                    { label: 'الأشخاص المسجلون', value: data.group_trips.registered_persons },
+                    { label: 'قيد التسجيل', value: data.group_trips.open, to: '/admin/group-trips?status=open' },
+                    { label: 'مكتملة', value: data.group_trips.full, to: '/admin/group-trips?status=full' },
+                    { label: 'مغلقة', value: data.group_trips.closed, to: '/admin/group-trips?status=closed' },
+                    { label: 'ملغاة', value: data.group_trips.cancelled, to: '/admin/group-trips?status=cancelled' },
+                    { label: 'الأشخاص المسجلون', value: data.group_trips.registered_persons, to: '/admin/group-trips' },
                   ]}
                 />
                 <TotalsCard
@@ -94,8 +94,8 @@ export function AdminDashboardPage() {
                   tone="success"
                   rows={[
                     { label: 'قيد المراجعة', value: data.providers.pending, to: '/admin/providers' },
-                    { label: 'مقبولون', value: data.providers.approved },
-                    { label: 'مرفوضون', value: data.providers.rejected },
+                    { label: 'مقبولون', value: data.providers.approved, to: '/admin/providers?account_status=approved' },
+                    { label: 'مرفوضون', value: data.providers.rejected, to: '/admin/providers?account_status=rejected' },
                   ]}
                 />
                 <TotalsCard
@@ -103,17 +103,38 @@ export function AdminDashboardPage() {
                   icon="list"
                   tone="primary"
                   rows={[
-                    { label: 'ظاهرة', value: data.services.visible },
-                    { label: 'مخفية', value: data.services.hidden },
+                    { label: 'ظاهرة', value: data.services.visible, to: '/admin/services?is_visible=1' },
+                    { label: 'مخفية', value: data.services.hidden, to: '/admin/services?is_visible=0' },
+                  ]}
+                />
+                <TotalsCard
+                  title="خطط السياح"
+                  icon="calendar"
+                  tone="accent"
+                  rows={[
+                    { label: 'سياحية', value: data.plans.tourism, to: '/admin/plans?trip_type=tourism' },
+                    { label: 'علاجية', value: data.plans.medical, to: '/admin/plans?trip_type=medical' },
+                    { label: 'تعليمية', value: data.plans.educational, to: '/admin/plans?trip_type=educational' },
+                  ]}
+                />
+                <TotalsCard
+                  title="الأماكن السياحية"
+                  icon="map"
+                  tone="success"
+                  wide
+                  rows={[
+                    { label: 'مفعّلة', value: data.places.active, to: '/admin/places?is_active=1' },
+                    { label: 'غير مفعّلة', value: data.places.inactive, to: '/admin/places?is_active=0' },
                   ]}
                 />
                 <TotalsCard
                   title="المتابعة"
                   icon="flag"
                   tone="warning"
+                  wide
                   rows={[
                     { label: 'شكاوى مفتوحة', value: data.complaints.open, to: '/admin/complaints?status=open' },
-                    { label: 'تعليقات مخفية', value: data.ratings.hidden_comments, to: '/admin/ratings' },
+                    { label: 'تعليقات مخفية', value: data.ratings.hidden_comments, to: '/admin/ratings?hidden=1' },
                   ]}
                 />
               </TotalsGrid>

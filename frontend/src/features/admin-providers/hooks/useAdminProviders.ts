@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { applyServerErrors } from '../../../shared/forms/applyServerErrors'
 import type { AccountStatus } from '../../auth/types'
@@ -9,9 +10,10 @@ import { adminProvidersApi, type ReviewInput } from '../api/adminProvidersApi'
 
 const providersKey = ['admin', 'providers'] as const
 
-/** Providers by review status, pending first by default. */
+/** Providers by review status, pending first by default; a link can ask for another one. */
 export function useAdminProviders() {
-  const [status, setStatus] = useState<AccountStatus>('pending')
+  const [searchParams] = useSearchParams()
+  const [status, setStatus] = useState((searchParams.get('account_status') ?? 'pending') as AccountStatus)
   const [page, setPage] = useState(1)
 
   const query = useQuery({

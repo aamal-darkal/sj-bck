@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { StatLink } from '../../stats/components/StatLink'
 import { summaryIcons, type SummaryIcon, type SummaryTone } from '../../stats/components/summaryIcons'
 import styles from './TotalsCards.module.css'
 
@@ -28,7 +28,7 @@ export function TotalsCard({ title, icon, tone, rows, wide = false }: TotalsCard
       <dl className={styles.rows}>
         {rows.map((row) => (
           <div key={row.label} className={styles.row}>
-            <dt className={styles.label}>{row.to ? <Link to={row.to}>{row.label}</Link> : row.label}</dt>
+            <dt className={styles.label}>{row.to ? <StatLink to={row.to}>{row.label}</StatLink> : row.label}</dt>
             <dd className={styles.value}>{row.value}</dd>
           </div>
         ))}

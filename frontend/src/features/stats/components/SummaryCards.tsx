@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { StatLink } from './StatLink'
 import { summaryIcons, type SummaryIcon, type SummaryTone } from './summaryIcons'
 import styles from './SummaryCards.module.css'
 
@@ -17,7 +17,7 @@ export function SummaryCards({ items }: { items: SummaryItem[] }) {
         <li key={item.label} className={styles.card}>
           <span className={`${styles.tile} ${styles[item.tone]}`}>{summaryIcons[item.icon]}</span>
           <span className={styles.text}>
-            <span className={styles.label}>{item.to ? <Link to={item.to}>{item.label}</Link> : item.label}</span>
+            <span className={styles.label}>{item.to ? <StatLink to={item.to}>{item.label}</StatLink> : item.label}</span>
             <span className={styles.value}>{item.value}</span>
           </span>
         </li>

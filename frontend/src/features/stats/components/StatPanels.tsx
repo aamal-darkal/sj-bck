@@ -1,6 +1,6 @@
-import { Link } from 'react-router'
 import { Badge } from '../../../shared/ui'
 import { bookingStatusLabels, bookingStatusTones, type BookingStatus } from '../../bookings/types'
+import { StatLink } from './StatLink'
 import styles from './StatPanels.module.css'
 
 const statuses = Object.keys(bookingStatusLabels) as BookingStatus[]
@@ -17,7 +17,7 @@ export function BarList({ title, bars }: { title: string; bars: Bar[] }) {
       <div className={styles.bars}>
         {bars.map((bar) => (
           <div key={bar.label} className={styles.bar}>
-            <span className={styles.barLabel}>{bar.to ? <Link to={bar.to}>{bar.label}</Link> : bar.label}</span>
+            <span className={styles.barLabel}>{bar.to ? <StatLink to={bar.to}>{bar.label}</StatLink> : bar.label}</span>
             <span className={styles.barValue}>{bar.value}</span>
             <span className={styles.track}>
               <span className={`${styles.fill} ${styles[bar.tone ?? 'primary']}`} style={{ inlineSize: `${(bar.value / max) * 100}%` }} />
@@ -29,16 +29,21 @@ export function BarList({ title, bars }: { title: string; bars: Bar[] }) {
   )
 }
 
+function StatusBadge({ status, to, count }: { status: BookingStatus; to?: string; count?: number }) {
+  const label = bookingStatusLabels[status]
+  const badge = <Badge tone={bookingStatusTones[status]}>{count === undefined ? label : `${label}: ${count}`}</Badge>
+
+  return to ? <StatLink to={to}>{badge}</StatLink> : badge
+}
+
 /** The statuses that have bookings in one row, each in its own tone. */
-export function StatusSummary({ counts }: { counts: Record<BookingStatus, number> }) {
+export function StatusSummary({ counts, linkTo }: { counts: Record<BookingStatus, number>; linkTo?: (status: BookingStatus) => string }) {
   return (
     <div className={styles.badges}>
       {statuses
         .filter((status) => counts[status] > 0)
         .map((status) => (
-          <Badge key={status} tone={bookingStatusTones[status]}>
-            {bookingStatusLabels[status]}: {counts[status]}
-          </Badge>
+          <StatusBadge key={status} status={status} to={linkTo?.(status)} count={counts[status]} />
         ))}
     </div>
   )
@@ -53,7 +58,7 @@ export function StatusList({ title, counts, linkTo }: { title: string; counts: R
         {statuses.map((status) => (
           <div key={status} className={styles.status}>
             <span className={styles.statusValue}>{counts[status]}</span>
-            <Badge tone={bookingStatusTones[status]}>{linkTo ? <Link to={linkTo(status)}>{bookingStatusLabels[status]}</Link> : bookingStatusLabels[status]}</Badge>
+            <StatusBadge status={status} to={linkTo?.(status)} />
           </div>
         ))}
       </div>

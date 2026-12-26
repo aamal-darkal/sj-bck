@@ -6,11 +6,9 @@ import { adminUsersApi, type UserFilters } from '../api/adminUsersApi'
 
 const usersKey = ['admin', 'users'] as const
 
-const initialFilters: UserFilters = { page: 1, role: '', status: '', search: '' }
-
-/** The users list with its filters; changing a filter goes back to the first page. A search can come from a link. */
-export function useAdminUsers(initialSearch = '') {
-  const [filters, setFilters] = useState<UserFilters>({ ...initialFilters, search: initialSearch })
+/** The users list with its filters; changing a filter goes back to the first page. They can start from a link. */
+export function useAdminUsers(initial: Omit<UserFilters, 'page'>) {
+  const [filters, setFilters] = useState<UserFilters>({ ...initial, page: 1 })
 
   const query = useQuery({
     queryKey: [...usersKey, filters],

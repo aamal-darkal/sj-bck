@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Badge, Button, ConfirmButton, Page, Pagination, QueryState, Stack, Table, type Column } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/AuthContext'
 import type { User } from '../../auth/types'
+import type { UserFilters } from '../api/adminUsersApi'
 import { EmailVerifiedBadge } from '../components/EmailVerifiedBadge'
 import { UserFiltersForm } from '../components/UserFiltersForm'
 import { roleChangeError, useAdminUsers, useUpdateUserRole, useUpdateUserStatus } from '../hooks/useAdminUsers'
@@ -10,7 +11,11 @@ import { roleLabels } from '../labels'
 
 export function AdminUsersPage() {
   const [searchParams] = useSearchParams()
-  const { query, filters, applyFilters, goToPage } = useAdminUsers(searchParams.get('search') ?? '')
+  const { query, filters, applyFilters, goToPage } = useAdminUsers({
+    role: (searchParams.get('role') ?? '') as UserFilters['role'],
+    status: (searchParams.get('status') ?? '') as UserFilters['status'],
+    search: searchParams.get('search') ?? '',
+  })
   const updateStatus = useUpdateUserStatus()
   const updateRole = useUpdateUserRole()
   const canManageAdmins = useAuth().user?.is_main_admin === true
