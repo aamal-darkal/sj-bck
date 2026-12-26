@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BackLink } from './BackLink'
 import { InfoHeading } from './InfoTip'
 import styles from './layout.module.css'
 
@@ -19,13 +20,16 @@ export function Page({ title, subtitle, info, actions, narrow = false, medium = 
     <section className={`${styles.page} ${narrow ? styles.narrow : medium ? styles.medium : ''}`}>
       <header className={styles.pageHeader}>
         <div className={styles.titleBlock}>
-          {info ? (
-            <InfoHeading info={info}>
+          <div className={styles.titleRow}>
+            <BackLink />
+            {info ? (
+              <InfoHeading info={info}>
+                <h1>{title}</h1>
+              </InfoHeading>
+            ) : (
               <h1>{title}</h1>
-            </InfoHeading>
-          ) : (
-            <h1>{title}</h1>
-          )}
+            )}
+          </div>
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
         </div>
         {actions && <div className={styles.actions}>{actions}</div>}
