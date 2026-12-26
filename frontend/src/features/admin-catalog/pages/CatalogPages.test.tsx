@@ -147,8 +147,9 @@ describe('categories page', () => {
     const list = await screen.findByRole('list', { name: 'التصنيفات الفرعية لـ مشفى' })
     expect(within(list).getByText('مشفى عيون')).toBeInTheDocument()
 
-    await userEvent.type(screen.getByLabelText('تصنيف فرعي جديد'), 'مشفى قلبية')
-    await userEvent.click(screen.getAllByRole('button', { name: 'إضافة' }).at(-1)!)
+    const name = screen.getByLabelText('تصنيف فرعي جديد')
+    await userEvent.type(name, 'مشفى قلبية')
+    await userEvent.click(within(name.closest('form')!).getByRole('button', { name: 'إضافة' }))
 
     await waitFor(() => expect(requests.find((request) => request.url.endsWith('/sub-categories'))?.data).toEqual({ name: 'مشفى قلبية' }))
   })

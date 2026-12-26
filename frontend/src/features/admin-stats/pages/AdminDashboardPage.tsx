@@ -18,6 +18,7 @@ export function AdminDashboardPage() {
       actions={
         <SelectField
           label="الفترة"
+          inlineLabel
           value={String(days)}
           onChange={(event) => setDays(Number(event.target.value) as StatisticsRange)}
           options={statisticsRanges.map((value) => ({ value: String(value), label: `آخر ${value} يومًا` }))}

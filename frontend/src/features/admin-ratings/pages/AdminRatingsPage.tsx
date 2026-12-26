@@ -1,5 +1,5 @@
 import { errorMessage } from '../../../shared/api/ApiError'
-import { Alert, Badge, Button, Page, Pagination, QueryState, SelectField, Stack, Table, type Column } from '../../../shared/ui'
+import { Alert, Badge, Button, Page, Pagination, QueryState, SelectField, Stack, Stars, Table, type Column } from '../../../shared/ui'
 import { formatDateTime } from '../../../shared/utils/formatDate'
 import { useAdminRatings, useToggleRatingComment } from '../hooks/useAdminRatings'
 import type { AdminRating, HiddenFilter } from '../types'
@@ -24,7 +24,7 @@ export function AdminRatingsPage() {
   const columns: Column<AdminRating>[] = [
     { header: 'الهدف', cell: targetLabel },
     { header: 'السائح', cell: (rating) => rating.user.name },
-    { header: 'النجوم', cell: (rating) => <span aria-label={`${rating.stars} من 5`}>{'★'.repeat(rating.stars)}</span> },
+    { header: 'النجوم', cell: (rating) => <Stars value={rating.stars} /> },
     { header: 'التعليق', cell: (rating) => rating.comment },
     { header: 'التاريخ', nowrap: true, cell: (rating) => formatDateTime(rating.created_at) },
     {
@@ -52,6 +52,7 @@ export function AdminRatingsPage() {
       actions={
         <SelectField
           label="الحالة"
+          inlineLabel
           placeholder="كل التعليقات"
           value={hidden}
           onChange={(event) => filterByHidden(event.target.value as HiddenFilter)}

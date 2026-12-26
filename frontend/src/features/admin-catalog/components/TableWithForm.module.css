@@ -8,20 +8,23 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-width: 0;
 }
 
 .shortcut {
   align-self: flex-start;
 }
 
+.records,
 .form {
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
+}
+
+.form {
   scroll-margin-block: var(--space-4);
 }
 
@@ -29,10 +32,10 @@
   border-color: var(--color-primary);
 }
 
-/* The form sits beside the table and stays in view while the table scrolls. */
+/* The form sits at the start side, before the table, and stays in view while the table scrolls. */
 @media (min-width: 1200px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 18rem;
+    grid-template-columns: 18rem minmax(0, 1fr);
     align-items: start;
   }
 
@@ -41,6 +44,7 @@
   }
 
   .form {
+    order: -1;
     position: sticky;
     inset-block-start: var(--space-4);
   }

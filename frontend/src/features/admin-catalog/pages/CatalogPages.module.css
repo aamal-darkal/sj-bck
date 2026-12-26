@@ -1,5 +1,5 @@
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
 }

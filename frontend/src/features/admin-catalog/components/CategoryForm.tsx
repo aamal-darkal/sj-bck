@@ -19,8 +19,8 @@ export function CategoryForm({ category, onDone }: CategoryFormProps) {
   return (
     <form onSubmit={submit} noValidate>
       <Stack>
-        <InfoHeading info="التصنيف الرئيسي مثل فندق أو مطعم. أما التصنيف الفرعي فيُضاف بفتح تصنيفه الرئيسي من القائمة في الأسفل.">
-          <h2>{category ? `تعديل التصنيف الرئيسي: ${category.name}` : 'إضافة تصنيف رئيسي جديد'}</h2>
+        <InfoHeading info="التصنيف الرئيسي مثل فندق أو مطعم. أما التصنيف الفرعي فيُضاف بفتح تصنيفه الرئيسي من القائمة.">
+          <h2>{category ? `تعديل: ${category.name}` : 'إضافة تصنيف رئيسي'}</h2>
         </InfoHeading>
         <FormRootError errors={errors} />
         <TextField label="اسم التصنيف" error={errors.name?.message} {...form.register('name')} />

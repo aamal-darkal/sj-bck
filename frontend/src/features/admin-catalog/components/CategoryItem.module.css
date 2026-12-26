@@ -1,13 +1,9 @@
 .item {
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  border-block-end: var(--border-width) solid var(--color-border);
 }
 
-.item[open] {
-  border-color: var(--color-primary);
+.item:last-child {
+  border-block-end: none;
 }
 
 .summary {
@@ -15,7 +11,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
   list-style: none;
 }

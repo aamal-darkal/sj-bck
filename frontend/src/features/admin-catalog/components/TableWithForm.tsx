@@ -11,7 +11,7 @@ type TableWithFormProps = {
   children: ReactNode
 }
 
-/** Records first, with a small form beside them on wide screens and below them on narrow ones. */
+/** Records with a small form: before them (on the right in Arabic) on wide screens, below them on narrow ones. */
 export function TableWithForm({ form, formRef, isEditing = false, onAdd, children }: TableWithFormProps) {
   return (
     <div className={styles.layout}>

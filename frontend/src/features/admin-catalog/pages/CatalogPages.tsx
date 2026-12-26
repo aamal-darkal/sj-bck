@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { Badge, Card, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
+import { Badge, Page, Pagination, QueryState } from '../../../shared/ui'
 import { useCategories, useComplaintReasons, useTransportModes } from '../../catalog/hooks/useCatalog'
 import type { Category } from '../../catalog/types'
 import { CategoryItem } from '../components/CategoryItem'
 import { CategoryForm } from '../components/CategoryForm'
 import { CrudSection } from '../components/CrudSection'
 import { ComplaintReasonForm, InterestForm, TransportModeForm } from '../components/ReferenceForms'
+import { TableWithForm } from '../components/TableWithForm'
 import { useAdminInterests, useDeleteComplaintReason, useDeleteTransportMode } from '../hooks/useAdminCatalog'
 import { usePagedList } from '../hooks/usePagedList'
 import styles from './CatalogPages.module.css'
@@ -18,29 +19,29 @@ export function CategoriesPage() {
   const [editing, setEditing] = useState<Category | null>(null)
   const formRef = useRef<HTMLDivElement>(null)
 
-  const startEditing = (category: Category) => {
+  const showForm = (category: Category | null) => {
     setEditing(category)
-    formRef.current?.scrollIntoView?.({ block: 'center' })
+    formRef.current?.scrollIntoView?.({ block: 'nearest' })
   }
 
   return (
     <Page title="التصنيفات" info="التصنيفات الرئيسية والفرعية للمزودين.">
-      <Card>
-        <div key={editing?.id ?? 'new'} ref={formRef}>
-          <CategoryForm category={editing} onDone={() => setEditing(null)} />
-        </div>
-      </Card>
-      <QueryState isPending={categories.isPending} error={categories.error} isEmpty={meta.total === 0} emptyMessage="لا توجد تصنيفات.">
-        <Stack>
-          <h2>التصنيفات الرئيسية ({meta.total})</h2>
+      <TableWithForm
+        formRef={formRef}
+        isEditing={editing !== null}
+        onAdd={() => showForm(null)}
+        form={<CategoryForm key={editing?.id ?? 'new'} category={editing} onDone={() => setEditing(null)} />}
+      >
+        <h2>التصنيفات الرئيسية وفروعها</h2>
+        <QueryState isPending={categories.isPending} error={categories.error} isEmpty={meta.total === 0} emptyMessage="لا توجد تصنيفات.">
           <div className={styles.list}>
             {rows.map((category) => (
-              <CategoryItem key={category.id} category={category} onEdit={startEditing} />
+              <CategoryItem key={category.id} category={category} onEdit={showForm} />
             ))}
           </div>
           <Pagination meta={meta} onPageChange={goToPage} />
-        </Stack>
-      </QueryState>
+        </QueryState>
+      </TableWithForm>
     </Page>
   )
 }

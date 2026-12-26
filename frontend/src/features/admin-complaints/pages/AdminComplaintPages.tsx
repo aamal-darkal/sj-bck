@@ -28,6 +28,7 @@ export function AdminComplaintsPage() {
       actions={
         <SelectField
           label="الحالة"
+          inlineLabel
           placeholder="كل الحالات"
           value={filters.status}
           onChange={(event) => filterByStatus(event.target.value as ComplaintStatus | '')}

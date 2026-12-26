@@ -85,6 +85,7 @@ export function AdminProvidersPage() {
       actions={
         <SelectField
           label="حالة الحساب"
+          inlineLabel
           options={statusOptions}
           value={status}
           onChange={(event) => {

@@ -61,11 +61,12 @@ export function AdminBookingsPage() {
 
   return (
     <Page
-      title="متابعة الحجوزات"
+      title="حجوزات تحتاج متابعة"
       info="تابع الحجوزات المتأخرة والمرفوضة وتواصل مع الأطراف. المتأخر هو حجز بقي قيد الإرسال أو بانتظار المزوّد أكثر من 24 ساعة. المرفوض وما تعذّر إرساله، وما ألغاه السائح ولم يُلغَ عند المزوّد، تظهر دائمًا. القائمة للمتابعة فقط، والقرار عند المزوّد."
       actions={
         <SelectField
           label="نوع المتابعة"
+          inlineLabel
           placeholder="الكل"
           value={filters.kind}
           onChange={(event) => filterByKind(event.target.value as AttentionKind | '')}

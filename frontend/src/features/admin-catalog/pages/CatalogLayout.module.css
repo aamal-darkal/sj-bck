@@ -2,6 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  padding-inline-end: var(--page-header-end, 0);
 }
 
 .tab {
