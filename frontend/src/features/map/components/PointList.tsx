@@ -15,7 +15,7 @@ export function PointList({ points, selectedKey, onSelect }: PointListProps) {
         <li key={pointKey(point)}>
           <button type="button" className={styles.item} aria-pressed={pointKey(point) === selectedKey} onClick={() => onSelect(point)}>
             <span>{point.name}</span>
-            <span className={styles.kind}>{point.type === 'place' ? 'مكان' : 'خدمة'}</span>
+            <span className={styles.kind}>{point.type === 'place' ? 'مكان' : 'مزود خدمة'}</span>
           </button>
         </li>
       ))}

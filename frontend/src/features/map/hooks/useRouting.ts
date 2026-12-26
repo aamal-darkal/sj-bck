@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { isInsideSyria, outsideSyriaMessage, type GeoPoint } from '../../../shared/geo/syria'
 import { plansApi } from '../../plans/api/plansApi'
 import { planKeys } from '../../plans/hooks/usePlans'
-import { useNearMe } from '../../places/hooks/usePlaces'
 import { routeApi } from '../api/routeApi'
 import { routeStartOf, type RouteStart } from '../routeStart'
 import type { MapPoint } from '../types'
+import { useNearMe } from './useNearMe'
 
 /** The route to a chosen point: the start comes from a plan (its start point or first located item) or from "my location". */
 export function useRouting() {
@@ -19,15 +19,16 @@ export function useRouting() {
   const plans = useQuery({ queryKey: planKeys.list(1), queryFn: () => plansApi.list(1), enabled: isOpen })
   const plan = useQuery({ queryKey: planKeys.detail(Number(planId)), queryFn: () => plansApi.get(Number(planId)), enabled: isOpen && planId !== '' && mine === null })
 
-  const nearMe = useNearMe((point) => {
+  const nearMe = useNearMe()
+
+  const startFrom = (point: GeoPoint) => {
+    setOutside(!isInsideSyria(point))
+
     if (isInsideSyria(point)) {
-      setOutside(false)
       setMine(point)
       setPlanId('')
-    } else {
-      setOutside(true)
     }
-  })
+  }
 
   const start: RouteStart | null = mine ? { point: mine, label: 'موقعي' } : plan.data ? routeStartOf(plan.data) : null
   const destination: GeoPoint | null = target ? { latitude: target.latitude, longitude: target.longitude } : null
@@ -60,7 +61,7 @@ export function useRouting() {
     needsStart: !mine && plan.isSuccess && start === null,
     route,
     line: route.data ? route.data.geometry.coordinates.map(([longitude, latitude]): [number, number] => [latitude, longitude]) : null,
-    locate: nearMe.locate,
+    locate: () => nearMe.locate(startFrom),
     isLocating: nearMe.isLocating,
     locationProblem: outside ? outsideSyriaMessage : nearMe.problem,
   }

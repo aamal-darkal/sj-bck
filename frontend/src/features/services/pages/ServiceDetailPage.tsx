@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Badge, Card, Page, QueryState, RatingSummary, Stack } from '../../../shared/ui'
 import { ComplaintSection } from '../../complaints/components/ComplaintSection'
 import { formatDuration } from '../../places/format'
@@ -21,7 +21,7 @@ export function ServiceDetailPage() {
           <div className={styles.layout}>
             <Stack gap={5}>
               <Stack direction="row" gap={2} align="center">
-                <span>{data.provider_name}</span>
+                {data.provider ? <Link to={`/providers/${data.provider.id}`}>{data.provider.business_name}</Link> : <span>{data.provider_name}</span>}
                 {data.template_name && <Badge>{data.template_name}</Badge>}
                 <Badge tone={data.avg_rating === null ? 'neutral' : 'success'}>
                   <RatingSummary average={data.avg_rating} count={data.ratings_count} />

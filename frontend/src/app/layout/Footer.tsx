@@ -6,7 +6,7 @@ import styles from './Footer.module.css'
 type FooterLink = { to: string; label: string }
 
 const exploreLinks: FooterLink[] = [
-  { to: '/places', label: 'الأماكن السياحية' },
+  { to: '/places', label: 'الأماكن والخدمات' },
   { to: '/map', label: 'خريطة الأماكن والخدمات' },
   { to: '/group-trips', label: 'الرحلات الجماعية' },
 ]

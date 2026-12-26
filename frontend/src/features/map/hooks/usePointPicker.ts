@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { isInsideSyria, outsideSyriaMessage, roundPoint, type GeoPoint } from '../../../shared/geo/syria'
-import { useNearMe } from '../../places/hooks/usePlaces'
 import type { PlaceSearcher, PlaceSearchResult } from '../types'
+import { useNearMe } from './useNearMe'
 
 const searchMessages = {
   none: 'لم يُعثر على نتائج. اضغط على الخريطة لتحديد الموقع.',
@@ -32,7 +32,7 @@ export function usePointPicker(initial: GeoPoint | null, search?: PlaceSearcher)
     return true
   }
 
-  const nearMe = useNearMe((point) => choose(point, 15))
+  const nearMe = useNearMe()
 
   const runSearch = async () => {
     const text = query.trim()
@@ -70,7 +70,7 @@ export function usePointPicker(initial: GeoPoint | null, search?: PlaceSearcher)
       choose(result, 15)
       setResults([])
     },
-    locate: nearMe.locate,
+    locate: () => nearMe.locate((point) => choose(point, 15)),
     isLocating: nearMe.isLocating,
   }
 }

@@ -1,11 +1,17 @@
+.layout,
 .grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
 @media (min-width: 768px) {
+  .layout {
+    grid-template-columns: var(--filter-panel-width) minmax(0, 1fr);
+    align-items: start;
+  }
+
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--image-thumb-size) * 2), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   }
 }

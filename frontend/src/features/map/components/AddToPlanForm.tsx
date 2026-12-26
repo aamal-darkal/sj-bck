@@ -3,20 +3,19 @@ import { FormRootError } from '../../../shared/forms/FormRootError'
 import { Alert, Button, SelectField, Stack, TextField } from '../../../shared/ui'
 import { useItemForm } from '../../plans/hooks/usePlans'
 import type { Plan } from '../../plans/types'
-import type { MapPoint } from '../types'
 
 type AddToPlanFormProps = {
   plan: Plan
-  point: MapPoint
+  target: { type: 'place' | 'service'; id: number }
   onAdded: () => void
 }
 
 /** The place or service is already chosen; the tourist only picks the day and the times. */
-export function AddToPlanForm({ plan, point, onAdded }: AddToPlanFormProps) {
+export function AddToPlanForm({ plan, target, onAdded }: AddToPlanFormProps) {
   const { form, submit, isPending } = useItemForm(plan, null, onAdded, {
-    item_type: point.type === 'place' ? 'place' : 'service',
-    place_id: point.type === 'place' ? String(point.id) : '',
-    service_id: point.type === 'service' ? String(point.id) : '',
+    item_type: target.type,
+    place_id: target.type === 'place' ? String(target.id) : '',
+    service_id: target.type === 'service' ? String(target.id) : '',
   })
   const { errors } = form.formState
   const itemType = useWatch({ control: form.control, name: 'item_type' })
@@ -28,7 +27,7 @@ export function AddToPlanForm({ plan, point, onAdded }: AddToPlanFormProps) {
       <Stack gap={3}>
         <FormRootError errors={errors} />
         {itemError && <Alert tone="danger">{itemError}</Alert>}
-        {point.type === 'service' && (
+        {target.type === 'service' && (
           <SelectField
             label="نوع الإضافة"
             options={[

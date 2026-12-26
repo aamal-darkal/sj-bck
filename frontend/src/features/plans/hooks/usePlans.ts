@@ -113,7 +113,7 @@ export function useItemSearch(kind: 'place' | 'service', search: string) {
     queryFn: async () =>
       kind === 'place'
         ? (
-            await placesApi.list({ page: 1, governorate_id: '', interest_id: '', search, outdoor: '', free: false, near: null, radius_km: 25 })
+            await placesApi.list({ page: 1, governorate_id: '', interest_id: '', search, outdoor: '', free: false })
           ).data.map((place) => ({ id: place.id, label: `${place.name} — ${place.governorate_name ?? ''}` }))
         : (await plansApi.searchServices(search)).map((service) => ({ id: service.id, label: `${service.name} — ${service.provider_name ?? ''}` })),
     placeholderData: keepPreviousData,

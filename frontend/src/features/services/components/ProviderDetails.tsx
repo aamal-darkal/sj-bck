@@ -18,14 +18,14 @@ function contactHref({ type, value }: ProviderContact): string | null {
 }
 
 /** What the provider publishes about itself: public contacts, working hours and images. */
-export function ProviderDetails({ provider }: { provider: PublicProvider }) {
+export function ProviderDetails({ provider, title = provider.business_name }: { provider: PublicProvider; title?: string }) {
   const images = [...(provider.main_image_url ? [provider.main_image_url] : []), ...provider.images.map((image) => image.url)]
 
   return (
     <section aria-label="مزود الخدمة">
       <Card>
         <Stack gap={3}>
-          <h2>{provider.business_name}</h2>
+          <h2>{title}</h2>
           {provider.contacts.length > 0 && (
             <ul className={styles.contacts} aria-label="وسائل التواصل">
               {provider.contacts.map((contact) => {

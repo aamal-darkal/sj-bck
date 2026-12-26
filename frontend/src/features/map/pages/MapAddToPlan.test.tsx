@@ -23,7 +23,7 @@ vi.mock('../components/MapView', () => ({
 }))
 
 const citadel: MapPoint = { id: 3, type: 'place', name: 'قلعة دمشق', latitude: 33.51167, longitude: 36.30194, avg_rating: null, ratings_count: 0, tags: [] }
-const room: MapPoint = { id: 7, type: 'service', name: 'غرفة مزدوجة', latitude: 33.52, longitude: 36.31, avg_rating: null, ratings_count: 0, tags: [] }
+const hotel: MapPoint = { id: 7, type: 'provider', name: 'فندق الياسمين', latitude: 33.52, longitude: 36.31, avg_rating: null, ratings_count: 0, tags: [] }
 
 const plan = {
   id: 11,
@@ -43,8 +43,9 @@ const plan = {
 
 const meta = { current_page: 1, last_page: 1, per_page: 20, total: 1 }
 const base = [
-  { url: '/map/points', body: { data: [citadel, room], meta: { truncated: false, limit: 300 } } },
+  { url: '/map/points', body: { data: [citadel, hotel], meta: { truncated: false, limit: 300 } } },
   { url: '/governorates', body: { data: [] } },
+  { url: '/providers/7', body: { data: { id: 7, services: [{ id: 21, name: 'غرفة مزدوجة', price: '40.00', pricing_unit: 'per_night' }, { id: 22, name: 'جناح', price: '90.00', pricing_unit: 'per_night' }] } } },
   { url: '/interests', body: { data: [] } },
   { url: '/categories', body: { data: [] } },
 ]
@@ -90,23 +91,25 @@ describe('add to plan from the map', () => {
     })
   })
 
-  it('adds a service as a service item, or as a stay with a departure day', async () => {
+  it('adds a chosen service of a provider, also as a stay with a departure day', async () => {
     const requests = mockApi([
       ...base,
       { url: '/plans', body: { data: [plan], meta } },
       { method: 'POST', url: '/plans/11/items', status: 201, body: { data: plan } },
     ])
     renderMap()
-    await openMarker('غرفة مزدوجة')
+    await openMarker('فندق الياسمين')
 
     await userEvent.click(screen.getByRole('button', { name: 'إضافة إلى خطة' }))
     await userEvent.selectOptions(await screen.findByLabelText('الخطة'), '11')
+    expect(screen.queryByRole('form', { name: 'إضافة إلى الخطة' })).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('الخدمة'), '22')
     await userEvent.selectOptions(screen.getByLabelText('نوع الإضافة'), 'stay')
     await userEvent.selectOptions(screen.getByLabelText('يوم المغادرة'), '3')
     await userEvent.click(screen.getByRole('button', { name: 'إضافة إلى الخطة' }))
 
     await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ item_type: 'stay', day_no: 1, end_day_no: 3, service_id: 7 })
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ item_type: 'stay', day_no: 1, end_day_no: 3, service_id: 22 })
   })
 
   it('shows the server error when the times clash', async () => {
@@ -143,7 +146,7 @@ describe('add to plan from the map', () => {
     await userEvent.click(screen.getByRole('button', { name: 'إضافة إلى خطة' }))
     await screen.findByLabelText('الخطة')
 
-    await userEvent.click(screen.getByRole('button', { name: 'علامة غرفة مزدوجة' }))
+    await userEvent.click(screen.getByRole('button', { name: 'علامة فندق الياسمين' }))
 
     expect(screen.queryByLabelText('الخطة')).not.toBeInTheDocument()
   })

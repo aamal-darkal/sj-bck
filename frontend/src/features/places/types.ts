@@ -30,7 +30,6 @@ export type Place = {
   ratings_count: number
   is_active: boolean
   main_image_url: string | null
-  distance_km?: number
   interests?: { id: number; short_name: string }[]
   working_hours?: PlaceHour[]
   images?: PlaceImage[]
@@ -41,6 +40,17 @@ export type Governorate = {
   name: string
 }
 
+/** The filters of the places and services page. */
+export type ExploreFilters = PlaceFilters & {
+  show_places: boolean
+  show_services: boolean
+  tourism: boolean
+  medical: boolean
+  educational: boolean
+  category_id: string
+  sub_category_id: string
+}
+
 export type PlaceFilters = {
   page: number
   governorate_id: string
@@ -48,6 +58,4 @@ export type PlaceFilters = {
   search: string
   outdoor: '' | '1' | '0'
   free: boolean
-  near: { latitude: number; longitude: number } | null
-  radius_km: number
 }

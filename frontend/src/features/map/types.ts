@@ -1,4 +1,4 @@
-export type MapPointType = 'place' | 'service'
+export type MapPointType = 'place' | 'provider'
 
 export type MapPoint = {
   id: number
@@ -21,6 +21,9 @@ export type MapBounds = { south: number; west: number; north: number; east: numb
 export type MapKind = 'both' | 'places' | 'services'
 
 export type MapFilters = {
+  /** Only points around the user, up to radius_km away. */
+  nearby: boolean
+  radius_km: number
   type: MapKind
   search: string
   interest_id: string
@@ -28,6 +31,7 @@ export type MapFilters = {
   outdoor: '' | '1' | '0'
   free: boolean
   category_id: string
+  sub_category_id: string
   bookable: boolean
 }
 

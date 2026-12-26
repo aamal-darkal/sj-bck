@@ -33,6 +33,7 @@ import { NewPlanPage, PlanPage, PlansPage } from '../features/plans/pages/PlanPa
 import { MapPage } from '../features/map/pages/MapPage'
 import { PlaceDetailPage } from '../features/places/pages/PlaceDetailPage'
 import { PlacesPage } from '../features/places/pages/PlacesPage'
+import { ProviderPage } from '../features/providers/pages/ProviderPage'
 import { ServiceDetailPage } from '../features/services/pages/ServiceDetailPage'
 import { MyComplaintsPage } from '../features/complaints/pages/MyComplaintsPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
       { path: 'map', element: <MapPage /> },
       { path: 'places', element: <PlacesPage /> },
       { path: 'places/:placeId', element: <PlaceDetailPage /> },
+      { path: 'providers/:providerId', element: <ProviderPage /> },
       { path: 'services/:serviceId', element: <ServiceDetailPage /> },
       { path: 'group-trips', element: <GroupTripsPage /> },
       { path: 'group-trips/:tripId', element: <GroupTripPage /> },

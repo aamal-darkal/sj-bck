@@ -12,8 +12,6 @@ export const placesApi = {
         search: filters.search || undefined,
         outdoor: filters.outdoor || undefined,
         free: filters.free ? 1 : undefined,
-        near: filters.near ? `${filters.near.latitude},${filters.near.longitude}` : undefined,
-        radius_km: filters.near ? filters.radius_km : undefined,
       },
     })
     return data

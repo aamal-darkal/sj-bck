@@ -38,6 +38,7 @@ export type ServiceDetail = {
   name: string
   template_name?: string
   provider_name?: string
+  governorate_name?: string | null
   price: string
   pricing_unit: PricingUnit
   estimated_duration_minutes: number | null

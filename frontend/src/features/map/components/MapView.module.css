@@ -14,6 +14,19 @@
   font-family: var(--font-family);
 }
 
+.map :global(.leaflet-popup-content-wrapper) {
+  border-radius: var(--radius-lg);
+}
+
+.map :global(.leaflet-popup-content) {
+  margin: var(--space-3);
+  direction: rtl;
+  text-align: start;
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height);
+}
+
 .map :global(.leaflet-tooltip) {
   direction: rtl;
   font-family: var(--font-family);

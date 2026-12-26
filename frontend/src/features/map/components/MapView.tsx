@@ -1,11 +1,13 @@
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { syriaBounds, type GeoPoint } from '../../../shared/geo/syria'
+import { closeOnLeave } from '../../../shared/utils/closeOnLeave'
 import type { MapBounds } from '../types'
 import styles from './MapView.module.css'
 
-export type MarkerKind = 'place' | 'service' | 'point' | 'start' | 'end'
+export type MarkerKind = 'place' | 'provider' | 'point' | 'start' | 'end'
 
 export type MapMarker = GeoPoint & {
   id: string
@@ -23,6 +25,10 @@ export type MapViewProps = {
   focus?: (GeoPoint & { zoom?: number }) | null
   /** Where the map starts; Syria as a whole when missing. */
   initialView?: (GeoPoint & { zoom: number }) | null
+  /** Shown in a bubble over the selected marker. */
+  popup?: ReactNode
+  /** The mouse left the bubble, or a press landed outside it. */
+  onPopupClose?: () => void
   onBoundsChange?: (bounds: MapBounds) => void
   onMarkerSelect?: (id: string) => void
   onMapClick?: (point: GeoPoint) => void
@@ -33,7 +39,7 @@ const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 
 const kindTokens: Record<MarkerKind, string> = {
   place: '--color-map-place',
-  service: '--color-map-service',
+  provider: '--color-map-service',
   point: '--color-map-point',
   start: '--color-map-point',
   end: '--color-map-place',
@@ -51,16 +57,20 @@ function ignorePlainScroll(event: WheelEvent) {
 }
 
 /** The only place that talks to Leaflet: it draws markers and a route and reports the visible area and taps. */
-export function MapView({ label, markers = [], selectedId = null, line = null, focus = null, initialView = null, onBoundsChange, onMarkerSelect, onMapClick }: MapViewProps) {
+export function MapView({ label, markers = [], selectedId = null, line = null, focus = null, initialView = null, popup, onPopupClose, onBoundsChange, onMarkerSelect, onMapClick }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const markerLayer = useRef<L.LayerGroup | null>(null)
   const lineLayer = useRef<L.LayerGroup | null>(null)
-  const handlers = useRef({ onBoundsChange, onMarkerSelect, onMapClick })
+  const handlers = useRef({ onPopupClose, onBoundsChange, onMarkerSelect, onMapClick })
   const startView = useRef(initialView)
+  const [popupElement] = useState(() => document.createElement('div'))
+  const selected = popup ? markers.find((marker) => marker.id === selectedId) : undefined
+  const popupLatitude = selected?.latitude
+  const popupLongitude = selected?.longitude
 
   useEffect(() => {
-    handlers.current = { onBoundsChange, onMarkerSelect, onMapClick }
+    handlers.current = { onPopupClose, onBoundsChange, onMarkerSelect, onMapClick }
   })
 
   useEffect(() => {
@@ -140,5 +150,27 @@ export function MapView({ label, markers = [], selectedId = null, line = null, f
     }
   }, [focus])
 
-  return <div ref={container} className={styles.map} role="region" aria-label={label} dir="ltr" />
+  useEffect(() => {
+    if (popupLatitude === undefined || popupLongitude === undefined) {
+      return
+    }
+
+    const bubble = L.popup({ closeButton: false, closeOnClick: false, closeOnEscapeKey: false, minWidth: 230, maxWidth: 240, offset: [0, -4] })
+      .setLatLng([popupLatitude, popupLongitude])
+      .setContent(popupElement)
+      .openOn(map.current!)
+    const stopWatching = closeOnLeave(bubble.getElement()!, () => handlers.current.onPopupClose?.())
+
+    return () => {
+      stopWatching()
+      bubble.remove()
+    }
+  }, [popupElement, popupLatitude, popupLongitude])
+
+  return (
+    <>
+      <div ref={container} className={styles.map} role="region" aria-label={label} dir="ltr" />
+      {selected && createPortal(popup, popupElement)}
+    </>
+  )
 }

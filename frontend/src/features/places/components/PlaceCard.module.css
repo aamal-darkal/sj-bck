@@ -1,7 +1,51 @@
+.card {
+  position: relative;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.card:hover {
+  outline: var(--border-width) solid var(--color-primary);
+}
+
+/* The title link covers the whole card, so the title itself looks like plain text. */
+.card h2 a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.card h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+}
+
 .image {
   display: block;
   width: 100%;
   aspect-ratio: var(--image-thumb-aspect);
   object-fit: cover;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: linear-gradient(160deg, var(--color-primary-soft), var(--color-success-bg));
+  color: var(--color-primary-strong);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
 }
