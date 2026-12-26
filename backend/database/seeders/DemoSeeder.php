@@ -19,6 +19,7 @@ class DemoSeeder extends Seeder
 
         $this->call([
             ProviderSeeder::class,
+            ProviderImageSeeder::class,
             ServiceSeeder::class,
             ServicePeriodSeeder::class,
             ProviderIntegrationSeeder::class,
