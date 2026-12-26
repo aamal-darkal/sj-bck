@@ -3,7 +3,7 @@ import { Button } from './Button'
 import styles from './Pagination.module.css'
 
 type PaginationProps = {
-  meta: PaginationMeta
+  meta: Pick<PaginationMeta, 'current_page' | 'last_page'>
   onPageChange: (page: number) => void
 }
 

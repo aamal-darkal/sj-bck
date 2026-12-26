@@ -21,7 +21,7 @@ describe('shared ui', () => {
 
   it('moves between pages', async () => {
     const onPageChange = vi.fn()
-    render(<Pagination meta={{ current_page: 1, last_page: 3, per_page: 20, total: 50 }} onPageChange={onPageChange} />)
+    render(<Pagination meta={{ current_page: 1, last_page: 3 }} onPageChange={onPageChange} />)
 
     expect(screen.getByRole('button', { name: 'السابق' })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'التالي' }))

@@ -1,0 +1,16 @@
+.stars {
+  white-space: nowrap;
+  letter-spacing: 0.15em;
+}
+
+.filled {
+  color: var(--color-star);
+}
+
+.empty {
+  color: var(--color-border);
+}
+
+.summary {
+  white-space: nowrap;
+}

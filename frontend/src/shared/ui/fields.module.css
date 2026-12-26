@@ -6,6 +6,22 @@
   min-width: min(100%, 12rem);
 }
 
+.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inline .label {
+  flex-shrink: 0;
+  width: var(--inline-label-width, auto);
+}
+
+.inline .control {
+  flex: 1;
+  min-width: 0;
+}
+
 .label {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
@@ -37,10 +53,21 @@
   border-color: var(--color-danger);
 }
 
+/* Keeps a date or time beside its picker icon. */
+.control::-webkit-datetime-edit {
+  text-align: right;
+}
+
 .textarea {
   min-height: calc(var(--control-height) * 2.5);
   resize: vertical;
   border-radius: var(--field-radius);
+}
+
+.range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--color-primary);
 }
 
 .hint {
@@ -67,4 +94,16 @@
 
 .checkbox .error {
   flex-basis: 100%;
+}
+
+.checkboxGroup {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.stacked {
+  grid-template-columns: minmax(0, 1fr);
 }

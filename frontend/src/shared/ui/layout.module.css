@@ -102,6 +102,18 @@
   }
 }
 
+.card.compact {
+  padding: var(--space-3);
+}
+
+/* Shorter fields where a mouse is likely; phones keep the full touch height. */
+@media (min-width: 768px) {
+  .card.compact {
+    --control-height: 2.5rem;
+    --control-padding-block: var(--space-1);
+  }
+}
+
 .highlighted {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);

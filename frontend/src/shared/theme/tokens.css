@@ -37,6 +37,7 @@
 
   --font-family: Tajawal, Tahoma, 'Segoe UI', sans-serif;
   --font-family-display: 'El Messiri', Tajawal, Tahoma, sans-serif;
+  --font-size-2xs: 0.625rem;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
@@ -92,6 +93,7 @@
   --map-height: 28rem;
   --map-min-height: 18rem;
   --map-panel-width: 20rem;
+  --filter-panel-width: 18rem;
 }
 
 [data-theme='b'] {

@@ -55,6 +55,13 @@ export function Stack({ direction = 'column', gap = 4, align, children }: StackP
 }
 
 /** A surface; `highlighted` marks something that needs attention, such as an unread item. */
-export function Card({ children, highlighted = false }: { children: ReactNode; highlighted?: boolean }) {
-  return <div className={`${styles.card} ${highlighted ? styles.highlighted : ''}`}>{children}</div>
+type CardProps = {
+  children: ReactNode
+  highlighted?: boolean
+  /** Less space around the content, for search boxes. */
+  compact?: boolean
+}
+
+export function Card({ children, highlighted = false, compact = false }: CardProps) {
+  return <div className={`${styles.card} ${highlighted ? styles.highlighted : ''} ${compact ? styles.compact : ''}`}>{children}</div>
 }
