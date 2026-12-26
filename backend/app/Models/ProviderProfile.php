@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FiltersByDistance;
 use Database\Factories\ProviderProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class ProviderProfile extends Model
 {
     /** @use HasFactory<ProviderProfileFactory> */
-    use HasFactory;
+    use FiltersByDistance, HasFactory;
 
     /**
      * @return array<string, string>
@@ -107,6 +108,14 @@ class ProviderProfile extends Model
     }
 
     /**
+     * @return HasMany<Service, $this>
+     */
+    public function visibleServices(): HasMany
+    {
+        return $this->services()->where('is_visible', true);
+    }
+
+    /**
      * @return BelongsTo<Governorate, $this>
      */
     public function governorate(): BelongsTo
@@ -133,4 +142,42 @@ class ProviderProfile extends Model
             ->whereHas('user', fn (Builder $user) => $user->where('status', 'active'));
     }
 
+    /**
+     * Publicly visible providers with something to offer, with the number of their visible services and the ratings of all of them together.
+     *
+     * @param  Builder<ProviderProfile>  $query
+     */
+    public function scopeBrowsable(Builder $query): void
+    {
+        $query->publiclyVisible()
+            ->whereHas('visibleServices')
+            ->withCount('visibleServices')
+            ->withSum('visibleServices as ratings_count', 'ratings_count')
+            ->addSelect(['avg_rating' => Service::query()
+                ->selectRaw('sum(avg_rating * ratings_count) * 1.0 / nullif(sum(ratings_count), 0)')
+                ->whereColumn('provider_id', 'provider_profiles.id')
+                ->where('is_visible', true)]);
+    }
+
+    /**
+     * The filters shared by the provider list and the map.
+     *
+     * @param  Builder<ProviderProfile>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    public function scopeMatching(Builder $query, array $filters): void
+    {
+        $query
+            ->when($filters['category_id'] ?? null, fn (Builder $query, int $id) => $query->where('main_category_id', $id))
+            ->when($filters['sub_category_id'] ?? null, fn (Builder $query, int $id) => $query->whereHas('subCategories', fn (Builder $query) => $query->whereKey($id)))
+            ->when($filters['trip_types'] ?? null, fn (Builder $query, array $types) => $query->whereHas('mainCategory.tripTypes', fn (Builder $query) => $query->whereIn('trip_type', $types)))
+            ->when($filters['interest_id'] ?? null, fn (Builder $query, int $id) => $query->where(
+                fn (Builder $query) => $query->whereHas('interests', fn (Builder $query) => $query->whereKey($id))
+                    ->orWhereHas('visibleServices.interests', fn (Builder $query) => $query->whereKey($id))
+            ))
+            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(
+                fn (Builder $query) => $query->whereLike('business_name', "%{$search}%")
+                    ->orWhereHas('visibleServices', fn (Builder $query) => $query->whereLike('name', "%{$search}%"))
+            ));
+    }
 }

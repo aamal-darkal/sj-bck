@@ -27,6 +27,7 @@ use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\Plans;
 use App\Http\Controllers\Profile;
 use App\Http\Controllers\Provider;
+use App\Http\Controllers\PublicProviderController;
 use App\Http\Controllers\Ratings;
 use App\Http\Controllers\RouteController;
 use App\Http\Controllers\ServiceController;
@@ -70,6 +71,8 @@ Route::middleware('throttle:public-reads')->group(function () {
 
     Route::get('places', [PlaceController::class, 'index'])->name('places.index');
     Route::get('places/{place}', [PlaceController::class, 'show'])->name('places.show');
+    Route::get('providers', [PublicProviderController::class, 'index'])->name('providers.index');
+    Route::get('providers/{provider}', [PublicProviderController::class, 'show'])->whereNumber('provider')->name('providers.show');
     Route::get('services', [ServiceController::class, 'index'])->name('services.index');
     Route::get('services/{service}', [ServiceController::class, 'show'])->name('services.show');
     Route::get('places/{place}/ratings', [Ratings\PlaceRatingController::class, 'index'])->name('places.ratings.index');

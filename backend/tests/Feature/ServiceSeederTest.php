@@ -25,7 +25,7 @@ class ServiceSeederTest extends TestCase
         }
     }
 
-    public function test_services_that_need_a_location_stand_at_their_provider_and_show_on_the_map(): void
+    public function test_services_that_need_a_location_stand_at_their_provider_and_the_providers_show_on_the_map(): void
     {
         $this->seed(DatabaseSeeder::class);
         $needLocation = fn () => Service::whereRelation('template', 'requires_location', true);
@@ -37,7 +37,7 @@ class ServiceSeederTest extends TestCase
             $this->assertSame($service->provider->longitude, $service->longitude, $service->name);
         }
 
-        $this->getJson(route('map.points', ['type' => 'services']))->assertOk()->assertJsonPath('meta.truncated', false)->assertJsonPath('data.0.type', 'service');
+        $this->getJson(route('map.points', ['type' => 'services']))->assertOk()->assertJsonPath('meta.truncated', false)->assertJsonPath('data.0.type', 'provider');
     }
 
     public function test_seeding_again_fills_a_missing_location_and_keeps_a_chosen_one(): void

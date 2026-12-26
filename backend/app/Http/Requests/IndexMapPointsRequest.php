@@ -9,7 +9,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * Filters for the map: the place and service filters plus the visible area ("bounds=south,west,north,east").
- * Filters that belong to one kind only (governorate, outdoor, free for places; category, sub-category, bookable for services)
+ * Filters that belong to one kind only (outdoor, free for places; category, sub-category, bookable for services)
  * leave the other kind out; sending both kinds of filter returns nothing.
  */
 class IndexMapPointsRequest extends FormRequest
@@ -100,7 +100,7 @@ class IndexMapPointsRequest extends FormRequest
 
     private function hasPlaceOnlyFilter(): bool
     {
-        return $this->filled('governorate_id') || $this->filled('outdoor') || $this->boolean('free');
+        return $this->filled('outdoor') || $this->boolean('free');
     }
 
     private function hasServiceOnlyFilter(): bool

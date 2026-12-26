@@ -4,14 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\IndexMapPointsRequest;
 use App\Http\Resources\MapPointResource;
+use App\Models\ProviderProfile;
 use App\Models\PublicPlace;
-use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Collection;
 
 /**
- * Light list of located places and services for the map, limited to the visible area.
+ * Light list of located places and service providers for the map, limited to the visible area.
  * "near" and "bounds" both apply when sent together (a point must satisfy both); with "near" the closest come first.
  */
 class MapPointController extends Controller
@@ -23,7 +23,7 @@ class MapPointController extends Controller
 
         $points = collect()
             ->when($request->includesPlaces(), fn (Collection $points) => $points->concat($this->places($request, $near)->limit($limit + 1)->get()))
-            ->when($request->includesServices(), fn (Collection $points) => $points->concat($this->services($request, $near)->limit($limit + 1)->get()));
+            ->when($request->includesServices(), fn (Collection $points) => $points->concat($this->providers($request, $near)->limit($limit + 1)->get()));
 
         $points = $near
             ? $points->sortBy('distance_sq')
@@ -55,27 +55,24 @@ class MapPointController extends Controller
     }
 
     /**
+     * One point per provider, at its own location. "near" sets the selected columns, so it comes before the counts of browsable().
+     *
      * @param  array{0: float, 1: float}|null  $near
-     * @return Builder<Service>
+     * @return Builder<ProviderProfile>
      */
-    private function services(IndexMapPointsRequest $request, ?array $near): Builder
+    private function providers(IndexMapPointsRequest $request, ?array $near): Builder
     {
-        return Service::query()
-            ->publiclyVisible()
-            ->whereNotNull('services.latitude')
-            ->whereNotNull('services.longitude')
-            ->with(['template', 'provider'])
-            ->when($request->validated('category_id'), fn (Builder $query, int $id) => $query->whereHas('template', fn (Builder $template) => $template->where('category_id', $id)))
-            ->when($request->validated('sub_category_id'), fn (Builder $query, int $id) => $query->whereHas('template', fn (Builder $template) => $template->where('sub_category_id', $id)))
-            ->when($request->validated('interest_id'), fn (Builder $query, int $id) => $query->whereHas('interests', fn (Builder $query) => $query->whereKey($id)))
-            ->when($request->boolean('bookable'), fn (Builder $query) => $query->bookable())
-            ->when($request->validated('search'), fn (Builder $query, string $search) => $query->where(
-                fn (Builder $query) => $query->whereLike('services.name', "%{$search}%")
-                    ->orWhereHas('provider', fn (Builder $provider) => $provider->whereLike('business_name', "%{$search}%"))
-            ))
+        return ProviderProfile::query()
             ->when($near, fn (Builder $query) => $query->near($near[0], $near[1], $request->radiusKm()))
-            ->when($request->bounds(), fn (Builder $query, array $bounds) => $this->withinBounds($query, 'services', $bounds))
-            ->when(! $near, fn (Builder $query) => $query->orderByDesc('services.avg_rating')->orderBy('services.id'));
+            ->browsable()
+            ->whereNotNull('provider_profiles.latitude')
+            ->whereNotNull('provider_profiles.longitude')
+            ->with('mainCategory')
+            ->matching($request->validated())
+            ->when($request->validated('governorate_id'), fn (Builder $query, int $id) => $query->where('governorate_id', $id))
+            ->when($request->boolean('bookable'), fn (Builder $query) => $query->whereHas('visibleServices', fn (Builder $query) => $query->bookable()))
+            ->when($request->bounds(), fn (Builder $query, array $bounds) => $this->withinBounds($query, 'provider_profiles', $bounds))
+            ->when(! $near, fn (Builder $query) => $query->orderByDesc('avg_rating')->orderBy('provider_profiles.id'));
     }
 
     /**

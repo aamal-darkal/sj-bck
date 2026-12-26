@@ -9,6 +9,7 @@ use App\Models\ProviderProfile;
 use App\Models\PublicPlace;
 use App\Models\Service;
 use App\Models\ServiceTemplate;
+use App\Models\SubCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,14 +17,12 @@ class MapPointsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function service(array $attributes = [], ?ProviderProfile $provider = null, ?ServiceTemplate $template = null): Service
+    private function provider(array $attributes = [], array $service = []): ProviderProfile
     {
-        $provider ??= ProviderProfile::factory()->create();
-        $template ??= ServiceTemplate::factory()->for($provider->mainCategory)->create();
+        $provider = ProviderProfile::factory()->create(['latitude' => 33.5100, 'longitude' => 36.3000, ...$attributes]);
+        Service::factory()->for($provider, 'provider')->for(ServiceTemplate::factory()->for($provider->mainCategory), 'template')->create($service);
 
-        return Service::factory()->for($template, 'template')->for($provider, 'provider')->create([
-            'latitude' => 33.5100, 'longitude' => 36.3000, ...$attributes,
-        ]);
+        return $provider;
     }
 
     private function place(array $attributes = []): PublicPlace
@@ -32,7 +31,7 @@ class MapPointsTest extends TestCase
     }
 
     /**
-     * @return array<int, string> "place:1" / "service:2", in response order
+     * @return array<int, string> "place:1" / "provider:2", in response order
      */
     private function points(array $query = []): array
     {
@@ -41,19 +40,20 @@ class MapPointsTest extends TestCase
             ->all();
     }
 
-    public function test_guests_get_active_places_and_visible_located_services_with_a_light_payload(): void
+    public function test_guests_get_active_places_and_visible_located_providers_with_a_light_payload(): void
     {
         $place = $this->place(['name' => 'قلعة دمشق']);
         $place->interests()->attach(Interest::factory()->create(['short_name' => 'تاريخ']));
         $this->place(['is_active' => false]);
-        $service = $this->service(['name' => 'غرفة مزدوجة']);
-        $this->service(['is_visible' => false]);
-        $this->service(['latitude' => null, 'longitude' => null]);
-        $this->service(provider: ProviderProfile::factory()->pending()->create());
+        $provider = $this->provider(['business_name' => 'فندق الياسمين']);
+        Service::factory()->for($provider, 'provider')->for(ServiceTemplate::factory()->for($provider->mainCategory), 'template')->create();
+        $this->provider(service: ['is_visible' => false]);
+        $this->provider(['latitude' => null, 'longitude' => null]);
+        $this->provider(['account_status' => 'pending']);
 
         $response = $this->getJson(route('map.points'))->assertOk();
 
-        $this->assertEqualsCanonicalizing(["place:{$place->id}", "service:{$service->id}"], $this->points());
+        $this->assertEqualsCanonicalizing(["place:{$place->id}", "provider:{$provider->id}"], $this->points());
         $response->assertJsonPath('meta.truncated', false)
             ->assertJsonStructure(['data' => [['id', 'type', 'name', 'latitude', 'longitude', 'avg_rating', 'ratings_count', 'tags']]]);
         $this->assertSame(['تاريخ'], collect($response->json('data'))->firstWhere('type', 'place')['tags']);
@@ -63,10 +63,10 @@ class MapPointsTest extends TestCase
     public function test_type_limits_the_kinds_returned(): void
     {
         $place = $this->place();
-        $service = $this->service();
+        $provider = $this->provider();
 
         $this->assertSame(["place:{$place->id}"], $this->points(['type' => 'places']));
-        $this->assertSame(["service:{$service->id}"], $this->points(['type' => 'services']));
+        $this->assertSame(["provider:{$provider->id}"], $this->points(['type' => 'services']));
         $this->assertCount(2, $this->points(['type' => 'both']));
         $this->getJson(route('map.points', ['type' => 'hotels']))->assertUnprocessable()->assertJsonValidationErrors('type');
     }
@@ -75,11 +75,11 @@ class MapPointsTest extends TestCase
     {
         $inside = $this->place(['latitude' => 33.51, 'longitude' => 36.30]);
         $this->place(['latitude' => 36.20, 'longitude' => 37.15]);
-        $service = $this->service(['latitude' => 33.52, 'longitude' => 36.31]);
-        $this->service(['latitude' => 34.73, 'longitude' => 36.71]);
+        $provider = $this->provider(['latitude' => 33.52, 'longitude' => 36.31]);
+        $this->provider(['latitude' => 34.73, 'longitude' => 36.71]);
 
         $this->assertEqualsCanonicalizing(
-            ["place:{$inside->id}", "service:{$service->id}"],
+            ["place:{$inside->id}", "provider:{$provider->id}"],
             $this->points(['bounds' => '33.4,36.2,33.6,36.4']),
         );
     }
@@ -94,18 +94,18 @@ class MapPointsTest extends TestCase
     public function test_near_and_bounds_together_must_both_match_and_near_sorts_by_distance(): void
     {
         $close = $this->place(['latitude' => 33.5120, 'longitude' => 36.3070]);
-        $farther = $this->service(['latitude' => 33.5500, 'longitude' => 36.2900]);
+        $farther = $this->provider(['latitude' => 33.5500, 'longitude' => 36.2900]);
         $this->place(['latitude' => 33.5125, 'longitude' => 36.3075, 'is_active' => false]);
         $outsideBounds = $this->place(['latitude' => 33.5300, 'longitude' => 36.5000]);
 
         $near = ['near' => '33.5110,36.3060', 'radius_km' => 30];
 
-        $this->assertSame(["place:{$close->id}", "service:{$farther->id}"], $this->points($near + ['bounds' => '33.4,36.2,33.7,36.4']));
-        $this->assertSame(["place:{$close->id}", "service:{$farther->id}", "place:{$outsideBounds->id}"], $this->points($near));
+        $this->assertSame(["place:{$close->id}", "provider:{$farther->id}"], $this->points($near + ['bounds' => '33.4,36.2,33.7,36.4']));
+        $this->assertSame(["place:{$close->id}", "provider:{$farther->id}", "place:{$outsideBounds->id}"], $this->points($near));
         $this->assertSame(["place:{$close->id}"], $this->points(['near' => '33.5110,36.3060', 'radius_km' => 2, 'bounds' => '33.4,36.2,33.7,36.4']));
     }
 
-    public function test_place_filters_apply_to_places_and_leave_services_out(): void
+    public function test_place_filters_apply_to_places_and_leave_providers_out(): void
     {
         $damascus = Governorate::factory()->create();
         $history = Interest::factory()->create();
@@ -113,34 +113,38 @@ class MapPointsTest extends TestCase
         $citadel->interests()->attach($history);
         $souq = $this->place(['governorate_id' => $damascus->id, 'is_outdoor' => false, 'entry_price' => 0]);
         $this->place(['name' => 'مكان آخر']);
-        $this->service();
+        $this->provider();
+        $hotel = $this->provider(['governorate_id' => $damascus->id]);
 
-        $this->assertEqualsCanonicalizing(["place:{$citadel->id}", "place:{$souq->id}"], $this->points(['governorate_id' => $damascus->id]));
+        $this->assertEqualsCanonicalizing(["place:{$citadel->id}", "place:{$souq->id}", "provider:{$hotel->id}"], $this->points(['governorate_id' => $damascus->id]));
         $this->assertSame(["place:{$citadel->id}"], $this->points(['interest_id' => $history->id, 'type' => 'places']));
         $this->assertSame(["place:{$souq->id}"], $this->points(['governorate_id' => $damascus->id, 'free' => 1]));
         $this->assertSame(["place:{$souq->id}"], $this->points(['governorate_id' => $damascus->id, 'outdoor' => 0]));
     }
 
-    public function test_service_filters_apply_to_services_and_leave_places_out(): void
+    public function test_service_filters_apply_to_providers_and_leave_places_out(): void
     {
         $hotels = Category::factory()->create();
-        $provider = ProviderProfile::factory()->create(['main_category_id' => $hotels->id, 'business_name' => 'فندق الياسمين']);
-        $room = $this->service(['name' => 'غرفة'], $provider, ServiceTemplate::factory()->for($hotels)->create());
-        $this->service(['name' => 'كشف طبي']);
+        $heritage = SubCategory::factory()->for($hotels)->create();
+        $hotel = $this->provider(['main_category_id' => $hotels->id, 'business_name' => 'فندق الياسمين'], ['name' => 'غرفة']);
+        $hotel->subCategories()->attach($heritage);
+        $this->provider(['main_category_id' => $hotels->id, 'business_name' => 'فندق آخر'], ['name' => 'كشف طبي']);
         $this->place();
 
-        $this->assertSame(["service:{$room->id}"], $this->points(['category_id' => $hotels->id]));
-        $this->assertSame(["service:{$room->id}"], $this->points(['search' => 'الياسمين', 'type' => 'services']));
+        $this->assertCount(2, $this->points(['category_id' => $hotels->id]));
+        $this->assertSame(["provider:{$hotel->id}"], $this->points(['sub_category_id' => $heritage->id]));
+        $this->assertSame(["provider:{$hotel->id}"], $this->points(['search' => 'غرفة']));
+        $this->assertSame(["provider:{$hotel->id}"], $this->points(['search' => 'الياسمين', 'type' => 'services']));
         $this->assertSame([], $this->points(['bookable' => 1]));
     }
 
     public function test_search_applies_to_both_kinds_and_mixed_kind_filters_return_nothing(): void
     {
         $place = $this->place(['name' => 'قلعة دمشق']);
-        $service = $this->service(['name' => 'جولة في قلعة دمشق']);
+        $provider = $this->provider(['business_name' => 'مكتب جولات'], ['name' => 'جولة في قلعة دمشق']);
         $this->place(['name' => 'سوق']);
 
-        $this->assertEqualsCanonicalizing(["place:{$place->id}", "service:{$service->id}"], $this->points(['search' => 'قلعة']));
+        $this->assertEqualsCanonicalizing(["place:{$place->id}", "provider:{$provider->id}"], $this->points(['search' => 'قلعة']));
         $this->assertSame([], $this->points(['free' => 1, 'bookable' => 1]));
     }
 
