@@ -69,6 +69,34 @@ class PlanBookingLinkTest extends TestCase
         $this->book(['service_id' => $hospital->id, 'plan_id' => $strangers->id])->assertJsonValidationErrors('plan_id');
     }
 
+    public function test_the_plan_says_whether_any_of_its_services_is_booked(): void
+    {
+        $hospital = $this->bookableService(['name' => 'جلسات العلاج']);
+        $plan = $this->medicalPlan($hospital);
+        $hasBooked = fn (): bool => $this->actingAs($this->tourist)->getJson(route('plans.show', $plan))->assertOk()->json('data.has_booked_service');
+
+        $this->booking('confirmed', ['service' => $this->bookableService(), 'plan_id' => $this->medicalPlan($hospital)->id]);
+        $this->assertFalse($hasBooked());
+
+        $booking = $this->booking('pending', ['service' => $hospital, 'plan_id' => $plan->id]);
+        $this->assertTrue($hasBooked());
+
+        $booking->update(['status' => 'cancelled']);
+        $this->assertFalse($hasBooked());
+    }
+
+    public function test_the_chosen_entity_booked_from_its_own_page_counts_for_the_plan(): void
+    {
+        $hospital = $this->bookableService(['name' => 'جلسات العلاج']);
+        $plan = $this->medicalPlan($hospital);
+        $booking = $this->booking('confirmed', ['service' => $hospital, 'start_date' => $plan->start_date, 'end_date' => $plan->start_date]);
+
+        $this->assertTrue($plan->hasBookedService());
+
+        $booking->update(['start_date' => $plan->start_date->subDays(5), 'end_date' => $plan->start_date->subDay()]);
+        $this->assertFalse($plan->hasBookedService());
+    }
+
     public function test_a_plan_with_an_active_chosen_entity_booking_cannot_be_deleted(): void
     {
         $hospital = $this->bookableService(['name' => 'جلسات العلاج']);

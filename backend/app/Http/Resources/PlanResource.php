@@ -47,6 +47,7 @@ class PlanResource extends JsonResource
             ] : null),
             'anchor_service_id' => $this->anchor_service_id,
             'treatment_day' => $this->treatment_day,
+            'has_booked_service' => $this->when($this->cost !== null, fn (): bool => $this->hasBookedService()),
             'anchor_service' => $this->whenLoaded('anchorService', fn () => $this->anchorService ? [
                 'id' => $this->anchorService->id,
                 'name' => $this->anchorService->name,

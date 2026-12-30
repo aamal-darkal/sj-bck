@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Database\Factories\PlanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -78,6 +79,23 @@ class Plan extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Whether any service of the plan is booked, including its chosen entity booked on its own from the service page.
+     */
+    public function hasBookedService(): bool
+    {
+        return Booking::query()
+            ->where('user_id', $this->user_id)
+            ->whereIn('status', Booking::ACTIVE)
+            ->where(fn (Builder $query) => $query
+                ->where('plan_id', $this->id)
+                ->when($this->anchor_service_id, fn (Builder $query, int $anchorServiceId) => $query->orWhere(fn (Builder $alone) => $alone
+                    ->whereNull(['plan_id', 'plan_item_id', 'group_trip_id'])
+                    ->where('service_id', $anchorServiceId)
+                    ->where('end_date', '>=', $this->start_date->toDateString()))))
+            ->exists();
     }
 
     public function allowsAnchor(): bool
