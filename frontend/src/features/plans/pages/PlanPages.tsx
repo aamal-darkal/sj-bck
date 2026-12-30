@@ -9,13 +9,14 @@ import { AnchorPicker } from '../components/AnchorPicker'
 import { CommitmentForm } from '../components/CommitmentForm'
 import { CostSummary } from '../components/CostSummary'
 import { ItemForm } from '../components/ItemForm'
+import { PlacesStep } from '../components/PlacesStep'
 import { PlanDays } from '../components/PlanDays'
 import { PlanForm } from '../components/PlanForm'
 import { useDeleteCommitment, useDeleteItem, useDeletePlan, usePlan, usePlans } from '../hooks/usePlans'
 import { BookingForm } from '../../bookings/components/BookingForm'
 import { addDays } from '../../bookings/schemas'
 import type { BookingDraft } from '../../bookings/types'
-import type { Plan, PlanCommitment, PlanItem } from '../types'
+import { needsAnchor, type Plan, type PlanCommitment, type PlanItem } from '../types'
 import styles from './PlanPages.module.css'
 
 export function PlansPage() {
@@ -103,6 +104,7 @@ export function PlanPage() {
   const deleteItem = useDeleteItem()
   const deleteCommitment = useDeleteCommitment()
   const deletePlan = useDeletePlan()
+  const [isAddingPlaces, setIsAddingPlaces] = useState(false)
   const [isEditingPlan, setIsEditingPlan] = useState(false)
   const [editingItem, setEditingItem] = useState<PlanItem | null>(null)
   const [editingCommitment, setEditingCommitment] = useState<PlanCommitment | null>(null)
@@ -110,6 +112,10 @@ export function PlanPage() {
   const [notice, setNotice] = useState<{ item: PlanItem; message: string } | null>(null)
   const deleteError = deleteItem.error ?? deleteCommitment.error ?? deletePlan.error
   const data = plan.data
+  const isChoosingAnchor = data !== undefined && needsAnchor(data)
+  const hasItems = (data?.items ?? []).length > 0
+  const hasContent = !isChoosingAnchor || hasItems || (data?.commitments ?? []).length > 0
+  const isAskingForPlaces = data !== undefined && data.trip_type !== 'tourism' && !isChoosingAnchor && !hasItems && !isAddingPlaces
 
   function handleBookItem(current: Plan, item: PlanItem) {
     const message = anchorNotice(current, item)
@@ -154,6 +160,11 @@ export function PlanPage() {
                 <AnchorPicker plan={data} onBook={() => data.anchor_service && setBookingDraft(anchorDraft(data, data.anchor_service))} />
               </Card>
             )}
+            {isAskingForPlaces && (
+              <Card>
+                <PlacesStep onAdd={() => setIsAddingPlaces(true)} />
+              </Card>
+            )}
             {bookingDraft && (
               <Card>
                 <BookingForm
@@ -167,22 +178,28 @@ export function PlanPage() {
             {notice && (
               <AnchorNoticeDialog planId={data.id} message={notice.message} onContinue={() => setBookingDraft(itemDraft(data, notice.item))} onClose={() => setNotice(null)} />
             )}
-            {data.cost && <CostSummary cost={data.cost} />}
+            {hasContent && data.cost && <CostSummary cost={data.cost} />}
             {deleteError && <Alert tone="danger">{errorMessage(deleteError)}</Alert>}
-            <PlanDays
-              plan={data}
-              onEdit={setEditingItem}
-              onDelete={(item) => deleteItem.mutate(item)}
-              onBook={(item) => handleBookItem(data, item)}
-              onEditCommitment={setEditingCommitment}
-              onDeleteCommitment={(commitment) => deleteCommitment.mutate(commitment)}
-            />
-            <Card>
-              <ItemForm key={editingItem?.id ?? 'new'} plan={data} item={editingItem} onDone={() => setEditingItem(null)} />
-            </Card>
-            <Card>
-              <CommitmentForm key={editingCommitment?.id ?? 'new'} plan={data} commitment={editingCommitment} onDone={() => setEditingCommitment(null)} />
-            </Card>
+            {hasContent && (
+              <PlanDays
+                plan={data}
+                onEdit={setEditingItem}
+                onDelete={(item) => deleteItem.mutate(item)}
+                onBook={(item) => handleBookItem(data, item)}
+                onEditCommitment={setEditingCommitment}
+                onDeleteCommitment={(commitment) => deleteCommitment.mutate(commitment)}
+              />
+            )}
+            {(editingItem || (!isChoosingAnchor && !isAskingForPlaces)) && (
+              <Card>
+                <ItemForm key={editingItem?.id ?? 'new'} plan={data} item={editingItem} onDone={() => setEditingItem(null)} />
+              </Card>
+            )}
+            {(editingCommitment || !isChoosingAnchor) && (
+              <Card>
+                <CommitmentForm key={editingCommitment?.id ?? 'new'} plan={data} commitment={editingCommitment} onDone={() => setEditingCommitment(null)} />
+              </Card>
+            )}
           </Stack>
         )}
       </QueryState>

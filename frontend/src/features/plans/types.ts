@@ -110,3 +110,8 @@ export type PublicService = {
   price: string
   pricing_unit: string
 }
+
+/** A medical or educational plan starts with its hospital or institute; other items come after it. */
+export function needsAnchor(plan: Plan): boolean {
+  return plan.trip_type !== 'tourism' && !plan.anchor_service_id
+}

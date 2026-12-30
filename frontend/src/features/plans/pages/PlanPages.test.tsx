@@ -385,6 +385,33 @@ describe('medical and educational plans', () => {
     })
   })
 
+  it('asks only for the chosen entity first, then offers tourist places as an optional step', async () => {
+    mockApi([
+      ...lookups,
+      { url: '/plans/7', body: { data: { ...medicalPlan, anchor_service_id: null, treatment_day: null, anchor_service: null, commitments: [], items: [] } } },
+      { url: '/plans/7/anchor-services', body: { data: [{ id: 4, name: 'جلسات العلاج الفيزيائي', provider_name: 'مشفى الشام', price: '20.00', pricing_unit: 'per_session' }] } },
+      { method: 'PUT', url: '/plans/7/anchor', body: { data: { ...medicalPlan, items: [] } } },
+    ])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    expect(await screen.findByRole('heading', { name: 'الخطوة 1 من 2: الخدمة الأساسية' })).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'إضافة عنصر' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'إضافة موعد' })).not.toBeInTheDocument()
+
+    const anchor = screen.getByRole('region', { name: 'الخدمة الأساسية' })
+    await userEvent.selectOptions(within(anchor).getByLabelText('الخدمة الأساسية'), await within(anchor).findByRole('option', { name: 'جلسات العلاج الفيزيائي — مشفى الشام' }))
+    expect(within(anchor).getByRole('button', { name: 'اختيار' })).toBeDisabled()
+    await userEvent.selectOptions(within(anchor).getByLabelText('يوم بدء العلاج'), 'اليوم 1')
+    await userEvent.click(within(anchor).getByRole('button', { name: 'اختيار' }))
+
+    const step = await screen.findByRole('region', { name: 'الخطوة 2 من 2' })
+    expect(within(step).getByRole('link', { name: 'إنهاء' })).toHaveAttribute('href', '/plans')
+    expect(screen.queryByRole('form', { name: 'إضافة عنصر' })).not.toBeInTheDocument()
+
+    await userEvent.click(within(step).getByRole('button', { name: 'إضافة أماكن سياحية' }))
+    expect(screen.getByRole('form', { name: 'إضافة عنصر' })).toBeInTheDocument()
+  })
+
   describe('booking another service first', () => {
     const hotel: PlanItem = { ...plan.items![0], item_type: 'service', place: null, service: { id: 9, name: 'غرفة مزدوجة', provider_name: 'فندق الياسمين', pricing_unit: 'per_night', price: '40.00', bookable: true } }
 
@@ -469,14 +496,14 @@ describe('medical and educational plans', () => {
   })
 
   it('removes the anchor after confirmation', async () => {
-    const requests = mockApi([...medicalLookups, { method: 'DELETE', url: '/plans/7/anchor', body: { data: { ...medicalPlan, anchor_service: null, commitments: [] } } }])
+    const requests = mockApi([...medicalLookups, { method: 'DELETE', url: '/plans/7/anchor', body: { data: { ...medicalPlan, anchor_service_id: null, anchor_service: null, commitments: [] } } }])
     renderRoutes(routes, { path: '/plans/7', auth })
 
     await userEvent.click(within(await screen.findByRole('region', { name: 'الخدمة الأساسية' })).getByRole('button', { name: 'إزالة' }))
     await acceptConfirm()
 
     await waitFor(() => expect(requests.some((request) => request.url === '/plans/7/anchor' && request.method === 'DELETE')).toBe(true))
-    expect(await screen.findByText('لم تُختر خدمة أساسية بعد.')).toBeInTheDocument()
+    expect(await screen.findByText(/لم تُختر خدمة أساسية بعد/)).toBeInTheDocument()
   })
 
   it('adds a manual commitment and shows a server overlap error', async () => {

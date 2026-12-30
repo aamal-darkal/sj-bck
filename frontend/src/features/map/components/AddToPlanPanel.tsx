@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Alert, Card, QueryState, SelectField, Stack } from '../../../shared/ui'
 import { usePlans } from '../../plans/hooks/usePlans'
 import { useProvider } from '../../providers/hooks/useProviders'
+import { needsAnchor } from '../../plans/types'
 import type { MapPoint } from '../types'
 import { AddToPlanForm } from './AddToPlanForm'
 
@@ -54,7 +55,12 @@ export function AddToPlanPanel({ point }: AddToPlanPanelProps) {
                 value={planId}
                 onChange={(event) => setPlanId(event.target.value)}
               />
-              {plan && target.id > 0 && <AddToPlanForm key={`${plan.id}-${target.id}`} plan={plan} target={target} onAdded={() => setAddedTo(plan.id)} />}
+              {plan && needsAnchor(plan) && (
+                <Alert>
+                  {plan.trip_type === 'medical' ? 'اختر المشفى أو المركز الطبي لهذه الخطة أولاً.' : 'اختر الجهة التعليمية لهذه الخطة أولاً.'} <Link to={`/plans/${plan.id}`}>فتح الخطة</Link>
+                </Alert>
+              )}
+              {plan && !needsAnchor(plan) && target.id > 0 && <AddToPlanForm key={`${plan.id}-${target.id}`} plan={plan} target={target} onAdded={() => setAddedTo(plan.id)} />}
             </>
           )}
         </QueryState>

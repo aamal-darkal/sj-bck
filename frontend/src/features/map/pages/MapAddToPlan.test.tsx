@@ -91,6 +91,19 @@ describe('add to plan from the map', () => {
     })
   })
 
+  it('sends the tourist to choose the hospital first when a medical plan has none', async () => {
+    mockApi([...base, { url: '/plans', body: { data: [{ ...plan, trip_type: 'medical', anchor_service_id: null }], meta } }])
+    renderMap()
+    await openMarker('قلعة دمشق')
+
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة إلى خطة' }))
+    await userEvent.selectOptions(await screen.findByLabelText('الخطة'), '11')
+
+    expect(screen.getByText(/اختر المشفى أو المركز الطبي لهذه الخطة أولاً/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'فتح الخطة' })).toHaveAttribute('href', '/plans/11')
+    expect(screen.queryByRole('form', { name: 'إضافة إلى الخطة' })).not.toBeInTheDocument()
+  })
+
   it('adds a chosen service of a provider, also as a stay with a departure day', async () => {
     const requests = mockApi([
       ...base,

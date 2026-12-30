@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { errorMessage, isApiError } from '../../../shared/api/ApiError'
 import { Alert, Button, ConfirmButton, SelectField, Stack, TextField } from '../../../shared/ui'
 import { useAnchorServices, useRemoveAnchor, useSetAnchor } from '../hooks/usePlans'
-import type { Plan } from '../types'
+import { needsAnchor, type Plan } from '../types'
 
 export function AnchorPicker({ plan, onBook }: { plan: Plan; onBook: () => void }) {
   const [search, setSearch] = useState('')
@@ -28,7 +28,7 @@ export function AnchorPicker({ plan, onBook }: { plan: Plan; onBook: () => void 
   return (
     <section aria-label="الخدمة الأساسية">
       <Stack gap={3}>
-        <h2>الخدمة الأساسية</h2>
+        <h2>{needsAnchor(plan) ? 'الخطوة 1 من 2: الخدمة الأساسية' : 'الخدمة الأساسية'}</h2>
         <p>{isMedical ? 'اختر المشفى أو المركز الذي تُبنى عليه الرحلة، واليوم الذي يبدأ فيه العلاج؛ يُضاف موعده إلى ذلك اليوم.' : 'اختر الجهة التعليمية التي تُبنى عليها الرحلة؛ تُضاف فترات الدراسة إلى الأيام.'}</p>
         {anchor ? (
           <Stack direction="row" gap={2} align="center">
@@ -42,7 +42,7 @@ export function AnchorPicker({ plan, onBook }: { plan: Plan; onBook: () => void 
             </ConfirmButton>
           </Stack>
         ) : (
-          <p>لم تُختر خدمة أساسية بعد.</p>
+          <p>لم تُختر خدمة أساسية بعد. بعد اختيارها يمكنك إضافة أماكن سياحية إن أردت.</p>
         )}
         {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
         <Stack direction="row" gap={3} align="end">
