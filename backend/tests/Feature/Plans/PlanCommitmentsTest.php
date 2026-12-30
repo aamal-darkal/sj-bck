@@ -5,6 +5,7 @@ namespace Tests\Feature\Plans;
 use App\Models\Plan;
 use App\Models\PlanCommitment;
 use App\Models\PlanItem;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -70,6 +71,7 @@ class PlanCommitmentsTest extends TestCase
 
     public function test_commitments_and_items_cannot_overlap(): void
     {
+        $this->plan->update(['anchor_service_id' => Service::factory()->create()->id]);
         PlanItem::factory()->for($this->plan)->create(['day_no' => 2, 'start_time' => '10:30', 'end_time' => '11:30']);
         PlanCommitment::factory()->for($this->plan)->create(['title' => 'تحليل دم', 'start_at' => '2027-01-03 14:00', 'end_at' => '2027-01-03 15:00']);
 

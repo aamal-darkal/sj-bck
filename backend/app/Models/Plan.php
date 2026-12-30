@@ -82,6 +82,14 @@ class Plan extends Model
     }
 
     /**
+     * A medical or educational plan starts with its hospital or institute; other items come after it.
+     */
+    public function needsAnchor(): bool
+    {
+        return $this->allowsAnchor() && $this->anchor_service_id === null;
+    }
+
+    /**
      * Whether any service of the plan is booked, including its chosen entity booked on its own from the service page.
      */
     public function hasBookedService(): bool

@@ -309,6 +309,21 @@ class PlanAnchorTest extends TestCase
             ->assertJsonValidationErrors('start_date');
     }
 
+    public function test_items_are_added_only_after_the_hospital_or_institute_is_chosen(): void
+    {
+        $freeTime = ['item_type' => 'free_time', 'day_no' => 1, 'start_time' => '10:00', 'end_time' => '11:00'];
+        $medical = $this->plan();
+        $educational = $this->plan(['trip_type' => 'educational']);
+
+        $this->actingAs($this->tourist)->postJson(route('plans.items.store', $medical), $freeTime)
+            ->assertJsonValidationErrors(['item_type' => 'اختر المشفى أو المركز الطبي للخطة قبل إضافة أي شيء إليها.']);
+        $this->postJson(route('plans.items.store', $educational), $freeTime)
+            ->assertJsonValidationErrors(['item_type' => 'اختر الجهة التعليمية للخطة قبل إضافة أي شيء إليها.']);
+
+        $this->setAnchor($medical)->assertOk();
+        $this->postJson(route('plans.items.store', $medical), $freeTime)->assertOk()->assertJsonCount(1, 'data.items');
+    }
+
     public function test_an_anchor_that_clashes_with_items_keeps_them_and_warns(): void
     {
         $plan = $this->plan();

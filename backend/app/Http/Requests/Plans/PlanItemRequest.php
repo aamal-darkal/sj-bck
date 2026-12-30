@@ -49,6 +49,13 @@ class PlanItemRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if (! $this->item() && $this->plan()->needsAnchor()) {
+                    $validator->errors()->add('item_type', $this->plan()->trip_type === 'medical'
+                        ? 'اختر المشفى أو المركز الطبي للخطة قبل إضافة أي شيء إليها.'
+                        : 'اختر الجهة التعليمية للخطة قبل إضافة أي شيء إليها.');
+                }
+            },
+            function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty() || $this->input('item_type') === 'stay') {
                     return;
                 }
