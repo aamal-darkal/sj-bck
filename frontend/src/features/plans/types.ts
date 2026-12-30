@@ -90,6 +90,8 @@ export type Plan = {
   anchor_service_id?: number | null
   /** The plan day on which the treatment of a medical trip starts. */
   treatment_day?: number | null
+  /** Whether any service of the plan already has an active booking. */
+  has_booked_service?: boolean
   anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null; booking_fields?: BookingField[] } | null
   start_latitude: string | null
   start_longitude: string | null

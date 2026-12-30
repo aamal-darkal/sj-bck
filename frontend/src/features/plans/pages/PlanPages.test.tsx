@@ -4,7 +4,7 @@ import type { RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { acceptConfirm, makeAuth, makeUser, mockApi, renderRoutes } from '../../../test/render'
 import type { MapViewProps } from '../../map/components/MapView'
-import type { Plan } from '../types'
+import type { Plan, PlanItem } from '../types'
 import { NewPlanPage, PlanPage, PlansPage } from './PlanPages'
 
 vi.mock('../../map/components/MapView', () => ({
@@ -382,6 +382,54 @@ describe('medical and educational plans', () => {
       plan_item_id: null,
       start_date: '2027-01-02',
       end_date: '2027-01-02',
+    })
+  })
+
+  describe('booking another service first', () => {
+    const hotel: PlanItem = { ...plan.items![0], item_type: 'service', place: null, service: { id: 9, name: 'غرفة مزدوجة', provider_name: 'فندق الياسمين', pricing_unit: 'per_night', price: '40.00', bookable: true } }
+
+    function openPlan(changes: Partial<Plan>, anchorBookable = true) {
+      mockApi([...lookups, { url: '/plans/7', body: { data: { ...medicalPlan, items: [hotel], anchor_service: { ...medicalPlan.anchor_service!, bookable: anchorBookable }, ...changes } } }])
+      return renderRoutes(routes, { path: '/plans/7', auth })
+    }
+
+    const bookHotel = async () => userEvent.click(within(await screen.findByRole('region', { name: 'اليوم 1' })).getByRole('button', { name: 'احجز' }))
+
+    it('advises booking the chosen entity first and lets the tourist go on', async () => {
+      openPlan({ has_booked_service: false })
+      await bookHotel()
+
+      expect(screen.getByText(/ننصحك بحجز الخدمة الأساسية «جلسات العلاج الفيزيائي» وانتظار تأكيدها/)).toBeInTheDocument()
+      expect(screen.queryByRole('form', { name: 'طلب حجز' })).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'متابعة' }))
+      expect(screen.getByRole('form', { name: 'طلب حجز' })).toBeInTheDocument()
+    })
+
+    it('points to the provider when the chosen entity is not booked through the platform', async () => {
+      openPlan({ has_booked_service: false }, false)
+      await bookHotel()
+
+      expect(screen.getByText(/لا تُحجز عبر المنصة. ننصحك بحجزها لدى المزوّد مباشرة/)).toBeInTheDocument()
+    })
+
+    it('says nothing once a service of the plan is booked', async () => {
+      openPlan({ has_booked_service: true })
+      await bookHotel()
+
+      expect(screen.getByRole('form', { name: 'طلب حجز' })).toBeInTheDocument()
+    })
+
+    it('stays quiet for the plan after the tourist asks not to be reminded', async () => {
+      const { unmount } = openPlan({ has_booked_service: false })
+      await bookHotel()
+      await userEvent.click(screen.getByLabelText('لا تذكّرني مجدداً في هذه الخطة'))
+      await userEvent.click(screen.getByRole('button', { name: 'متابعة' }))
+      unmount()
+
+      openPlan({ has_booked_service: false })
+      await bookHotel()
+      expect(screen.getByRole('form', { name: 'طلب حجز' })).toBeInTheDocument()
     })
   })
 

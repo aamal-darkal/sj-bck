@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Button, Card, ConfirmButton, LinkButton, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
 import { tripTypeLabels } from '../../catalog/types'
+import { anchorNotice } from '../anchorNotice'
+import { AnchorNoticeDialog } from '../components/AnchorNoticeDialog'
 import { AnchorPicker } from '../components/AnchorPicker'
 import { CommitmentForm } from '../components/CommitmentForm'
 import { CostSummary } from '../components/CostSummary'
@@ -105,8 +107,19 @@ export function PlanPage() {
   const [editingItem, setEditingItem] = useState<PlanItem | null>(null)
   const [editingCommitment, setEditingCommitment] = useState<PlanCommitment | null>(null)
   const [bookingDraft, setBookingDraft] = useState<BookingDraft | null>(null)
+  const [notice, setNotice] = useState<{ item: PlanItem; message: string } | null>(null)
   const deleteError = deleteItem.error ?? deleteCommitment.error ?? deletePlan.error
   const data = plan.data
+
+  function handleBookItem(current: Plan, item: PlanItem) {
+    const message = anchorNotice(current, item)
+
+    if (message) {
+      setNotice({ item, message })
+    } else {
+      setBookingDraft(itemDraft(current, item))
+    }
+  }
 
   return (
     <Page
@@ -151,13 +164,16 @@ export function PlanPage() {
                 />
               </Card>
             )}
+            {notice && (
+              <AnchorNoticeDialog planId={data.id} message={notice.message} onContinue={() => setBookingDraft(itemDraft(data, notice.item))} onClose={() => setNotice(null)} />
+            )}
             {data.cost && <CostSummary cost={data.cost} />}
             {deleteError && <Alert tone="danger">{errorMessage(deleteError)}</Alert>}
             <PlanDays
               plan={data}
               onEdit={setEditingItem}
               onDelete={(item) => deleteItem.mutate(item)}
-              onBook={(item) => setBookingDraft(itemDraft(data, item))}
+              onBook={(item) => handleBookItem(data, item)}
               onEditCommitment={setEditingCommitment}
               onDeleteCommitment={(commitment) => deleteCommitment.mutate(commitment)}
             />
