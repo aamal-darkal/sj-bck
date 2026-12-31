@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { treatmentDays } from '../../../shared/activity/activity'
 import { errorMessage } from '../../../shared/api/ApiError'
 import { Alert, Button, Card, ConfirmButton, LinkButton, Page, Pagination, QueryState, Stack } from '../../../shared/ui'
 import { tripTypeLabels } from '../../catalog/types'
@@ -82,17 +83,19 @@ function itemDraft(plan: Plan, item: PlanItem): BookingDraft | null {
   }
 }
 
-/** A booking for the chosen entity: the treatment day of a medical trip, the whole trip of an educational one. */
+/** A booking for the chosen entity: the treatment days of a medical trip, the whole trip of an educational one. */
 function anchorDraft(plan: Plan, anchor: NonNullable<Plan['anchor_service']>): BookingDraft {
-  const treatmentDate = plan.treatment_day ? addDays(plan.start_date, plan.treatment_day - 1) : null
+  const firstDay = plan.treatment_day ?? 1
+  const treatedDays = Math.max(1, treatmentDays(anchor.treatment_phases ?? []))
+  const lastDay = plan.treatment_day ? Math.min(firstDay + treatedDays - 1, plan.duration_days) : plan.duration_days
 
   return {
     serviceId: anchor.id,
     serviceName: anchor.name,
     planItemId: null,
     planId: plan.id,
-    startDate: treatmentDate ?? plan.start_date,
-    endDate: treatmentDate ?? addDays(plan.start_date, plan.duration_days - 1),
+    startDate: addDays(plan.start_date, firstDay - 1),
+    endDate: addDays(plan.start_date, lastDay - 1),
     persons: plan.travellers,
     fields: anchor.booking_fields,
   }

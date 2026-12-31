@@ -1,3 +1,4 @@
+import type { TreatmentPhase } from '../../shared/activity/activity'
 import type { BookingField } from '../../shared/forms/bookingFields'
 import type { BookingStatus } from '../bookings/types'
 import type { TripType } from '../catalog/types'
@@ -58,7 +59,7 @@ export type PlanLeg = {
 }
 
 export type PlanWarning = {
-  code: 'outside_opening_hours' | 'unknown_prices' | 'no_transport_mode' | 'approximate_distance' | 'over_budget' | 'commitment_conflict' | 'treatment_day_unavailable' | 'session_price'
+  code: 'outside_opening_hours' | 'unknown_prices' | 'no_transport_mode' | 'approximate_distance' | 'over_budget' | 'commitment_conflict' | 'treatment_day_unavailable' | 'session_price' | 'activity_not_allowed' | 'stay_during_rest' | 'treatment_exceeds_trip'
   message: string
   item_id?: number
   commitment_id?: number
@@ -92,7 +93,7 @@ export type Plan = {
   treatment_day?: number | null
   /** Whether any service of the plan already has an active booking. */
   has_booked_service?: boolean
-  anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null; booking_fields?: BookingField[] } | null
+  anchor_service?: { id: number; name: string; provider_name: string | null; pricing_unit: string; price: string; bookable?: boolean | null; booking_fields?: BookingField[]; treatment_phases?: TreatmentPhase[] } | null
   start_latitude: string | null
   start_longitude: string | null
   cost_min: string | null
@@ -109,6 +110,7 @@ export type PublicService = {
   provider_name?: string
   price: string
   pricing_unit: string
+  treatment_phases?: TreatmentPhase[]
 }
 
 /** A medical or educational plan starts with its hospital or institute; other items come after it. */

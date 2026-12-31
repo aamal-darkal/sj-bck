@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TreatmentPhases } from '../../../shared/activity/TreatmentPhases'
 import { errorMessage, isApiError } from '../../../shared/api/ApiError'
 import { Alert, Button, ConfirmButton, SelectField, Stack, TextField } from '../../../shared/ui'
 import { useAnchorServices, useRemoveAnchor, useSetAnchor } from '../hooks/usePlans'
@@ -16,6 +17,8 @@ export function AnchorPicker({ plan, onBook }: { plan: Plan; onBook: () => void 
   const days = Array.from({ length: plan.duration_days }, (_, index) => ({ value: index + 1, label: `اليوم ${index + 1}` }))
   // Changing only the treatment day keeps the chosen service.
   const chosenId = Number(serviceId) || (isMedical ? anchor?.id : undefined)
+  // The treatment of the service being chosen, otherwise of the current one.
+  const treatment = (serviceId ? services.data?.find((service) => service.id === chosenId) : anchor)?.treatment_phases ?? []
   const error = setAnchor.error ?? removeAnchor.error
   const fieldErrors = isApiError(setAnchor.error) ? setAnchor.error.fieldErrors : {}
 
@@ -69,6 +72,13 @@ export function AnchorPicker({ plan, onBook }: { plan: Plan; onBook: () => void 
             {anchor ? 'تغيير' : 'اختيار'}
           </Button>
         </Stack>
+        {isMedical && treatment.length > 0 && (
+          <Stack gap={2}>
+            <h3>النشاط المسموح خلال العلاج</h3>
+            <TreatmentPhases phases={treatment} />
+            <p>ننبّهك إذا أضفت إلى خطتك ما يتجاوز النشاط المسموح، ويبقى القرار لك.</p>
+          </Stack>
+        )}
       </Stack>
     </section>
   )

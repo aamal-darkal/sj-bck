@@ -488,6 +488,30 @@ describe('medical and educational plans', () => {
     expect(requests.find((request) => request.method === 'PUT')?.data).toEqual({ service_id: 4, treatment_day: 2 })
   })
 
+  it('shows the activity allowed during the treatment and books its days within the trip', async () => {
+    const treated: Plan = {
+      ...medicalPlan,
+      anchor_service: {
+        ...medicalPlan.anchor_service!,
+        bookable: true,
+        treatment_phases: [
+          { days: 1, max_activity: null },
+          { days: 3, max_activity: 'calm' },
+        ],
+      },
+    }
+    const requests = mockApi([...medicalLookups.slice(0, -2), { url: '/plans/7', body: { data: treated } }, { method: 'POST', url: '/bookings', status: 202, body: { data: { id: 5 } } }])
+    renderRoutes(routes, { path: '/plans/7', auth })
+
+    const phases = within(await screen.findByRole('list', { name: 'مراحل العلاج' })).getAllByRole('listitem')
+    expect(phases.map((phase) => phase.textContent)).toEqual(['يوم العلاج 1: ولا نشاط (راحة تامة)', 'أيام العلاج 2–4: نشاط هادئ على الأكثر'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'احجز الخدمة الأساسية' }))
+    await userEvent.click(screen.getByRole('button', { name: 'إرسال طلب الحجز' }))
+    await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({ start_date: '2027-01-02', end_date: '2027-01-03' })
+  })
+
   it('asks for no treatment day in an educational plan', async () => {
     mockApi([...medicalLookups.filter((lookup) => lookup.url !== '/plans/7'), { url: '/plans/7', body: { data: { ...medicalPlan, trip_type: 'educational', treatment_day: null } } }])
     renderRoutes(routes, { path: '/plans/7', auth })
