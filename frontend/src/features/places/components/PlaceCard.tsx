@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { activityLabels } from '../../../shared/activity/activity'
 import { Badge, RatingSummary, Stack } from '../../../shared/ui'
 import { formatDuration, formatEntryPrice } from '../format'
 import type { Place } from '../types'
@@ -20,6 +21,7 @@ export function PlaceCard({ place }: { place: Place }) {
             <RatingSummary average={place.avg_rating} count={place.ratings_count} />
           </Badge>
           {place.is_outdoor && <Badge>في الهواء الطلق</Badge>}
+          {place.activity_level && <Badge>نشاط {activityLabels[place.activity_level]}</Badge>}
         </Stack>
         <Stack direction="row" gap={3}>
           <span>{formatEntryPrice(place.entry_price)}</span>

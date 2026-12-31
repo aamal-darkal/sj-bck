@@ -1,3 +1,4 @@
+import type { ActivityLevel, TreatmentPhase } from '../../shared/activity/activity'
 import type { BookingField } from '../../shared/forms/bookingFields'
 import type { ContactType } from '../provider-profile/types'
 
@@ -42,6 +43,7 @@ export type ServiceDetail = {
   price: string
   pricing_unit: PricingUnit
   estimated_duration_minutes: number | null
+  activity_level?: ActivityLevel | null
   avg_rating: string | null
   ratings_count: number
   bookable?: boolean
@@ -50,4 +52,6 @@ export type ServiceDetail = {
   /** Sent with a single service only, like `details`. */
   provider?: PublicProvider
   details?: ServiceField[]
+  /** The treatment of a medical service; empty for any other. */
+  treatment_phases?: TreatmentPhase[]
 }

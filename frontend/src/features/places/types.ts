@@ -1,3 +1,5 @@
+import type { ActivityLevel } from '../../shared/activity/activity'
+
 export type PlaceImage = {
   id: number
   url: string
@@ -24,6 +26,7 @@ export type Place = {
   longitude: string
   is_always_open: boolean
   estimated_duration_minutes: number | null
+  activity_level?: ActivityLevel | null
   entry_price: string | null
   is_outdoor: boolean
   avg_rating: string | null

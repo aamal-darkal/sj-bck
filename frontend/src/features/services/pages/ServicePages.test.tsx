@@ -44,6 +44,28 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('service page activity and treatment', () => {
+  it('shows the activity level and the treatment phases when there are any', async () => {
+    mockApi([
+      { url: '/services/9', body: { data: { ...room, activity_level: 'active', treatment_phases: [{ days: 2, max_activity: 'normal' }] } } },
+      { url: '/services/9/ratings', body: { data: [], meta: { ...meta, total: 0 } } },
+    ])
+    renderRoutes(routes, { path: '/services/9' })
+
+    expect(await screen.findByText('نشاط حركي')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'فترة العلاج' })).toBeInTheDocument()
+    expect(screen.getByText('أيام العلاج 1–2: نشاط عادي على الأكثر')).toBeInTheDocument()
+  })
+
+  it('shows neither for other services', async () => {
+    mockService()
+    renderRoutes(routes, { path: '/services/9' })
+
+    await screen.findByRole('heading', { name: 'غرفة مزدوجة' })
+    expect(screen.queryByRole('heading', { name: 'فترة العلاج' })).not.toBeInTheDocument()
+  })
+})
+
 describe('service page provider details', () => {
   it('shows the public contacts as links, the working hours and the images', async () => {
     mockApi([

@@ -1,4 +1,5 @@
 import { useParams } from 'react-router'
+import { activityLabels } from '../../../shared/activity/activity'
 import { Badge, Card, LinkButton, Page, QueryState, RatingSummary, Stack } from '../../../shared/ui'
 import { RatingsSection } from '../../ratings/components/RatingsSection'
 import { OpeningHours } from '../components/OpeningHours'
@@ -23,6 +24,7 @@ export function PlaceDetailPage() {
                   <RatingSummary average={data.avg_rating} count={data.ratings_count} />
                 </Badge>
                 {data.is_outdoor && <Badge>في الهواء الطلق</Badge>}
+                {data.activity_level && <Badge>نشاط {activityLabels[data.activity_level]}</Badge>}
                 {data.interests?.map((interest) => (
                   <Badge key={interest.id}>{interest.short_name}</Badge>
                 ))}

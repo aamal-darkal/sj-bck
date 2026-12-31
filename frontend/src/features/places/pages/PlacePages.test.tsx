@@ -25,6 +25,7 @@ const citadel: Place = {
   is_always_open: false,
   estimated_duration_minutes: 75,
   entry_price: '3.00',
+  activity_level: 'active',
   is_outdoor: true,
   avg_rating: '4.40',
   ratings_count: 5,
@@ -77,6 +78,7 @@ describe('places list', () => {
     expect(card).toHaveTextContent('الدخول 3 $')
     expect(card).toHaveTextContent('ساعة و15 دقيقة')
     expect(card).toHaveTextContent('★ 4.4 (5 تقييمات)')
+    expect(within(card).getByText('نشاط حركي')).toBeInTheDocument()
   })
 
   it('says a place has no ratings instead of showing zero stars', async () => {
