@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { activityLevels, type ActivityLevel } from '../../shared/activity/activity'
 import { isInsideSyria, outsideSyriaMessage } from '../../shared/geo/syria'
 import { daysToHours, hoursToDays, weeklyDaysSchema } from '../../shared/hours/weeklyHours'
 import type { Place, PlaceImage } from '../places/types'
@@ -14,6 +15,7 @@ export const placeSchema = z
     latitude: z.string(),
     longitude: z.string(),
     estimated_duration_minutes: z.string().trim().refine((value) => value === '' || /^\d+$/.test(value), 'أدخل عدد دقائق صحيحاً.'),
+    activity_level: z.string().refine((value) => activityLevels.some((level) => level === value), 'يرجى اختيار مستوى النشاط.'),
     entry_price: optionalNumber('أدخل سعراً صحيحاً بمنزلتين عشريتين على الأكثر.'),
     is_outdoor: z.boolean(),
     is_active: z.boolean(),
@@ -41,6 +43,7 @@ export function placeToValues(place: Place | null): PlaceValues {
     latitude: place?.latitude ?? '',
     longitude: place?.longitude ?? '',
     estimated_duration_minutes: place?.estimated_duration_minutes?.toString() ?? '',
+    activity_level: place?.activity_level ?? '',
     entry_price: place?.entry_price ?? '',
     is_outdoor: place?.is_outdoor ?? false,
     is_active: place?.is_active ?? true,
@@ -65,6 +68,7 @@ export function valuesToPlaceInput(values: PlaceValues): { input: PlaceInput; ho
       is_always_open: values.is_always_open,
       hours: values.is_always_open ? [] : hours,
       estimated_duration_minutes: optional(values.estimated_duration_minutes),
+      activity_level: values.activity_level as ActivityLevel,
       entry_price: optional(values.entry_price),
       is_outdoor: values.is_outdoor,
       is_active: values.is_active,

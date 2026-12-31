@@ -1,4 +1,5 @@
 import { useWatch } from 'react-hook-form'
+import { activityOptions } from '../../../shared/activity/activity'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { WeeklyHoursFields } from '../../../shared/hours/WeeklyHoursFields'
 import { Alert, Button, CheckboxField, SelectField, Stack, TextAreaField, TextField } from '../../../shared/ui'
@@ -54,6 +55,14 @@ export function PlaceForm({ place, onSaved }: PlaceFormProps) {
         <Stack direction="row" gap={3} align="start">
           <TextField label="سعر الدخول (دولار)" hint="اتركه فارغاً أو 0 للدخول المجاني." inputMode="decimal" error={errors.entry_price?.message} {...form.register('entry_price')} />
           <TextField label="مدة الزيارة (دقائق)" inputMode="numeric" error={errors.estimated_duration_minutes?.message} {...form.register('estimated_duration_minutes')} />
+          <SelectField
+            label="مستوى النشاط"
+            hint="مقدار الحركة التي تحتاجها الزيارة؛ يُنبَّه المريض إذا تجاوز المسموح له."
+            placeholder="اختر المستوى"
+            options={activityOptions}
+            error={errors.activity_level?.message}
+            {...form.register('activity_level')}
+          />
         </Stack>
         <Stack direction="row" gap={4}>
           <CheckboxField label="في الهواء الطلق" {...form.register('is_outdoor')} />

@@ -1,3 +1,4 @@
+import type { ActivityLevel } from '../../../shared/activity/activity'
 import { api } from '../../../shared/api/client'
 import type { Paginated, Resource } from '../../../shared/api/types'
 import type { WeeklyHour } from '../../../shared/hours/weeklyHours'
@@ -19,6 +20,7 @@ export type PlaceInput = {
   is_always_open: boolean
   hours: WeeklyHour[]
   estimated_duration_minutes: number | null
+  activity_level: ActivityLevel
   entry_price: number | null
   is_outdoor: boolean
   is_active: boolean

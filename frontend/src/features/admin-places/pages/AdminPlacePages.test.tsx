@@ -39,6 +39,7 @@ const citadel: Place = {
   longitude: '36.3019440',
   is_always_open: false,
   estimated_duration_minutes: 75,
+  activity_level: 'active',
   entry_price: '3.00',
   is_outdoor: true,
   avg_rating: '4.40',
@@ -100,6 +101,11 @@ describe('place form', () => {
     await userEvent.type(screen.getByLabelText('سعر الدخول (دولار)'), '3')
     await userEvent.click(screen.getByLabelText('الأحد — مفتوح'))
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء المكان' }))
+    expect(await screen.findByText('يرجى اختيار مستوى النشاط.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'POST')).toBe(false)
+
+    await userEvent.selectOptions(screen.getByLabelText('مستوى النشاط'), 'هادئ')
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء المكان' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/places/9'))
     expect(requests.find((request) => request.method === 'POST')?.data).toEqual({
@@ -111,6 +117,7 @@ describe('place form', () => {
       is_always_open: false,
       hours: [{ day_of_week: 1, opens_at: '09:00', closes_at: '17:00' }],
       estimated_duration_minutes: null,
+      activity_level: 'calm',
       entry_price: 3,
       is_outdoor: false,
       is_active: true,
@@ -136,6 +143,7 @@ describe('place form', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'قصر العظم، دمشق' }))
     await userEvent.click(screen.getByRole('button', { name: 'تأكيد الموقع' }))
     await userEvent.click(screen.getByLabelText('الأحد — مفتوح'))
+    await userEvent.selectOptions(screen.getByLabelText('مستوى النشاط'), 'حركي')
     await userEvent.click(screen.getByRole('button', { name: 'إنشاء المكان' }))
 
     await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
