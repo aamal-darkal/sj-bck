@@ -215,6 +215,53 @@ describe('service form', () => {
     expect(requests.some((request) => request.method === 'POST')).toBe(false)
   })
 
+  it('describes the treatment of a medical service in phases', async () => {
+    const lasik: ServiceTemplate = { ...roomTemplate, name: 'تصحيح بصر', requires_treatment: true, fields: [] }
+    const requests = mockApi([
+      { url: '/provider/service-templates', body: { data: [lasik] } },
+      { url: '/interests', body: { data: interests } },
+      { url: '/governorates', body: { data: [{ id: 1, name: 'دمشق' }] } },
+      { method: 'POST', url: '/provider/services', status: 201, body: { data: { ...service, id: 12 } } },
+      { url: '/provider/services/12', body: { data: { ...service, id: 12 } } },
+    ])
+    renderRoutes(routes, { path: '/provider/services/new', auth })
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+    await userEvent.type(screen.getByLabelText('اسم الخدمة *'), 'ليزك')
+    await userEvent.type(screen.getByLabelText('السعر (دولار) *'), '600')
+    await userEvent.selectOptions(screen.getByLabelText('وحدة التسعير *'), 'fixed')
+
+    expect(screen.getByText(/أدخل أسوأ حالة متوقعة/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'حذف المرحلة 1' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
+    expect(await screen.findByText('أدخل عدد أيام بين 1 و365.')).toBeInTheDocument()
+    expect(screen.getByText('اختر أعلى نشاط مسموح.')).toBeInTheDocument()
+
+    const phase = (number: number) => within(screen.getByRole('group', { name: `المرحلة ${number}` }))
+    await userEvent.type(phase(1).getByLabelText('عدد الأيام *'), '1')
+    await userEvent.selectOptions(phase(1).getByLabelText('أعلى نشاط مسموح *'), 'ولا نشاط (راحة تامة)')
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة مرحلة' }))
+    await userEvent.type(phase(2).getByLabelText('عدد الأيام *'), '3')
+    await userEvent.selectOptions(phase(2).getByLabelText('أعلى نشاط مسموح *'), 'هادئ')
+    expect(screen.getByText('مجموع أيام العلاج: 4')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'إنشاء الخدمة' }))
+
+    await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+    expect(requests.find((request) => request.method === 'POST')?.data).toMatchObject({
+      treatment_phases: [
+        { days: 1, max_activity: null },
+        { days: 3, max_activity: 'calm' },
+      ],
+    })
+  })
+
+  it('asks for no treatment when the template needs none', async () => {
+    mockNew()
+    renderRoutes(routes, { path: '/provider/services/new', auth })
+    await userEvent.selectOptions(await screen.findByLabelText('قالب الخدمة'), '3')
+
+    expect(screen.queryByText('فترة العلاج *')).not.toBeInTheDocument()
+  })
+
   it('checks required template fields before sending', async () => {
     const requests = mockNew()
     renderRoutes(routes, { path: '/provider/services/new', auth })
@@ -253,6 +300,7 @@ describe('service form', () => {
       latitude: 33.5138,
       longitude: 36.2765,
       estimated_duration_minutes: null,
+      activity_level: null,
       interest_ids: [7],
       values: { room_type: 'مفردة', capacity: 1, breakfast_included: false, check_in_time: null, amenities: null },
     })

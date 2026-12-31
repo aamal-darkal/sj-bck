@@ -33,6 +33,8 @@ export type ServiceTemplate = {
   name: string
   description: string | null
   requires_location: boolean
+  /** Sent to providers only: its services must describe their treatment. */
+  requires_treatment?: boolean
   fields_count?: number
   services_count?: number
   fields?: TemplateField[]

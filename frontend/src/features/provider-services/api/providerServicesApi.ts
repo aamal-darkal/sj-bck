@@ -1,3 +1,4 @@
+import type { ActivityLevel, TreatmentPhase } from '../../../shared/activity/activity'
 import { api } from '../../../shared/api/client'
 import type { Resource } from '../../../shared/api/types'
 import type { FieldValue, PeriodKind, PricingUnit, ProviderService, ServicePeriod } from '../types'
@@ -11,6 +12,9 @@ export type ServiceInput = {
   latitude: number | null
   longitude: number | null
   estimated_duration_minutes: number | null
+  activity_level: ActivityLevel | null
+  /** Only for templates that require a treatment. */
+  treatment_phases?: TreatmentPhase[]
   interest_ids: number[]
   values: Record<string, FieldValue>
 }

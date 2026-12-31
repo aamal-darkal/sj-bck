@@ -1,4 +1,5 @@
 import { useWatch } from 'react-hook-form'
+import { activityOptions } from '../../../shared/activity/activity'
 import { FormRootError } from '../../../shared/forms/FormRootError'
 import { pointFromStrings, pointToStrings } from '../../../shared/geo/syria'
 import { Button, CheckboxField, SelectField, Stack, TextField } from '../../../shared/ui'
@@ -9,6 +10,7 @@ import { useGovernorates } from '../../places/hooks/usePlaces'
 import { useServiceForm } from '../hooks/useProviderServices'
 import { pricingUnitLabels, pricingUnits, type ProviderService } from '../types'
 import { TemplateFieldInput } from './TemplateFieldInput'
+import { TreatmentPhasesFields } from './TreatmentPhasesFields'
 import styles from './ServiceForm.module.css'
 
 type ServiceFormProps = {
@@ -48,6 +50,13 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
             {...form.register('estimated_duration_minutes')}
           />
           <SelectField
+            label="مستوى النشاط (اختياري)"
+            placeholder="غير محدد"
+            options={activityOptions}
+            error={errors.activity_level?.message}
+            {...form.register('activity_level')}
+          />
+          <SelectField
             label="المحافظة"
             placeholder="اختر المحافظة"
             options={(governorates.data ?? []).map((governorate) => ({ value: governorate.id, label: governorate.name }))}
@@ -68,6 +77,8 @@ export function ServiceForm({ template, service, onSaved }: ServiceFormProps) {
             form.setValue('longitude', values.longitude, { shouldDirty: true })
           }}
         />
+
+        {template.requires_treatment && <TreatmentPhasesFields control={form.control} register={form.register} errors={errors} />}
 
         {fields.length > 0 && (
           <fieldset>

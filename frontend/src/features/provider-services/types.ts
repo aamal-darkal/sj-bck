@@ -1,3 +1,5 @@
+import type { ActivityLevel, TreatmentPhase } from '../../shared/activity/activity'
+
 export const pricingUnits = ['per_night', 'per_person', 'per_session', 'per_day', 'fixed'] as const
 
 export type PricingUnit = (typeof pricingUnits)[number]
@@ -43,6 +45,9 @@ export type ProviderService = {
   latitude: string | null
   longitude: string | null
   estimated_duration_minutes: number | null
+  activity_level?: ActivityLevel | null
+  /** The treatment of a medical service, in order. */
+  treatment_phases?: TreatmentPhase[]
   avg_rating: string | null
   ratings_count: number
   is_visible: boolean

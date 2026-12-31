@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { activityLevels, type ActivityLevel } from '../../shared/activity/activity'
 import { isInsideSyria, outsideSyriaMessage } from '../../shared/geo/syria'
 import type { ServiceTemplate, TemplateField } from '../templates/types'
 import type { ServiceInput } from './api/providerServicesApi'
@@ -13,9 +14,23 @@ export type ServiceFormValues = {
   latitude: string
   longitude: string
   estimated_duration_minutes: string
+  activity_level: string
+  treatment_phases: { days: string; max_activity: string }[]
   interest_ids: string[]
   values: Record<string, string | boolean>
 }
+
+export const maxPhases = 10
+
+/** The form value of a phase that allows no activity (null in the API). */
+export const noActivity = 'none'
+
+export const emptyPhase = { days: '', max_activity: '' }
+
+const phaseSchema = z.object({
+  days: z.string().trim().refine((value) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 365, 'أدخل عدد أيام بين 1 و365.'),
+  max_activity: z.enum([noActivity, ...activityLevels], 'اختر أعلى نشاط مسموح.'),
+})
 
 const decimal = /^\d+(\.\d{1,2})?$/
 
@@ -64,6 +79,8 @@ export function buildServiceSchema(template: ServiceTemplate) {
       latitude: z.string(),
       longitude: z.string(),
       estimated_duration_minutes: z.string().trim().refine((value) => value === '' || /^\d+$/.test(value), 'أدخل عدد دقائق صحيحاً.'),
+      activity_level: z.enum(['', ...activityLevels]),
+      treatment_phases: z.array(phaseSchema),
       interest_ids: z.array(z.string()),
       values: z.object(Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, fieldRule(field)]))),
     })
@@ -88,6 +105,13 @@ function toFormValue(field: TemplateField, value: FieldValue | undefined): strin
   return value === null || value === undefined ? '' : String(value)
 }
 
+/** A medical service always has at least one phase to fill in. */
+function phasesToFormValues(service: ProviderService | null): ServiceFormValues['treatment_phases'] {
+  const phases = service?.treatment_phases ?? []
+
+  return phases.length > 0 ? phases.map((phase) => ({ days: String(phase.days), max_activity: phase.max_activity ?? noActivity })) : [emptyPhase]
+}
+
 export function serviceToFormValues(
   template: ServiceTemplate,
   service: ProviderService | null,
@@ -101,6 +125,8 @@ export function serviceToFormValues(
     latitude: service?.latitude ?? provider?.latitude ?? '',
     longitude: service?.longitude ?? provider?.longitude ?? '',
     estimated_duration_minutes: service?.estimated_duration_minutes?.toString() ?? '',
+    activity_level: service?.activity_level ?? '',
+    treatment_phases: template.requires_treatment ? phasesToFormValues(service) : [],
     interest_ids: (service?.interest_ids ?? []).map(String),
     values: Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, toFormValue(field, service?.values?.[field.field_key])])),
   }
@@ -129,6 +155,13 @@ export function formValuesToInput(template: ServiceTemplate, values: ServiceForm
     latitude: optionalNumber(values.latitude),
     longitude: optionalNumber(values.longitude),
     estimated_duration_minutes: optionalNumber(values.estimated_duration_minutes),
+    activity_level: values.activity_level === '' ? null : (values.activity_level as ActivityLevel),
+    ...(template.requires_treatment && {
+      treatment_phases: values.treatment_phases.map((phase) => ({
+        days: Number(phase.days),
+        max_activity: phase.max_activity === noActivity ? null : (phase.max_activity as ActivityLevel),
+      })),
+    }),
     interest_ids: values.interest_ids.map(Number),
     values: Object.fromEntries((template.fields ?? []).map((field) => [field.field_key, toFieldValue(field, values.values[field.field_key])])),
   }
