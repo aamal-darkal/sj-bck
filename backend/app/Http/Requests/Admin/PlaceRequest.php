@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\ActivityLevel;
 use App\Rules\WeeklyHours;
 use App\Rules\WithinSyria;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -42,6 +43,7 @@ class PlaceRequest extends FormRequest
             'hours.*.opens_at' => [$whenScheduled, 'required', 'date_format:H:i'],
             'hours.*.closes_at' => [$whenScheduled, 'required', 'date_format:H:i'],
             'estimated_duration_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
+            'activity_level' => ['required', Rule::enum(ActivityLevel::class)],
             'entry_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999.99'],
             'is_outdoor' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],

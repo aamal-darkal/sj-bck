@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActivityLevel;
 use App\Models\Concerns\FiltersByDistance;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'provider_id', 'template_id', 'name', 'price', 'pricing_unit', 'governorate_id', 'latitude', 'longitude',
-    'estimated_duration_minutes', 'avg_rating', 'is_visible',
+    'estimated_duration_minutes', 'activity_level', 'avg_rating', 'is_visible',
 ])]
 class Service extends Model
 {
@@ -31,6 +32,7 @@ class Service extends Model
             'price' => 'decimal:2',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'activity_level' => ActivityLevel::class,
             'avg_rating' => 'decimal:2',
             'ratings_count' => 'integer',
             'is_visible' => 'boolean',

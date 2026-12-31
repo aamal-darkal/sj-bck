@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Provider;
 
+use App\Enums\ActivityLevel;
 use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\ServiceTemplate;
@@ -46,6 +47,7 @@ class ServiceRequest extends FormRequest
             'latitude' => [$requiresLocation ? 'required' : 'nullable', 'required_with:longitude', 'numeric', new WithinSyria('latitude')],
             'longitude' => [$requiresLocation ? 'required' : 'nullable', 'required_with:latitude', 'numeric', new WithinSyria('longitude')],
             'estimated_duration_minutes' => ['nullable', 'integer', 'min:1', 'max:10080'],
+            'activity_level' => ['nullable', Rule::enum(ActivityLevel::class)],
             'interest_ids' => ['nullable', 'array'],
             'interest_ids.*' => ['integer', 'distinct', Rule::exists('interests', 'id')->where('is_active', true)],
             'values' => ['nullable', 'array'],

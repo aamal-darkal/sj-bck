@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActivityLevel;
 use App\Models\Concerns\FiltersByDistance;
 use Database\Factories\PublicPlaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'governorate_id', 'name', 'description', 'latitude', 'longitude', 'is_always_open',
-    'estimated_duration_minutes', 'entry_price', 'is_outdoor', 'main_image', 'avg_rating', 'is_active',
+    'estimated_duration_minutes', 'activity_level', 'entry_price', 'is_outdoor', 'main_image', 'avg_rating', 'is_active',
 ])]
 class PublicPlace extends Model
 {
@@ -30,6 +31,7 @@ class PublicPlace extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'is_always_open' => 'boolean',
+            'activity_level' => ActivityLevel::class,
             'entry_price' => 'decimal:2',
             'is_outdoor' => 'boolean',
             'avg_rating' => 'decimal:2',

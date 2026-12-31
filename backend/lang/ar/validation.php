@@ -203,6 +203,7 @@ return [
         'latitude' => 'خط العرض',
         'longitude' => 'خط الطول',
         'estimated_duration_minutes' => 'المدة التقديرية بالدقائق',
+        'activity_level' => 'مستوى النشاط',
         'interest_ids' => 'الاهتمامات',
         'interest_ids.*' => 'الاهتمام',
         'values' => 'قيم الحقول',

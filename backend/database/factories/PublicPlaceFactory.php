@@ -26,6 +26,7 @@ class PublicPlaceFactory extends Factory
             'longitude' => fake()->randomFloat(7, 36, 38),
             'is_always_open' => true,
             'estimated_duration_minutes' => fake()->randomElement([45, 60, 90, 120]),
+            'activity_level' => 'normal',
             'entry_price' => fake()->randomElement([0, 2, 5]),
             'is_outdoor' => fake()->boolean(),
         ];

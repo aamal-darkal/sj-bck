@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 class PublicPlaceSeeder extends Seeder
 {
     /**
-     * Add missing public places with their working hours and interests, without touching existing rows.
+     * Add missing public places with their working hours and interests, without touching existing rows
+     * except to fill a missing activity level.
      */
     public function run(): void
     {
@@ -30,12 +31,17 @@ class PublicPlaceSeeder extends Seeder
                         'longitude' => $placeData['longitude'],
                         'is_always_open' => $placeData['hours'] === null,
                         'estimated_duration_minutes' => $placeData['minutes'],
+                        'activity_level' => $placeData['activity'],
                         'entry_price' => $placeData['price'],
                         'is_outdoor' => $placeData['outdoor'],
                     ],
                 );
 
                 if (! $place->wasRecentlyCreated) {
+                    if ($place->activity_level === null) {
+                        $place->update(['activity_level' => $placeData['activity']]);
+                    }
+
                     return;
                 }
 

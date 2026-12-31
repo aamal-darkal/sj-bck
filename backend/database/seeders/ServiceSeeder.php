@@ -17,16 +17,19 @@ class ServiceSeeder extends Seeder
     {
         $interests = require database_path('seeders/data/interests.php');
         $templateData = require database_path('seeders/data/service_templates.php');
+        $activityLevels = require database_path('seeders/data/service_activity_levels.php');
         $interestIds = Interest::pluck('id', 'short_name');
         $templates = ServiceTemplate::with('fields')->get()->keyBy('name');
         $providers = ProviderSeeder::profiles();
 
         foreach (require database_path('seeders/data/services.php') as $providerKey => $services) {
-            foreach ($services as [, $templateCode, $name, $price, $pricingUnit, $minutes, $values, $interestCodes]) {
+            foreach ($services as [$code, $templateCode, $name, $price, $pricingUnit, $minutes, $values, $interestCodes]) {
                 $template = $templates[$templateData[$templateCode]['name']];
                 $fieldKeys = array_keys($templateData[$templateCode]['fields']);
 
-                DB::transaction(function () use ($providers, $providerKey, $template, $fieldKeys, $name, $price, $pricingUnit, $minutes, $values, $interestCodes, $interests, $interestIds): void {
+                $activityLevel = $activityLevels[$providerKey][$code] ?? null;
+
+                DB::transaction(function () use ($providers, $providerKey, $template, $activityLevel, $fieldKeys, $name, $price, $pricingUnit, $minutes, $values, $interestCodes, $interests, $interestIds): void {
                     $service = $providers[$providerKey]->services()->firstOrCreate(
                         ['name' => $name],
                         [
@@ -46,6 +49,10 @@ class ServiceSeeder extends Seeder
 
                     if ($service->governorate_id === null) {
                         $service->update(['governorate_id' => $providers[$providerKey]->governorate_id]);
+                    }
+
+                    if ($service->activity_level === null && $activityLevel !== null) {
+                        $service->update(['activity_level' => $activityLevel]);
                     }
 
                     if (! $service->wasRecentlyCreated) {

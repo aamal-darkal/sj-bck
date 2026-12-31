@@ -28,6 +28,7 @@ class PlaceResource extends JsonResource
             'longitude' => $this->longitude,
             'is_always_open' => $this->is_always_open,
             'estimated_duration_minutes' => $this->estimated_duration_minutes,
+            'activity_level' => $this->activity_level?->value,
             'entry_price' => $this->entry_price,
             'is_outdoor' => $this->is_outdoor,
             'avg_rating' => $this->ratings_count > 0 ? $this->avg_rating : null,

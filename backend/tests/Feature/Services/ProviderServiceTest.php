@@ -235,4 +235,14 @@ class ProviderServiceTest extends TestCase
         $this->postJson(route('provider.services.store'), $this->payload(['governorate_id' => 9999]))
             ->assertUnprocessable()->assertJsonValidationErrors('governorate_id');
     }
+
+    public function test_the_activity_level_of_a_service_is_optional(): void
+    {
+        $this->actingAs($this->provider->user);
+
+        $id = $this->postJson(route('provider.services.store'), $this->payload())->assertCreated()->assertJsonPath('data.activity_level', null)->json('data.id');
+
+        $this->putJson(route('provider.services.update', $id), $this->payload(['activity_level' => 'active']))->assertOk()->assertJsonPath('data.activity_level', 'active');
+        $this->putJson(route('provider.services.update', $id), $this->payload(['activity_level' => 'none']))->assertJsonValidationErrors('activity_level');
+    }
 }

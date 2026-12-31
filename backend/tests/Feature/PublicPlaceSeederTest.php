@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ActivityLevel;
 use App\Models\ProviderProfile;
 use App\Models\PublicPlace;
 use Database\Seeders\DatabaseSeeder;
@@ -46,5 +47,20 @@ class PublicPlaceSeederTest extends TestCase
 
         $this->assertSame(0, PublicPlace::where('is_always_open', false)->doesntHave('workingHours')->count());
         $this->assertSame(0, PublicPlace::where('is_always_open', true)->has('workingHours')->count());
+    }
+
+    public function test_seeding_again_fills_a_missing_activity_level_and_keeps_a_chosen_one(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->assertSame(0, PublicPlace::whereNull('activity_level')->count());
+
+        [$missing, $chosen] = PublicPlace::where('activity_level', 'calm')->orderBy('id')->take(2)->get();
+        $missing->update(['activity_level' => null]);
+        $chosen->update(['activity_level' => 'active']);
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(ActivityLevel::Calm, $missing->refresh()->activity_level);
+        $this->assertSame(ActivityLevel::Active, $chosen->refresh()->activity_level);
     }
 }

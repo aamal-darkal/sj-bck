@@ -42,6 +42,7 @@ class AdminPlacesTest extends TestCase
                 ['day_of_week' => 1, 'opens_at' => '09:00', 'closes_at' => '17:00'],
             ],
             'estimated_duration_minutes' => 75,
+            'activity_level' => 'active',
             'entry_price' => 3,
             'is_outdoor' => true,
             'is_active' => true,
@@ -58,6 +59,7 @@ class AdminPlacesTest extends TestCase
             ->postJson(route('admin.places.store'), $this->payload(['interest_ids' => [$interest->id]]))
             ->assertCreated()
             ->assertJsonPath('data.name', 'قلعة دمشق')
+            ->assertJsonPath('data.activity_level', 'active')
             ->assertJsonCount(2, 'data.working_hours')
             ->assertJsonPath('data.interests.0.id', $interest->id);
     }
@@ -168,5 +170,15 @@ class AdminPlacesTest extends TestCase
 
         $this->actingAs($tourist)->getJson(route('admin.places.index'))->assertForbidden();
         $this->actingAs($tourist)->deleteJson(route('admin.places.destroy', $place))->assertForbidden();
+    }
+
+    public function test_a_place_needs_one_of_the_activity_levels(): void
+    {
+        foreach ([null, 'none', 'extreme'] as $level) {
+            $this->actingAs($this->admin)
+                ->postJson(route('admin.places.store'), $this->payload(['activity_level' => $level]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('activity_level');
+        }
     }
 }

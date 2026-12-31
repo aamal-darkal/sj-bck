@@ -87,7 +87,7 @@ class ServiceController extends Controller
      */
     private function attributes(ServiceRequest $request): array
     {
-        return $request->safe()->only(['name', 'price', 'pricing_unit', 'governorate_id', 'latitude', 'longitude', 'estimated_duration_minutes']);
+        return $request->safe()->only(['name', 'price', 'pricing_unit', 'governorate_id', 'latitude', 'longitude', 'estimated_duration_minutes', 'activity_level']);
     }
 
     private function saveRelations(Service $service, ServiceRequest $request): void
