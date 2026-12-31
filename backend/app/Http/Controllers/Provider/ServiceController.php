@@ -94,6 +94,10 @@ class ServiceController extends Controller
     {
         $service->interests()->sync($request->validated('interest_ids', []));
         $this->fieldValues->sync($service->load('template.fields'), $request->validated('values', []));
+
+        if ($phases = $request->validated('treatment_phases')) {
+            $service->replaceTreatmentPhases($phases);
+        }
     }
 
     private function loadDetails(Service $service): Service
@@ -104,6 +108,7 @@ class ServiceController extends Controller
             'template.fields',
             'fieldValues',
             'interests',
+            'treatmentPhases',
             'periods' => fn ($query) => $query->orderBy('kind')->orderBy('day_of_week')->orderBy('start_date')->orderBy('start_time'),
         ]);
     }

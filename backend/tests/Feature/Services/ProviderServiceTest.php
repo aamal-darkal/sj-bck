@@ -245,4 +245,37 @@ class ProviderServiceTest extends TestCase
         $this->putJson(route('provider.services.update', $id), $this->payload(['activity_level' => 'active']))->assertOk()->assertJsonPath('data.activity_level', 'active');
         $this->putJson(route('provider.services.update', $id), $this->payload(['activity_level' => 'none']))->assertJsonValidationErrors('activity_level');
     }
+
+    public function test_a_medical_service_describes_its_treatment_in_phases(): void
+    {
+        $this->provider->mainCategory->tripTypes()->create(['trip_type' => 'medical', 'is_anchor' => true]);
+        $this->actingAs($this->provider->user);
+        $phases = [['days' => 1, 'max_activity' => null], ['days' => 3, 'max_activity' => 'calm']];
+
+        $this->getJson(route('provider.service-templates.index'))->assertOk()->assertJsonPath('data.0.requires_treatment', true);
+        $this->postJson(route('provider.services.store'), $this->payload())->assertJsonValidationErrors('treatment_phases');
+        $this->postJson(route('provider.services.store'), $this->payload(['treatment_phases' => [['days' => 0]]]))
+            ->assertJsonValidationErrors(['treatment_phases.0.days', 'treatment_phases.0.max_activity']);
+
+        $id = $this->postJson(route('provider.services.store'), $this->payload(['treatment_phases' => $phases]))
+            ->assertCreated()
+            ->assertJsonPath('data.treatment_phases', $phases)
+            ->json('data.id');
+
+        $this->putJson(route('provider.services.update', $id), $this->payload(['treatment_phases' => [['days' => 2, 'max_activity' => 'active']]]))
+            ->assertOk()
+            ->assertJsonPath('data.treatment_phases', [['days' => 2, 'max_activity' => 'active']]);
+
+        $this->getJson(route('services.show', $id))->assertOk()->assertJsonPath('data.treatment_phases.0.days', 2);
+    }
+
+    public function test_other_services_have_no_treatment(): void
+    {
+        $this->actingAs($this->provider->user);
+
+        $this->getJson(route('provider.service-templates.index'))->assertJsonPath('data.0.requires_treatment', false);
+        $this->postJson(route('provider.services.store'), $this->payload(['treatment_phases' => [['days' => 1, 'max_activity' => null]]]))
+            ->assertCreated()
+            ->assertJsonPath('data.treatment_phases', []);
+    }
 }

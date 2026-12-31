@@ -73,6 +73,14 @@ class ServiceTemplate extends Model
     }
 
     /**
+     * Whether its services are what a medical trip is built around, so they must describe their treatment.
+     */
+    public function requiresTreatment(): bool
+    {
+        return $this->category->tripTypes->contains(fn (CategoryTripType $type): bool => $type->trip_type === 'medical' && $type->is_anchor);
+    }
+
+    /**
      * Whether providers have created services from this template.
      */
     public function isInUse(): bool

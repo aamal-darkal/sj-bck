@@ -94,7 +94,6 @@ return [
             'technique' => ['label' => 'التقنية', 'type' => 'select', 'required' => true, 'options' => ['LASIK', 'Femto-LASIK', 'PRK', 'SMILE']],
             'both_eyes' => ['label' => 'السعر للعينين', 'type' => 'boolean', 'required' => true],
             'followup_visits' => ['label' => 'عدد المراجعات', 'type' => 'number', 'required' => true],
-            'recovery_days' => ['label' => 'أيام التعافي', 'type' => 'number', 'required' => false],
         ],
     ],
     'checkup' => [
@@ -147,7 +146,6 @@ return [
             'procedure' => ['label' => 'الإجراء', 'type' => 'select', 'required' => true, 'options' => ['بوتوكس', 'فيلر', 'تجميل أنف', 'شد وجه', 'شفط دهون', 'زراعة شعر', 'ليزر إزالة شعر']],
             'sessions_count' => ['label' => 'عدد الجلسات', 'type' => 'number', 'required' => true],
             'anesthesia_type' => ['label' => 'نوع التخدير', 'type' => 'select', 'required' => true, 'options' => ['بدون', 'موضعي', 'عام']],
-            'recovery_days' => ['label' => 'أيام التعافي', 'type' => 'number', 'required' => true],
             'doctor_name' => ['label' => 'اسم الطبيب', 'type' => 'text', 'required' => false],
         ],
     ],

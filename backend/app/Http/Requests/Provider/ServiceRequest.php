@@ -6,6 +6,7 @@ use App\Enums\ActivityLevel;
 use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\ServiceTemplate;
+use App\Models\TreatmentPhase;
 use App\Rules\WithinSyria;
 use App\Services\ServiceFieldValueService;
 use Closure;
@@ -51,7 +52,22 @@ class ServiceRequest extends FormRequest
             'interest_ids' => ['nullable', 'array'],
             'interest_ids.*' => ['integer', 'distinct', Rule::exists('interests', 'id')->where('is_active', true)],
             'values' => ['nullable', 'array'],
+            ...($template?->requiresTreatment() ? $this->treatmentRules() : []),
             ...($template ? app(ServiceFieldValueService::class)->rules($template) : []),
+        ];
+    }
+
+    /**
+     * The treatment as consecutive phases; a null activity means none is allowed.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function treatmentRules(): array
+    {
+        return [
+            'treatment_phases' => ['required', 'array', 'list', 'max:'.TreatmentPhase::MAX_PER_SERVICE],
+            'treatment_phases.*.days' => ['required', 'integer', 'between:1,365'],
+            'treatment_phases.*.max_activity' => ['present', 'nullable', Rule::enum(ActivityLevel::class)],
         ];
     }
 
@@ -83,6 +99,9 @@ class ServiceRequest extends FormRequest
             'template_id' => 'القالب',
             'name' => 'اسم الخدمة',
             'governorate_id' => 'المحافظة',
+            'treatment_phases' => 'فترة العلاج',
+            'treatment_phases.*.days' => 'عدد أيام المرحلة',
+            'treatment_phases.*.max_activity' => 'أعلى مستوى نشاط مسموح',
             ...($template ? app(ServiceFieldValueService::class)->attributes($template) : []),
         ];
     }

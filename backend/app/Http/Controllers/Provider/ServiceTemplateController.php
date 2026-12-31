@@ -17,7 +17,7 @@ class ServiceTemplateController extends Controller
     {
         $templates = ServiceTemplate::query()
             ->availableTo($request->user()->providerProfile)
-            ->with(['category', 'subCategory', 'fields'])
+            ->with(['category.tripTypes', 'subCategory', 'fields'])
             ->orderBy('name')
             ->get();
 

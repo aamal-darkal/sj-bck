@@ -67,9 +67,9 @@ return [
         [3, 'surgery', 'جراحة فتق', 700, 'fixed', 90, ['جراحة عامة', 1, 'نصفي', true, null], []],
     ],
     'hospital.eyes' => [
-        [1, 'lasik', 'تصحيح بصر LASIK', 600, 'fixed', 60, ['LASIK', true, 3, 3], []],
-        [2, 'lasik', 'تصحيح بصر Femto-LASIK', 850, 'fixed', 60, ['Femto-LASIK', true, 3, 2], []],
-        [3, 'lasik', 'تصحيح بصر PRK', 650, 'fixed', 60, ['PRK', true, 4, 7], []],
+        [1, 'lasik', 'تصحيح بصر LASIK', 600, 'fixed', 60, ['LASIK', true, 3], []],
+        [2, 'lasik', 'تصحيح بصر Femto-LASIK', 850, 'fixed', 60, ['Femto-LASIK', true, 3], []],
+        [3, 'lasik', 'تصحيح بصر PRK', 650, 'fixed', 60, ['PRK', true, 4], []],
     ],
     'hospital.aleppo' => [
         [1, 'surgery', 'قثطرة قلبية', 1400, 'fixed', 120, ['جراحة قلبية', 2, 'موضعي', true, null], []],
@@ -100,14 +100,14 @@ return [
         [3, 'dental_treatment', 'تلبيسة زيركون', 120, 'fixed', 60, ['تلبيسة زيركون', 2, 60, 36], []],
     ],
     'cosmetic' => [
-        [1, 'cosmetic_procedure', 'تجميل أنف', 1200, 'fixed', 150, ['تجميل أنف', 1, 'عام', 10, 'د. نادين العظم'], []],
-        [2, 'cosmetic_procedure', 'حقن بوتوكس', 120, 'per_session', 30, ['بوتوكس', 1, 'بدون', 0, null], []],
-        [3, 'cosmetic_procedure', 'شفط دهون', 1300, 'fixed', 150, ['شفط دهون', 1, 'عام', 7, null], []],
+        [1, 'cosmetic_procedure', 'تجميل أنف', 1200, 'fixed', 150, ['تجميل أنف', 1, 'عام', 'د. نادين العظم'], []],
+        [2, 'cosmetic_procedure', 'حقن بوتوكس', 120, 'per_session', 30, ['بوتوكس', 1, 'بدون', null], []],
+        [3, 'cosmetic_procedure', 'شفط دهون', 1300, 'fixed', 150, ['شفط دهون', 1, 'عام', null], []],
     ],
     'cosmetic.aleppo' => [
-        [1, 'cosmetic_procedure', 'زراعة شعر', 900, 'fixed', 360, ['زراعة شعر', 1, 'موضعي', 5, 'د. زياد المصري'], []],
-        [2, 'cosmetic_procedure', 'حقن فيلر', 150, 'per_session', 45, ['فيلر', 1, 'موضعي', 1, null], []],
-        [3, 'cosmetic_procedure', 'ليزر إزالة شعر', 35, 'per_session', 45, ['ليزر إزالة شعر', 6, 'بدون', 0, null], []],
+        [1, 'cosmetic_procedure', 'زراعة شعر', 900, 'fixed', 360, ['زراعة شعر', 1, 'موضعي', 'د. زياد المصري'], []],
+        [2, 'cosmetic_procedure', 'حقن فيلر', 150, 'per_session', 45, ['فيلر', 1, 'موضعي', null], []],
+        [3, 'cosmetic_procedure', 'ليزر إزالة شعر', 35, 'per_session', 45, ['ليزر إزالة شعر', 6, 'بدون', null], []],
     ],
     'physio' => [
         [1, 'physio_sessions', 'تأهيل إصابات رياضية', 15, 'per_session', 60, ['إصابات رياضية', 10, 60, false], []],

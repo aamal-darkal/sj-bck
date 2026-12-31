@@ -25,6 +25,10 @@ class ServiceTemplateResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'requires_location' => $this->requires_location,
+            'requires_treatment' => $this->when(
+                $this->relationLoaded('category') && $this->category->relationLoaded('tripTypes'),
+                fn () => $this->requiresTreatment(),
+            ),
             'fields_count' => $this->whenCounted('fields'),
             'services_count' => $this->whenCounted('services'),
             'fields' => TemplateFieldResource::collection($this->whenLoaded('fields')),

@@ -19,7 +19,7 @@ class DatabaseSeederTest extends TestCase
         'category_trip_types' => 18,
         'sub_categories' => 34,
         'service_templates' => 18,
-        'template_fields' => 91,
+        'template_fields' => 89,
         'transport_modes' => 4,
         'complaint_reasons' => 6,
         'public_places' => 48,
@@ -49,7 +49,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame('مشفى', $template->category->name);
         $this->assertSame('مشفى عيون', $template->subCategory->name);
         $this->assertSame(
-            ['technique', 'both_eyes', 'followup_visits', 'recovery_days'],
+            ['technique', 'both_eyes', 'followup_visits'],
             $template->fields->pluck('field_key')->all(),
         );
         $this->assertSame(['LASIK', 'Femto-LASIK', 'PRK', 'SMILE'], $template->fields->first()->options);

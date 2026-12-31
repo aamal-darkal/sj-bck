@@ -96,6 +96,29 @@ class Service extends Model
     }
 
     /**
+     * The phases of a medical service's treatment, in order from its first day.
+     *
+     * @return HasMany<TreatmentPhase, $this>
+     */
+    public function treatmentPhases(): HasMany
+    {
+        return $this->hasMany(TreatmentPhase::class)->orderBy('sort_order');
+    }
+
+    /**
+     * @param  array<int, array{days: int, max_activity: string|null}>  $phases  in order
+     */
+    public function replaceTreatmentPhases(array $phases): void
+    {
+        $this->treatmentPhases()->delete();
+        $this->treatmentPhases()->createMany(array_map(
+            fn (array $phase, int $order): array => [...$phase, 'sort_order' => $order],
+            array_values($phases),
+            array_keys(array_values($phases)),
+        ));
+    }
+
+    /**
      * @return HasMany<Booking, $this>
      */
     public function bookings(): HasMany

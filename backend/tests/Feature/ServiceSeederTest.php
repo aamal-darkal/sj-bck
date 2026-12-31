@@ -111,4 +111,27 @@ class ServiceSeederTest extends TestCase
             }
         }
     }
+
+    public function test_medical_services_alone_describe_their_treatment(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        foreach (Service::with(['template.category.tripTypes', 'treatmentPhases'])->get() as $service) {
+            $this->assertSame($service->template->requiresTreatment(), $service->treatmentPhases->isNotEmpty(), $service->name);
+        }
+    }
+
+    public function test_seeding_again_fills_a_missing_treatment_and_keeps_a_chosen_one(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        [$missing, $chosen] = Service::has('treatmentPhases', '>', 1)->orderBy('id')->take(2)->get();
+        $expected = $missing->treatmentPhases()->pluck('days')->all();
+        $missing->treatmentPhases()->delete();
+        $chosen->replaceTreatmentPhases([['days' => 9, 'max_activity' => 'calm']]);
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame($expected, $missing->treatmentPhases()->pluck('days')->all());
+        $this->assertSame([9], $chosen->treatmentPhases()->pluck('days')->all());
+    }
 }

@@ -43,7 +43,7 @@ class ServiceController extends Controller
         abort_unless($service->isPubliclyVisible(), 404);
 
         $service->load([
-            'template.fields', 'provider.integration', 'bookingConfig', 'fieldValues', 'interests',
+            'template.fields', 'provider.integration', 'bookingConfig', 'fieldValues', 'interests', 'treatmentPhases',
             'provider.contacts' => fn ($query) => $query->where('is_public', true)->orderByDesc('is_primary')->orderBy('id'),
             'provider.workingHours' => fn ($query) => $query->orderBy('day_of_week')->orderBy('opens_at'),
             'provider.images',
