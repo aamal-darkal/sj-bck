@@ -20,14 +20,15 @@ use Illuminate\Support\Collection;
  * - Commitments from the anchor service are stops at its location, in time order with the items; consecutive
  *   stops at the same location add no distance. The anchor is priced by its unit: per session for each commitment,
  *   per day or night for each commitment day, per person for each traveller, otherwise once. A medical anchor has one
- *   commitment, so a price per session covers the first session only and is flagged.
+ *   commitment, so a price per session covers the first session only and is flagged, and a price per day or night
+ *   covers the treatment days within the trip.
  * - The range applies ±10% to transport only, the estimated part; item prices are exact.
  */
 class CostCalculator
 {
     public const TRANSPORT_MARGIN = 0.10;
 
-    public function __construct(private DistanceService $distances, private PlanCommitments $schedule) {}
+    public function __construct(private DistanceService $distances, private PlanCommitments $schedule, private TreatmentPeriod $treatment) {}
 
     /**
      * @param  array<int, array{code: string, message: string}>  $notices  warnings about what changed, stored with the summary
@@ -35,7 +36,7 @@ class CostCalculator
      */
     public function recalculate(Plan $plan, array $notices = []): array
     {
-        $plan->loadMissing(['transportMode', 'anchorService', 'commitments.service', 'items.place.workingHours', 'items.service.provider']);
+        $plan->loadMissing(['transportMode', 'anchorService.treatmentPhases', 'commitments.service', 'items.place.workingHours', 'items.service.provider']);
         $items = $plan->items;
         $commitments = $plan->commitments;
         $vehicles = $plan->transportMode?->vehiclesFor($plan->travellers) ?? 1;
@@ -104,7 +105,7 @@ class CostCalculator
         $anchorCost = $this->anchorCost($plan, $commitments);
         $itemsCost += $anchorCost ?? 0;
 
-        array_push($warnings, ...$this->treatmentWarnings($plan, $commitments));
+        array_push($warnings, ...$this->treatmentWarnings($plan, $commitments), ...$this->treatment->warnings($plan));
 
         foreach ($this->commitmentConflicts($plan, $items, $commitments) as $conflict) {
             $warnings[] = $conflict;
@@ -263,7 +264,7 @@ class CostCalculator
 
         return round(match ($anchor->pricing_unit) {
             'per_session' => $price * max(1, $sessions->count()),
-            'per_day', 'per_night' => $price * max(1, $sessions->map(fn (PlanCommitment $commitment): string => $commitment->start_at->toDateString())->unique()->count()),
+            'per_day', 'per_night' => $price * max(1, count($this->treatment->phasesByDay($plan)), $sessions->map(fn (PlanCommitment $commitment): string => $commitment->start_at->toDateString())->unique()->count()),
             'per_person' => $price * $plan->travellers,
             default => $price,
         }, 2);

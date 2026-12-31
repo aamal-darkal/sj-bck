@@ -28,7 +28,7 @@ class PlanAnchorController extends Controller
         $services = Service::query()
             ->publiclyVisible()
             ->anchorFor($plan->trip_type)
-            ->with(['template', 'provider'])
+            ->with(['template', 'provider', 'treatmentPhases'])
             ->when($request->validated('search'), fn (Builder $query, string $search) => $query->where(
                 fn (Builder $query) => $query->whereLike('services.name', "%{$search}%")
                     ->orWhereHas('provider', fn (Builder $provider) => $provider->whereLike('business_name', "%{$search}%"))
