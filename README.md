@@ -41,7 +41,7 @@ The seeders are split in two:
 | Seeder | What it creates | Where it runs |
 | --- | --- | --- |
 | `ReferenceSeeder` | What the platform needs to work: governorates, categories, interests, transport modes, complaint reasons, service templates, public places with their photos, and the main admin | Everywhere |
-| `DemoSeeder` | Demo providers (the approved ones with an illustrative photo), services, tourists, trip plans, group trips with their photos, bookings, ratings, complaints and the notifications they lead to | Local and testing only; it refuses to run in production |
+| `DemoSeeder` | Demo providers (the approved ones with an illustrative photo, some also with an album), services, tourists, trip plans, group trips with their photos, bookings, ratings, complaints and the notifications they lead to | Local and testing only; it refuses to run in production |
 
 `php artisan db:seed` runs both in `local` and `testing`, and only the reference data in any other environment. In local development the demo accounts and the main admin use the password `password`.
 
@@ -49,7 +49,7 @@ The main admin's address is `ADMIN_EMAIL` (default `admin@smartjourney.test`). I
 
 In production, set `ADMIN_EMAIL` to a real address and `ADMIN_PASSWORD` in `.env` before seeding (`php artisan db:seed --force`): the main admin is not created without it. Seeding again never changes the password of an existing admin.
 
-A database seeded before demo services had locations can add them with `php artisan db:seed --class=ServiceSeeder`, so their distances and routes can be calculated. In the same way, `php artisan db:seed --class=NotificationSeeder` adds the demo notifications to an older database; it does nothing when the demo accounts already have notifications, and it sends no email. `php artisan db:seed --class=PlanSeeder` adds the sample trip plans of `tourist@smartjourney.test` when that account has none, and `php artisan db:seed --class=GroupTripImageSeeder` adds photos to the demo group trips that have none, and `php artisan db:seed --class=ProviderImageSeeder` does the same for the approved demo providers (run `php artisan migrate` first).
+A database seeded before demo services had locations can add them with `php artisan db:seed --class=ServiceSeeder`, so their distances and routes can be calculated. In the same way, `php artisan db:seed --class=NotificationSeeder` adds the demo notifications to an older database; it does nothing when the demo accounts already have notifications, and it sends no email. `php artisan db:seed --class=PlanSeeder` adds the sample trip plans of `tourist@smartjourney.test` when that account has none, and `php artisan db:seed --class=GroupTripImageSeeder` adds photos to the demo group trips that have none, and `php artisan db:seed --class=ProviderImageSeeder` does the same for the approved demo providers, and fills the albums of those that have one and no album images yet (run `php artisan migrate` first).
 
 In development, emails (verification and password reset links) are written to `storage/logs/laravel.log`. They are sent in Arabic, right to left; set `APP_NAME` in `.env` to the platform name shown in their salutation and footer. Their texts live in `lang/ar.json`.
 
